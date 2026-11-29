@@ -18,7 +18,7 @@ import me.didit.core.StringEnum;
  * Send exactly one of <code>body</code> or <code>template_id</code>: a request with both, or with neither, returns <code>400</code>.
  */
 public final class SendMessageRequest extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("to", "to_email", "channels", "body", "template_id", "variables", "locale", "subject", "schedule_at", "expires_at", "correlation_id", "options", "callback_url");
+  private static final Set<String> KNOWN_FIELDS = Set.of("to", "to_email", "channels", "body", "template_id", "variables", "locale", "subject", "schedule_at", "expires_at", "correlation_id", "options", "callback_url", "from");
 
   private SendMessageRequest(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -183,6 +183,16 @@ public final class SendMessageRequest extends JsonModel {
     return Json.optional(json, "callback_url", Conv.STRING);
   }
 
+  /**
+   * The <code>id</code> of one of your registered senders (<code>GET /v3/messages/senders/</code>) to send from, used on that sender's channel, which <code>channels</code> must list; every other channel goes out from its default sender. Sending from Didit's WhatsApp number while your own is connected, or the other way round, is the use. A sender that is not registered is refused (<code>400 sender_not_found</code>; <code>400 sender_channel_not_requested</code> when <code>channels</code> does not list its channel).
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> from() {
+    return Json.optional(json, "from", Conv.STRING);
+  }
+
   @Override
   protected Set<String> knownFields() {
     return KNOWN_FIELDS;
@@ -324,6 +334,16 @@ public final class SendMessageRequest extends JsonModel {
      */
     public Builder callbackUrl(String callbackUrl) {
       return set("callback_url", Conv.STRING, callbackUrl);
+    }
+
+    /**
+     * The <code>id</code> of one of your registered senders (<code>GET /v3/messages/senders/</code>) to send from, used on that sender's channel, which <code>channels</code> must list; every other channel goes out from its default sender. Sending from Didit's WhatsApp number while your own is connected, or the other way round, is the use. A sender that is not registered is refused (<code>400 sender_not_found</code>; <code>400 sender_channel_not_requested</code> when <code>channels</code> does not list its channel).
+     *
+     * @param from the value
+     * @return this builder
+     */
+    public Builder from(String from) {
+      return set("from", Conv.STRING, from);
     }
 
     /**

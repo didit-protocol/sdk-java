@@ -28,6 +28,7 @@ public final class MessagesResource {
   private final MessagesConversationsResource conversations;
   private final MessagesFeedbackResource feedback;
   private final MessagesRulesResource rules;
+  private final MessagesSendersResource senders;
   private final MessagesTelegramLinksResource telegramLinks;
   private final MessagesTemplatesResource templates;
 
@@ -40,6 +41,7 @@ public final class MessagesResource {
     this.conversations = new MessagesConversationsResource(client);
     this.feedback = new MessagesFeedbackResource(client);
     this.rules = new MessagesRulesResource(client);
+    this.senders = new MessagesSendersResource(client);
     this.telegramLinks = new MessagesTelegramLinksResource(client);
     this.templates = new MessagesTemplatesResource(client);
   }
@@ -96,6 +98,15 @@ public final class MessagesResource {
    */
   public MessagesRulesResource rules() {
     return rules;
+  }
+
+  /**
+   * The {@code messages.senders} resource.
+   *
+   * @return the resource
+   */
+  public MessagesSendersResource senders() {
+    return senders;
   }
 
   /**
@@ -230,6 +241,8 @@ public final class MessagesResource {
    * <p>A scoped API key needs write access to messages.
    *
    * <p><b>Callback URL.</b> Give <code>callback_url</code> to receive this message's status events at a URL of your own, besides your webhook destinations.
+   *
+   * <p><b>Sender.</b> <code>from</code> names one of the senders <code>GET /v3/messages/senders/</code> lists, to send from it instead of the channel's default (for example Didit's shared WhatsApp number instead of your own, or Didit's Telegram bot instead of yours). Only registered senders are accepted.
    *
    * <p><b>Telegram.</b> Telegram reaches only people who opted in: create an opt-in link with <code>POST /v3/messages/telegram/links/</code>, show it to the person, and once they tapped Start and shared their phone number with the bot, <code>channels: ["telegram", "sms"]</code> sends on Telegram and falls back to SMS for a number that never connected (<code>telegram_not_connected</code>) or opted out. A sandbox application simulates every message, so it reports the Telegram attempt as sent even when no chat is connected and never exercises the fallback; test that fallback on a live application. Telegram carries text only; Didit's verification codes never go through this API.
    *
