@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import me.didit.core.Conv;
 import me.didit.core.FileUpload;
@@ -13,7 +12,7 @@ import me.didit.core.Json;
 import me.didit.core.JsonModel;
 
 public final class BusinessesBatchDeleteResponse extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("deleted");
+  private static final Set<String> KNOWN_FIELDS = Set.of("deleted", "deleted_verifications", "deleted_transactions");
 
   private BusinessesBatchDeleteResponse(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -49,13 +48,33 @@ public final class BusinessesBatchDeleteResponse extends JsonModel {
   }
 
   /**
-   * Number of businesses deleted (excludes vendor_data values that didn't match anything).
+   * Number of companies deleted (excludes values that didn't match anything).
    *
-   * @return the value, or empty when the field is absent or null
-   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   * @return the value
+   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
    */
-  public Optional<Long> deleted() {
-    return Json.optional(json, "deleted", Conv.LONG);
+  public long deleted() {
+    return Json.required(json, "deleted", Conv.LONG);
+  }
+
+  /**
+   * Verification sessions deleted with the companies: their KYB sessions and the verifications those sessions created for key people and corporate owners.
+   *
+   * @return the value
+   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+   */
+  public long deletedVerifications() {
+    return Json.required(json, "deleted_verifications", Conv.LONG);
+  }
+
+  /**
+   * Transactions deleted with the companies: those no other person or company took part in.
+   *
+   * @return the value
+   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+   */
+  public long deletedTransactions() {
+    return Json.required(json, "deleted_transactions", Conv.LONG);
   }
 
   @Override
@@ -72,7 +91,7 @@ public final class BusinessesBatchDeleteResponse extends JsonModel {
     }
 
     /**
-     * Number of businesses deleted (excludes vendor_data values that didn't match anything).
+     * Number of companies deleted (excludes values that didn't match anything).
      *
      * @param deleted the value
      * @return this builder
@@ -82,11 +101,35 @@ public final class BusinessesBatchDeleteResponse extends JsonModel {
     }
 
     /**
+     * Verification sessions deleted with the companies: their KYB sessions and the verifications those sessions created for key people and corporate owners.
+     *
+     * @param deletedVerifications the value
+     * @return this builder
+     */
+    public Builder deletedVerifications(long deletedVerifications) {
+      return set("deleted_verifications", Conv.LONG, deletedVerifications);
+    }
+
+    /**
+     * Transactions deleted with the companies: those no other person or company took part in.
+     *
+     * @param deletedTransactions the value
+     * @return this builder
+     */
+    public Builder deletedTransactions(long deletedTransactions) {
+      return set("deleted_transactions", Conv.LONG, deletedTransactions);
+    }
+
+    /**
      * Builds the value.
      *
      * @return a new immutable {@code BusinessesBatchDeleteResponse}
+     * @throws IllegalStateException when a required field is missing
      */
     public BusinessesBatchDeleteResponse build() {
+      require("deleted", false);
+      require("deleted_verifications", false);
+      require("deleted_transactions", false);
       return new BusinessesBatchDeleteResponse(buildJson(), buildFiles());
     }
 

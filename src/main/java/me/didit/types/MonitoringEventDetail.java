@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  * One monitoring event with its full envelope, enrichment and rule evidence. Every field of <code>MonitoringEvent</code> plus the fields below.
  */
 public final class MonitoringEventDetail extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("event_uuid", "event_id", "event_category", "action_type", "occurred_at", "received_at", "status", "score", "subject_vendor_data", "subject_entity_type", "subject_uuid", "counterparty_vendor_data", "session_id", "device_fingerprint", "ip_address", "ip_country", "amount", "currency", "game_id", "round_id", "bonus_id", "affiliate_code", "payment_reference_id", "retention_class", "rules_matched_count", "correlation_pending", "is_droppable", "payload", "custom_values", "device_context", "field_sources", "session_sequence", "table_id", "hand_id", "match_id", "market_id", "side", "role", "net_result_amount", "payment_fingerprint", "instrument_reference_hash", "withdrawal_address_hash", "dispute_id", "chargeback_id", "changed_field", "identity_match_ref", "schema_version", "expires_at", "rules_evaluated_count", "rule_runs", "ip_enrichment", "subject_profile", "tags");
+  private static final Set<String> KNOWN_FIELDS = Set.of("event_uuid", "event_id", "event_category", "action_type", "occurred_at", "received_at", "status", "score", "subject_vendor_data", "subject_entity_type", "subject_uuid", "counterparty_vendor_data", "session_id", "device_fingerprint", "ip_address", "ip_country", "amount", "currency", "game_id", "round_id", "bonus_id", "affiliate_code", "payment_reference_id", "retention_class", "rules_matched_count", "correlation_pending", "is_droppable", "payload", "custom_values", "device_context", "field_sources", "session_sequence", "session_page_url", "session_referrer", "table_id", "hand_id", "match_id", "market_id", "side", "role", "net_result_amount", "payment_fingerprint", "instrument_reference_hash", "withdrawal_address_hash", "dispute_id", "chargeback_id", "changed_field", "identity_match_ref", "schema_version", "expires_at", "rules_evaluated_count", "rule_runs", "ip_enrichment", "subject_profile", "tags");
 
   private MonitoringEventDetail(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -372,6 +372,26 @@ public final class MonitoringEventDetail extends JsonModel {
    */
   public Optional<Long> sessionSequence() {
     return Json.optional(json, "session_sequence", Conv.LONG);
+  }
+
+  /**
+   * <code>session.page_url</code> sent with the event: the page the visitor was on. <code>null</code> when the event carried none.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> sessionPageUrl() {
+    return Json.optional(json, "session_page_url", Conv.STRING);
+  }
+
+  /**
+   * <code>session.referrer</code> sent with the event: where the visitor came to that page from. <code>null</code> when the event carried none.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> sessionReferrer() {
+    return Json.optional(json, "session_referrer", Conv.STRING);
   }
 
   /**
@@ -918,6 +938,26 @@ public final class MonitoringEventDetail extends JsonModel {
     }
 
     /**
+     * <code>session.page_url</code> sent with the event: the page the visitor was on. <code>null</code> when the event carried none.
+     *
+     * @param sessionPageUrl the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder sessionPageUrl(@Nullable String sessionPageUrl) {
+      return setNullable("session_page_url", Conv.STRING, sessionPageUrl);
+    }
+
+    /**
+     * <code>session.referrer</code> sent with the event: where the visitor came to that page from. <code>null</code> when the event carried none.
+     *
+     * @param sessionReferrer the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder sessionReferrer(@Nullable String sessionReferrer) {
+      return setNullable("session_referrer", Conv.STRING, sessionReferrer);
+    }
+
+    /**
      * Promoted from <code>payload.table_id</code>.
      *
      * @param tableId the value, or {@code null} to send JSON null
@@ -1166,6 +1206,8 @@ public final class MonitoringEventDetail extends JsonModel {
       require("device_context", false);
       require("field_sources", false);
       require("session_sequence", true);
+      require("session_page_url", true);
+      require("session_referrer", true);
       require("table_id", true);
       require("hand_id", true);
       require("match_id", true);

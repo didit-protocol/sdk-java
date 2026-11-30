@@ -732,7 +732,7 @@ public final class MonitoringEventCreateRequest extends JsonModel {
     }
 
     /**
-     * Validated; not stored on the event.
+     * The page the visitor was on when the event happened. Stored and returned as <code>session_page_url</code> on the event detail.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -742,7 +742,7 @@ public final class MonitoringEventCreateRequest extends JsonModel {
     }
 
     /**
-     * Validated; not stored on the event.
+     * Where the visitor came to that page from. Stored and returned as <code>session_referrer</code> on the event detail.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -785,7 +785,7 @@ public final class MonitoringEventCreateRequest extends JsonModel {
       }
 
       /**
-       * Validated; not stored on the event.
+       * The page the visitor was on when the event happened. Stored and returned as <code>session_page_url</code> on the event detail.
        *
        * @param pageUrl the value, or {@code null} to send JSON null
        * @return this builder
@@ -795,7 +795,7 @@ public final class MonitoringEventCreateRequest extends JsonModel {
       }
 
       /**
-       * Validated; not stored on the event.
+       * Where the visitor came to that page from. Stored and returned as <code>session_referrer</code> on the event detail.
        *
        * @param referrer the value, or {@code null} to send JSON null
        * @return this builder

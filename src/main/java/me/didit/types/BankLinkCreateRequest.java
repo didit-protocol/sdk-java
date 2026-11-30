@@ -834,7 +834,7 @@ public final class BankLinkCreateRequest extends JsonModel {
     }
 
     /**
-     * Accepted and reserved for the sandbox simulator: the values change nothing today.
+     * Test Bank behaviours for this link. <code>partial_grant</code>: a person who connects <code>business_multi</code> shares only two of its three accounts. <code>renewal_other_login</code>: a renewal of the connection signs in with another bank login and fails with <code>renewal_login_mismatch</code>. <code>midnight_booking</code>: the first movement of each day is booked just after midnight UTC, with the bank's own calendar date. <code>expired_cursor</code>, <code>webhook_twice</code>, <code>blocked_popup</code> and <code>bank_app_return</code> are accepted and change nothing yet.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -867,7 +867,7 @@ public final class BankLinkCreateRequest extends JsonModel {
       }
 
       /**
-       * Accepted and reserved for the sandbox simulator: the values change nothing today.
+       * Test Bank behaviours for this link. <code>partial_grant</code>: a person who connects <code>business_multi</code> shares only two of its three accounts. <code>renewal_other_login</code>: a renewal of the connection signs in with another bank login and fails with <code>renewal_login_mismatch</code>. <code>midnight_booking</code>: the first movement of each day is booked just after midnight UTC, with the bank's own calendar date. <code>expired_cursor</code>, <code>webhook_twice</code>, <code>blocked_popup</code> and <code>bank_app_return</code> are accepted and change nothing yet.
        *
        * @param switches the value
        * @return this builder

@@ -21615,7 +21615,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       public static final class Items extends JsonModel {
-        private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "value", "element_type", "is_required", "title", "description", "placeholder", "choices", "max_files", "answer", "required_if", "repeatable_config");
+        private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "value", "field_key", "element_type", "is_required", "title", "description", "placeholder", "choices", "max_files", "answer", "required_if", "repeatable_config");
 
         private Items(ObjectNode json, Map<String, List<FileUpload>> files) {
           super(json, files);
@@ -21668,6 +21668,16 @@ public final class SessionDecision extends JsonModel {
          */
         public Optional<String> value() {
           return Json.optional(json, "value", Conv.STRING);
+        }
+
+        /**
+         * Key this answer is reported under. It equals <code>value</code> unless the question declares its own key, so questions that sit on branches one session cannot both take can report the same field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<String> fieldKey() {
+          return Json.optional(json, "field_key", Conv.STRING);
         }
 
         /**
@@ -21801,6 +21811,16 @@ public final class SessionDecision extends JsonModel {
            */
           public Builder value(@Nullable String value) {
             return setNullable("value", Conv.STRING, value);
+          }
+
+          /**
+           * Key this answer is reported under. It equals <code>value</code> unless the question declares its own key, so questions that sit on branches one session cannot both take can report the same field.
+           *
+           * @param fieldKey the value
+           * @return this builder
+           */
+          public Builder fieldKey(String fieldKey) {
+            return set("field_key", Conv.STRING, fieldKey);
           }
 
           /**
