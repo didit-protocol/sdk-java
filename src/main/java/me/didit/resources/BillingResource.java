@@ -17,10 +17,21 @@ import me.didit.types.BillingTopUpResponse;
 public final class BillingResource {
   private final ApiClient client;
   private final WithRawResponse withRawResponse;
+  private final BillingTopUpInvoicesResource topUpInvoices;
 
   BillingResource(ApiClient client) {
     this.client = client;
     this.withRawResponse = new WithRawResponse(client);
+    this.topUpInvoices = new BillingTopUpInvoicesResource(client);
+  }
+
+  /**
+   * The {@code billing.top_up_invoices} resource.
+   *
+   * @return the resource
+   */
+  public BillingTopUpInvoicesResource topUpInvoices() {
+    return topUpInvoices;
   }
 
   /**
@@ -78,6 +89,8 @@ public final class BillingResource {
    * Top up credits
    *
    * <p>Add credits to the organization's balance (<b>\$50 to \$20,000</b> per top-up). Top-ups are available on the Free, Growth and Scale plans, added at face value with no discount or bonus, and last 12 months; Enterprise annual contracts cannot top up.
+   *
+   * <p>To pay by bank transfer instead, create a top-up invoice with <code>POST /v3/billing/top-up-invoices/</code>.
    *
    * <p>Two payment methods, chosen with <code>payment_method</code>:
    *
