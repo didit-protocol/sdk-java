@@ -31,7 +31,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The macOS runner ships an ARM64 JDK 21. Use it without querying Adoptium.
+      - name: Use preinstalled Java 21 on macOS
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          java_home="${JAVA_HOME_21_arm64:?macOS runner must provide Java 21}"
+          compiler_version=$("$java_home/bin/javac" -version)
+          if [[ ! "$compiler_version" =~ ^javac\ 21([.+-]|$) ]]; then
+            echo "::error::Expected Java 21 on the macOS runner, got $compiler_version"
+            exit 1
+          fi
+          printf 'JAVA_HOME=%s\nJAVA_HOME_21_ARM64=%s\n' "$java_home" "$java_home" >> "$GITHUB_ENV"
+          printf '%s\n' "$java_home/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.os != 'macos-latest'
         with:
           distribution: temurin
           # The compiler and Gradle run on 21; the tests run on the matrix version.
