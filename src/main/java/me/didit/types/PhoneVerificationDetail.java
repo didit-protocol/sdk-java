@@ -63,7 +63,7 @@ public final class PhoneVerificationDetail extends JsonModel {
   }
 
   /**
-   * Its status.
+   * Its status: <code>pending</code> (a code went out and can still be checked), <code>verified</code> (a code was checked right, or the verification was approved), <code>not_delivered</code> (still pending, and the network reported its last code undelivered), <code>expired</code> (its code window ended before a right check), <code>blocked</code> (Didit stopped it: a fraud rule, a block list or the risk check refused its send, it was declined, for example after too many wrong codes, or every send it made was refused, for example by a velocity limit or the daily cap, so it never held a code), or <code>cancelled</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -166,7 +166,7 @@ public final class PhoneVerificationDetail extends JsonModel {
     }
 
     /**
-     * Its status.
+     * Its status: <code>pending</code> (a code went out and can still be checked), <code>verified</code> (a code was checked right, or the verification was approved), <code>not_delivered</code> (still pending, and the network reported its last code undelivered), <code>expired</code> (its code window ended before a right check), <code>blocked</code> (Didit stopped it: a fraud rule, a block list or the risk check refused its send, it was declined, for example after too many wrong codes, or every send it made was refused, for example by a velocity limit or the daily cap, so it never held a code), or <code>cancelled</code>.
      *
      * @param status the value
      * @return this builder
@@ -261,7 +261,7 @@ public final class PhoneVerificationDetail extends JsonModel {
   }
 
   /**
-   * Its status.
+   * Its status: <code>pending</code> (a code went out and can still be checked), <code>verified</code> (a code was checked right, or the verification was approved), <code>not_delivered</code> (still pending, and the network reported its last code undelivered), <code>expired</code> (its code window ended before a right check), <code>blocked</code> (Didit stopped it: a fraud rule, a block list or the risk check refused its send, it was declined, for example after too many wrong codes, or every send it made was refused, for example by a velocity limit or the daily cap, so it never held a code), or <code>cancelled</code>.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
