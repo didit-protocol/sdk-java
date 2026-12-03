@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -113,6 +114,7 @@ final class WebhooksTest {
     types.put("transaction.created", TransactionCreatedEvent.class);
     types.put("transaction.status.updated", TransactionStatusUpdatedEvent.class);
     types.put("travel_rule.status.updated", TravelRuleStatusUpdatedEvent.class);
+    types.put("wallet.alert.triggered", WalletAlertTriggeredEvent.class);
     types.put("workflow.compliance_changed", WorkflowComplianceChangedEvent.class);
     types.put("auth.user.signed_in", UnknownEvent.class);
     for (Map.Entry<String, Class<?>> t : types.entrySet()) {
@@ -186,6 +188,77 @@ final class WebhooksTest {
         (WorkflowComplianceChangedEvent)
             Webhooks.verify(wf, sign(wf, SECRET), options(SECRET).build());
     assertEquals("w-9", w.workflowId().orElseThrow());
+  }
+
+  @Test
+  void walletAlertFields() {
+    String body =
+        body(
+            WalletAlertTriggeredEvent.TYPE,
+            NOW,
+            ",\"alert_id\":\"aaaaaaaa-0000-4000-8000-000000000001\""
+                + ",\"alert_event\":\"opened\""
+                + ",\"alert_status\":\"OPEN\""
+                + ",\"alert_code\":\"SANCTIONS_EXPOSURE\""
+                + ",\"alert_title\":\"Sanctions exposure\""
+                + ",\"risk_score\":92"
+                + ",\"severity\":\"CRITICAL\""
+                + ",\"sanctions_hit\":true"
+                + ",\"triggered_at\":\"2026-12-03T09:00:00.123456+00:00\""
+                + ",\"screened_address_id\":\"bbbbbbbb-0000-4000-8000-000000000001\""
+                + ",\"wallet_address\":\"0x1111111111111111111111111111111111111111\""
+                + ",\"blockchain\":\"BASE\""
+                + ",\"dominant_risk_category\":\"sanctions\""
+                + ",\"ongoing_monitoring\":true"
+                + ",\"screening_source\":\"TRANSACTION\""
+                + ",\"transaction_id\":\"cccccccc-0000-4000-8000-000000000001\"");
+    WalletAlertTriggeredEvent e =
+        assertInstanceOf(
+            WalletAlertTriggeredEvent.class,
+            Webhooks.verify(body, sign(body, SECRET), options(SECRET).build()));
+    assertEquals("wallet.alert.triggered", e.webhookType());
+    assertTrue(e.isBodyAuthenticated());
+    assertEquals("aaaaaaaa-0000-4000-8000-000000000001", e.alertId().orElseThrow());
+    assertEquals("opened", e.alertEvent().orElseThrow());
+    assertEquals("OPEN", e.alertStatus().orElseThrow());
+    assertEquals("SANCTIONS_EXPOSURE", e.alertCode().orElseThrow());
+    assertEquals("Sanctions exposure", e.alertTitle().orElseThrow());
+    assertEquals(92L, e.riskScore().orElseThrow());
+    assertEquals("CRITICAL", e.severity().orElseThrow());
+    assertTrue(e.sanctionsHit().orElseThrow());
+    assertEquals(
+        OffsetDateTime.parse("2026-12-03T09:00:00.123456+00:00"), e.triggeredAt().orElseThrow());
+    assertEquals("bbbbbbbb-0000-4000-8000-000000000001", e.screenedAddressId().orElseThrow());
+    assertEquals("0x1111111111111111111111111111111111111111", e.walletAddress().orElseThrow());
+    assertEquals("BASE", e.blockchain().orElseThrow());
+    assertEquals("sanctions", e.dominantRiskCategory().orElseThrow());
+    assertTrue(e.ongoingMonitoring().orElseThrow());
+    assertEquals("TRANSACTION", e.screeningSource().orElseThrow());
+    assertEquals("cccccccc-0000-4000-8000-000000000001", e.transactionId().orElseThrow());
+  }
+
+  @Test
+  void walletAlertKeepsNullFieldsAndFutureValues() {
+    String body =
+        body(
+            WalletAlertTriggeredEvent.TYPE,
+            NOW,
+            ",\"alert_event\":\"some_future_event\",\"alert_status\":\"SOME_FUTURE_STATUS\""
+                + ",\"alert_code\":\"SOME_FUTURE_CODE\",\"severity\":\"SOME_FUTURE_SEVERITY\""
+                + ",\"screening_source\":\"SOME_FUTURE_SOURCE\",\"triggered_at\":null"
+                + ",\"dominant_risk_category\":null,\"transaction_id\":null");
+    WalletAlertTriggeredEvent e =
+        assertInstanceOf(
+            WalletAlertTriggeredEvent.class,
+            Webhooks.verify(body, sign(body, SECRET), options(SECRET).build()));
+    assertEquals("some_future_event", e.alertEvent().orElseThrow());
+    assertEquals("SOME_FUTURE_STATUS", e.alertStatus().orElseThrow());
+    assertEquals("SOME_FUTURE_CODE", e.alertCode().orElseThrow());
+    assertEquals("SOME_FUTURE_SEVERITY", e.severity().orElseThrow());
+    assertEquals("SOME_FUTURE_SOURCE", e.screeningSource().orElseThrow());
+    assertTrue(e.triggeredAt().isEmpty());
+    assertTrue(e.dominantRiskCategory().isEmpty());
+    assertTrue(e.transactionId().isEmpty());
   }
 
   @Test

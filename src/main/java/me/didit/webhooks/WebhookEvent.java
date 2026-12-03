@@ -47,6 +47,8 @@ public abstract class WebhookEvent {
         return new TransactionStatusUpdatedEvent(json, verifiedBy);
       case TravelRuleStatusUpdatedEvent.TYPE:
         return new TravelRuleStatusUpdatedEvent(json, verifiedBy);
+      case WalletAlertTriggeredEvent.TYPE:
+        return new WalletAlertTriggeredEvent(json, verifiedBy);
       case WorkflowComplianceChangedEvent.TYPE:
         return new WorkflowComplianceChangedEvent(json, verifiedBy);
       case KybRegistrySearchResolvedEvent.TYPE:
