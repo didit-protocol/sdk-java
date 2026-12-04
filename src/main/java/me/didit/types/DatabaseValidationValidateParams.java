@@ -348,7 +348,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
   }
 
   /**
-   * Driver licence version code (NZL).
+   * New Zealand only: the 3-digit version number printed on the licence card (field 5b, next to the licence number), for example 123. It changes each time a new card is issued. It is not the licence class or stage.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1203,7 +1203,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
     }
 
     /**
-     * Driver licence version code (NZL).
+     * New Zealand only: the 3-digit version number printed on the licence card (field 5b, next to the licence number), for example 123. It changes each time a new card is issued. It is not the licence class or stage.
      *
      * @param driverLicenseVersion the value
      * @return this builder
