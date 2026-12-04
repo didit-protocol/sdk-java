@@ -204,7 +204,7 @@ public final class BankInstitution extends JsonModel {
   }
 
   /**
-   * Whether Bank Link needs a verified email address for the person.
+   * Whether Bank Link requires a verified end-user email address before opening the bank step. When true, Bank Link collects and verifies the person's email address with a one-time code before redirecting to the bank, and reuses that verified address consistently across connections for the same person.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -437,7 +437,7 @@ public final class BankInstitution extends JsonModel {
     }
 
     /**
-     * Whether Bank Link needs a verified email address for the person.
+     * Whether Bank Link requires a verified end-user email address before opening the bank step. When true, Bank Link collects and verifies the person's email address with a one-time code before redirecting to the bank, and reuses that verified address consistently across connections for the same person.
      *
      * @param requiresEndUserEmail the value, or {@code null} to send JSON null
      * @return this builder
