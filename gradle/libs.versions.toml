@@ -1,11 +1,11 @@
 [versions]
 jackson = "2.23.0"
 jspecify = "1.0.1"
-junit = "5.14.4"
+junit = "5.14.5"
 errorprone = "2.53.0"
 nullaway = "0.14.4"
 google-java-format = "1.36.1"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 javalin = "7.3.0"
 ktor = "3.6.2"
 spring-boot = "4.2.0"
