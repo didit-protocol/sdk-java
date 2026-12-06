@@ -80,7 +80,7 @@ public final class UsersBatchDeleteParams extends JsonModel {
   }
 
   /**
-   * Your explicit choice to keep one image-free biometric template of each deleted person for duplicate detection, for <code>face_retention_days</code>. Everything else about the person is deleted. Omit it, or send <code>false</code>, to delete the templates with the users. When <code>true</code>, <code>face_retention_days</code> is required.
+   * Default <code>false</code>: deleting a user also deletes their face templates. Set <code>true</code> to keep the person's image-free face template (no photo) for <code>face_retention_days</code> days, then delete it. Everything else about the person is deleted. Requires <code>face_retention_days</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -90,7 +90,7 @@ public final class UsersBatchDeleteParams extends JsonModel {
   }
 
   /**
-   * Number of days the image-free biometric template is kept when <code>retain_face_embeddings</code> is <code>true</code>. Required with it, and rejected without it with a <code>400</code> on <code>face_retention_days</code>.
+   * How many days (1 to 3650) a kept face template is held before it is deleted. Required with <code>retain_face_embeddings: true</code>, rejected without it with a <code>400</code> on <code>face_retention_days</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -143,7 +143,7 @@ public final class UsersBatchDeleteParams extends JsonModel {
     }
 
     /**
-     * Your explicit choice to keep one image-free biometric template of each deleted person for duplicate detection, for <code>face_retention_days</code>. Everything else about the person is deleted. Omit it, or send <code>false</code>, to delete the templates with the users. When <code>true</code>, <code>face_retention_days</code> is required.
+     * Default <code>false</code>: deleting a user also deletes their face templates. Set <code>true</code> to keep the person's image-free face template (no photo) for <code>face_retention_days</code> days, then delete it. Everything else about the person is deleted. Requires <code>face_retention_days</code>.
      *
      * @param retainFaceEmbeddings the value
      * @return this builder
@@ -153,7 +153,7 @@ public final class UsersBatchDeleteParams extends JsonModel {
     }
 
     /**
-     * Number of days the image-free biometric template is kept when <code>retain_face_embeddings</code> is <code>true</code>. Required with it, and rejected without it with a <code>400</code> on <code>face_retention_days</code>.
+     * How many days (1 to 3650) a kept face template is held before it is deleted. Required with <code>retain_face_embeddings: true</code>, rejected without it with a <code>400</code> on <code>face_retention_days</code>.
      *
      * @param faceRetentionDays the value
      * @return this builder
