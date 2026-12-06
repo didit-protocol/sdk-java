@@ -275,6 +275,24 @@ final class BankResourceTest {
   }
 
   @Test
+  void createManageLink() {
+    RequestOptions options = RequestOptions.builder().idempotencyKey("idem-1").build();
+    JsonNode example = SpecExamples.response("verification.json", "POST", "/v3/bank/connections/{id}/manage-link/", "201");
+    transport.respondJson(201, example);
+    var result = client.bank().createManageLink("00000000-0000-4000-8000-000000008265", options);
+    RecordedRequest request = transport.only();
+    assertEquals("POST", request.method());
+    assertEquals("/v3/bank/connections/00000000-0000-4000-8000-000000008265/manage-link/", request.path());
+    assertEquals(Map.of(), request.query());
+    assertEquals("test-api-key", request.header("x-api-key"));
+    assertEquals("https://verification.didit.me", request.origin());
+    assertEquals("idem-1", request.header("Idempotency-Key"));
+    assertEquals(0, request.body().length);
+    TestJson.assertJsonEquals(example, Json.toNode(result));
+    TestModels.readAll(result);
+  }
+
+  @Test
   void simulateConnection() {
     BankConnectionSimulateRequest params = BankConnectionSimulateRequest.builder().action(BankConnectionSimulateRequest.Action.NEW_TRANSACTIONS).days(1L).count(1L).build();
     RequestOptions options = RequestOptions.builder().idempotencyKey("idem-1").build();

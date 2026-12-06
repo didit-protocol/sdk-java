@@ -335,7 +335,7 @@ public final class TravelRuleTransferRow extends JsonModel {
   }
 
   /**
-   * When the transfer expires if it is still waiting on its counterparty. Set on every transfer you create with <code>POST /v3/transactions/</code> that needs an exchange, outbound or inbound. Null below the threshold, on a Lightning payment the Travel Rule does not apply to, and on inbound transfers Didit creates when a counterparty reaches you (an inbound TRP inquiry, a network message or the INTERNAL inbound leg).
+   * Confirmation deadline for an outbound exchange. Null below threshold and on Lightning payments exempt from the Travel Rule. Newly reported inbound deposits have <code>deadline_at: null</code>. For older deposits, read the returned <code>deadline_at</code>. A waiting transfer with a past deadline can expire.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -648,7 +648,7 @@ public final class TravelRuleTransferRow extends JsonModel {
     }
 
     /**
-     * When the transfer expires if it is still waiting on its counterparty. Set on every transfer you create with <code>POST /v3/transactions/</code> that needs an exchange, outbound or inbound. Null below the threshold, on a Lightning payment the Travel Rule does not apply to, and on inbound transfers Didit creates when a counterparty reaches you (an inbound TRP inquiry, a network message or the INTERNAL inbound leg).
+     * Confirmation deadline for an outbound exchange. Null below threshold and on Lightning payments exempt from the Travel Rule. Newly reported inbound deposits have <code>deadline_at: null</code>. For older deposits, read the returned <code>deadline_at</code>. A waiting transfer with a past deadline can expire.
      *
      * @param deadlineAt the value, or {@code null} to send JSON null
      * @return this builder
