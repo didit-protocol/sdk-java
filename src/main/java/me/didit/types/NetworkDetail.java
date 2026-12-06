@@ -15,7 +15,7 @@ import me.didit.core.JsonModel;
 import org.jspecify.annotations.Nullable;
 
 public final class NetworkDetail extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "network_id", "name", "status", "risk", "pattern_types", "signal_types", "member_counts", "member_status", "signal_coverage", "first_activity_at", "last_activity_at", "stats", "fraud_tags", "risk_signals", "reviewed_at", "reviewed_by", "review_reason", "notes_count");
+  private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "network_id", "name", "status", "risk", "pattern_types", "signal_types", "member_counts", "member_status", "signal_coverage", "first_activity_at", "last_activity_at", "first_account_at", "stats", "fraud_tags", "risk_signals", "reviewed_at", "reviewed_by", "review_reason", "notes_count");
 
   private NetworkDetail(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -168,6 +168,16 @@ public final class NetworkDetail extends JsonModel {
    */
   public Optional<OffsetDateTime> lastActivityAt() {
     return Json.optional(json, "last_activity_at", Conv.DATE_TIME);
+  }
+
+  /**
+   * When the earliest of the network's accounts first shows in its timeline: the oldest verification attempt, transaction, sign-in or rule hit of any member. first_activity_at is when the first link between members was seen, which can be later (for accounts linked by a payout wallet, the first payout).
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<OffsetDateTime> firstAccountAt() {
+    return Json.optional(json, "first_account_at", Conv.DATE_TIME);
   }
 
   /**
@@ -371,6 +381,16 @@ public final class NetworkDetail extends JsonModel {
      */
     public Builder lastActivityAt(@Nullable OffsetDateTime lastActivityAt) {
       return setNullable("last_activity_at", Conv.DATE_TIME, lastActivityAt);
+    }
+
+    /**
+     * When the earliest of the network's accounts first shows in its timeline: the oldest verification attempt, transaction, sign-in or rule hit of any member. first_activity_at is when the first link between members was seen, which can be later (for accounts linked by a payout wallet, the first payout).
+     *
+     * @param firstAccountAt the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder firstAccountAt(@Nullable OffsetDateTime firstAccountAt) {
+      return setNullable("first_account_at", Conv.DATE_TIME, firstAccountAt);
     }
 
     /**
