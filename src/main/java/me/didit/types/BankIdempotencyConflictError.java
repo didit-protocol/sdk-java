@@ -13,7 +13,7 @@ import me.didit.core.JsonModel;
 import me.didit.core.StringEnum;
 
 /**
- * The refusal of the shared idempotency layer: the same <code>Idempotency-Key</code> was used with another request, or while the first request is still running (with <code>Retry-After</code>).
+ * A refusal from the shared idempotency layer when a key was used with another request, the first request is still running (with <code>Retry-After</code>), or a deletion erased a resource named in the first request or its successful response.
  */
 public final class BankIdempotencyConflictError extends JsonModel {
   private static final Set<String> KNOWN_FIELDS = Set.of("detail", "code");
@@ -62,7 +62,7 @@ public final class BankIdempotencyConflictError extends JsonModel {
   }
 
   /**
-   * <code>idempotency_key_reused</code>: the key was used with another endpoint, query or body. <code>idempotency_key_in_progress</code>: the first request with this key is still running.
+   * <code>idempotency_key_reused</code>: the key was used with another endpoint, query or body. <code>idempotency_key_in_progress</code>: the first request with this key is still running. <code>idempotency_key_forgotten</code>: a deletion erased a resource named in the first request or its successful response. The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -95,7 +95,7 @@ public final class BankIdempotencyConflictError extends JsonModel {
     }
 
     /**
-     * <code>idempotency_key_reused</code>: the key was used with another endpoint, query or body. <code>idempotency_key_in_progress</code>: the first request with this key is still running.
+     * <code>idempotency_key_reused</code>: the key was used with another endpoint, query or body. <code>idempotency_key_in_progress</code>: the first request with this key is still running. <code>idempotency_key_forgotten</code>: a deletion erased a resource named in the first request or its successful response. The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key.
      *
      * @param code the value
      * @return this builder
@@ -123,7 +123,7 @@ public final class BankIdempotencyConflictError extends JsonModel {
   }
 
   /**
-   * <code>idempotency_key_reused</code>: the key was used with another endpoint, query or body. <code>idempotency_key_in_progress</code>: the first request with this key is still running.
+   * <code>idempotency_key_reused</code>: the key was used with another endpoint, query or body. <code>idempotency_key_in_progress</code>: the first request with this key is still running. <code>idempotency_key_forgotten</code>: a deletion erased a resource named in the first request or its successful response. The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
@@ -134,7 +134,10 @@ public final class BankIdempotencyConflictError extends JsonModel {
     /** The value {@code "idempotency_key_in_progress"}. */
     public static final Code IDEMPOTENCY_KEY_IN_PROGRESS = new Code("idempotency_key_in_progress");
 
-    private static final List<Code> KNOWN_VALUES = List.of(IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_KEY_IN_PROGRESS);
+    /** The value {@code "idempotency_key_forgotten"}. */
+    public static final Code IDEMPOTENCY_KEY_FORGOTTEN = new Code("idempotency_key_forgotten");
+
+    private static final List<Code> KNOWN_VALUES = List.of(IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_KEY_IN_PROGRESS, IDEMPOTENCY_KEY_FORGOTTEN);
 
     private Code(String value) {
       super(value);
