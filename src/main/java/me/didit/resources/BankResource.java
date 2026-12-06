@@ -29,6 +29,7 @@ import me.didit.types.BankListConnectionsParams;
 import me.didit.types.BankListInstitutionsParams;
 import me.didit.types.BankListSyncRunsParams;
 import me.didit.types.BankListTransactionsParams;
+import me.didit.types.BankManageLink;
 import me.didit.types.BankRefreshConnectionParams;
 import me.didit.types.BankRefreshConnectionResponse;
 import me.didit.types.BankRenewLinkRequest;
@@ -964,6 +965,57 @@ public final class BankResource {
   }
 
   /**
+   * Create a manage link
+   *
+   * <p>On your server, verify that the connection belongs to the signed-in user before you request a manage link. Open the single-use URL immediately. It bypasses identity proof and expires in 15 minutes. Never email or log it. Retrying the same operation with the same <code>Idempotency-Key</code> and the same credential within 24 hours returns the original URL. The replay does not survive deleting the connection: that retry answers <code>409 idempotency_key_forgotten</code>. Use a new key to issue a fresh link after use or expiry.
+   *
+   * <p>The person can review or stop sharing. After bank confirmation, the revocation event reports <code>ended_by: end_user</code>. You can mint a link for a one-time connection even when its persistent <code>manage_url</code> is null. After collection, its page shows that access ended.
+   *
+   * <p>Use an application client-credentials bearer token or an API key. A scoped key needs <code>bank-data</code> write access. A full-access key also works.
+   *
+   * <p>{@code POST /v3/bank/connections/{id}/manage-link/}
+   * <p>Accepts an {@code Idempotency-Key}: set it with {@link RequestOptions.Builder#idempotencyKey(String)}.
+   *
+   * @param id The connection id.
+   * @param options per-request options that override the client options
+   * @return the response body
+   */
+  public BankManageLink createManageLink(String id, RequestOptions options) {
+    return client.execute(createManageLinkRequest(id), options, CREATE_MANAGE_LINK_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #createManageLink(String, RequestOptions)}.
+   *
+   * @param id the {@code id}
+   * @param options per-request options
+   * @return a future completed with the result
+   */
+  public CompletableFuture<BankManageLink> createManageLinkAsync(String id, RequestOptions options) {
+    return client.executeAsync(createManageLinkRequest(id), options, CREATE_MANAGE_LINK_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #createManageLink(String, RequestOptions)}, with the client's options.
+   *
+   * @param id the {@code id}
+   * @return the result
+   */
+  public BankManageLink createManageLink(String id) {
+    return client.execute(createManageLinkRequest(id), RequestOptions.none(), CREATE_MANAGE_LINK_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #createManageLink(String, RequestOptions)}, with the client's options.
+   *
+   * @param id the {@code id}
+   * @return a future completed with the result
+   */
+  public CompletableFuture<BankManageLink> createManageLinkAsync(String id) {
+    return client.executeAsync(createManageLinkRequest(id), RequestOptions.none(), CREATE_MANAGE_LINK_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
    * Simulate a bank connection event (sandbox)
    *
    * <p>Moves a sandbox connection through time without waiting: new transactions, a pending row that posts, a consent that is about to end or has ended, a revocation, a failing sync, a duplicate webhook or a used-up refresh allowance. It uses the real sync engine and the real webhooks, so <code>bank.*</code> deliveries, the change feed and <code>sync</code> behave as they do for a real bank. Answers the connection as <code>get_connection</code> would.
@@ -1714,6 +1766,14 @@ public final class BankResource {
 
   private static ApiRequest revokeConnectionRequest(String id) {
     return ApiRequest.builder("POST", "/v3/bank/connections/{id}/revoke/")
+        .pathParam("id", id)
+        .build();
+  }
+
+  private static final ResponseHandler<BankManageLink> CREATE_MANAGE_LINK_RESPONSE = Responses.json(Conv.model(BankManageLink::fromJson));
+
+  private static ApiRequest createManageLinkRequest(String id) {
+    return ApiRequest.builder("POST", "/v3/bank/connections/{id}/manage-link/")
         .pathParam("id", id)
         .build();
   }
@@ -2576,6 +2636,48 @@ public final class BankResource {
      */
     public CompletableFuture<RawResponse<BankConnection>> revokeConnectionAsync(String id) {
       return client.executeAsync(revokeConnectionRequest(id), RequestOptions.none(), REVOKE_CONNECTION_RESPONSE);
+    }
+
+    /**
+     * {@link #createManageLink(String, RequestOptions)} with the raw response.
+     *
+     * @param id the {@code id}
+     * @param options per-request options
+     * @return the result
+     */
+    public RawResponse<BankManageLink> createManageLink(String id, RequestOptions options) {
+      return client.execute(createManageLinkRequest(id), options, CREATE_MANAGE_LINK_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #createManageLink(String, RequestOptions)} with the raw response.
+     *
+     * @param id the {@code id}
+     * @param options per-request options
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<BankManageLink>> createManageLinkAsync(String id, RequestOptions options) {
+      return client.executeAsync(createManageLinkRequest(id), options, CREATE_MANAGE_LINK_RESPONSE);
+    }
+
+    /**
+     * {@link #createManageLink(String, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param id the {@code id}
+     * @return the result
+     */
+    public RawResponse<BankManageLink> createManageLink(String id) {
+      return client.execute(createManageLinkRequest(id), RequestOptions.none(), CREATE_MANAGE_LINK_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #createManageLink(String, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param id the {@code id}
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<BankManageLink>> createManageLinkAsync(String id) {
+      return client.executeAsync(createManageLinkRequest(id), RequestOptions.none(), CREATE_MANAGE_LINK_RESPONSE);
     }
 
     /**

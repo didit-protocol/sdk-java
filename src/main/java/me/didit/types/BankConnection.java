@@ -185,7 +185,7 @@ public final class BankConnection extends JsonModel {
   }
 
   /**
-   * The person's own access page. <code>null</code> until the access page is available.
+   * Persistent access URL for emails or receipts when present. One-time connections and seeded demo connections return null. Use the value the API returns. The person proves their identity by bank sign-in or email code before viewing or stopping access. Only live connections send proof emails, and only a live ongoing connection with an email address on record gets a consent receipt. Sandbox sends neither and uses the test code. You can separately mint a single-use manage link for the signed-in connection owner, including for a one-time read.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -398,7 +398,7 @@ public final class BankConnection extends JsonModel {
     }
 
     /**
-     * The person's own access page. <code>null</code> until the access page is available.
+     * Persistent access URL for emails or receipts when present. One-time connections and seeded demo connections return null. Use the value the API returns. The person proves their identity by bank sign-in or email code before viewing or stopping access. Only live connections send proof emails, and only a live ongoing connection with an email address on record gets a consent receipt. Sandbox sends neither and uses the test code. You can separately mint a single-use manage link for the signed-in connection owner, including for a one-time read.
      *
      * @param manageUrl the value, or {@code null} to send JSON null
      * @return this builder

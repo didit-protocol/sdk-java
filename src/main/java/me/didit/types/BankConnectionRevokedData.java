@@ -75,7 +75,7 @@ public final class BankConnectionRevokedData extends JsonModel {
   }
 
   /**
-   * Who ended access. <code>system</code> when Didit ended it: a one-time connection once its read is complete (<code>status_reason: collection_complete</code>), or a connection whose coming month was not paid by the deadline (<code>status_reason: unpaid</code>).
+   * Who ended access. <code>end_user</code> when the person stopped sharing on their access page. A bank-side revocation can report <code>end_user</code> or <code>bank</code>, depending on the evidence. <code>system</code> when Didit ended it: a one-time connection once its read is complete (<code>status_reason: collection_complete</code>), or a connection whose coming month was not paid by the deadline (<code>status_reason: unpaid</code>).
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -148,7 +148,7 @@ public final class BankConnectionRevokedData extends JsonModel {
     }
 
     /**
-     * Who ended access. <code>system</code> when Didit ended it: a one-time connection once its read is complete (<code>status_reason: collection_complete</code>), or a connection whose coming month was not paid by the deadline (<code>status_reason: unpaid</code>).
+     * Who ended access. <code>end_user</code> when the person stopped sharing on their access page. A bank-side revocation can report <code>end_user</code> or <code>bank</code>, depending on the evidence. <code>system</code> when Didit ended it: a one-time connection once its read is complete (<code>status_reason: collection_complete</code>), or a connection whose coming month was not paid by the deadline (<code>status_reason: unpaid</code>).
      *
      * @param endedBy the value
      * @return this builder
@@ -250,7 +250,7 @@ public final class BankConnectionRevokedData extends JsonModel {
   }
 
   /**
-   * Who ended access. <code>system</code> when Didit ended it: a one-time connection once its read is complete (<code>status_reason: collection_complete</code>), or a connection whose coming month was not paid by the deadline (<code>status_reason: unpaid</code>).
+   * Who ended access. <code>end_user</code> when the person stopped sharing on their access page. A bank-side revocation can report <code>end_user</code> or <code>bank</code>, depending on the evidence. <code>system</code> when Didit ended it: a one-time connection once its read is complete (<code>status_reason: collection_complete</code>), or a connection whose coming month was not paid by the deadline (<code>status_reason: unpaid</code>).
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
