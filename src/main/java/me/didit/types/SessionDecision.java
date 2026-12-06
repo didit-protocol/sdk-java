@@ -383,7 +383,7 @@ public final class SessionDecision extends JsonModel {
   }
 
   /**
-   * <b>Array of Database Validation reports</b> — always a JSON array, never a singular <code>database_validation</code> object. <code>null</code> until at least one DB validation step has produced data. Each item is the full report, including <code>node_id</code>, feature-level <code>status</code>, <code>screened_data</code>, the per-service <code>validations[]</code> (each with its registry <code>source_data</code>), and <code>warnings[]</code>. The <code>screened_data</code> and <code>source_data</code> fields vary by country:
+   * <b>Array of Database Validation reports</b> - always a JSON array, never a singular <code>database_validation</code> object. <code>null</code> until at least one DB validation step has produced data. Each item is the full report, including <code>node_id</code>, feature-level <code>status</code>, <code>screened_data</code>, the per-service <code>validations[]</code> (each with its registry <code>source_data</code>), and <code>warnings[]</code>. The <code>screened_data</code> and <code>source_data</code> fields vary by country:
    *
    * <p><b>ARG (Argentina)</b>: screened_data: {document_number, selfie, gender, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name, date_of_birth, date_of_death, tax_id, tax_id_type, face_match_score, sit_1_since, banks, last_position, highest_position, rejected_checks}. Uses RENAPER biometric face-match validation. Gender is auto-inferred from face analysis or given name when not present in the document (e.g., driver licenses)
    *
@@ -393,7 +393,7 @@ public final class SessionDecision extends JsonModel {
    *
    * <p><b>CHL (Chile)</b>: screened_data: {personal_number, first_name, last_name, date_of_birth}. source_data: {identification_number, first_name, last_name, date_of_birth, gender}
    *
-   * <p><b>COL (Colombia)</b>: screened_data: {document_number, document_type, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name, date_of_birth, document_type}
+   * <p><b>COL (Colombia)</b>: screened_data: {personal_number, date_of_issue, first_name, last_name}. source_data: {identification_number, first_name, last_name, cedula_status}
    *
    * <p><b>CRI (Costa Rica)</b>: screened_data: {personal_number, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name}
    *
@@ -419,7 +419,7 @@ public final class SessionDecision extends JsonModel {
    *
    * <p><b>URY (Uruguay)</b>: screened_data: {personal_number, date_of_birth, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name}
    *
-   * <p><b>VEN (Venezuela)</b>: screened_data: {document_number, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name, gender, date_of_birth, document_type}
+   * <p><b>VEN (Venezuela)</b>: screened_data: {document_number, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name, date_of_birth}
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -962,7 +962,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * <b>Array of Database Validation reports</b> — always a JSON array, never a singular <code>database_validation</code> object. <code>null</code> until at least one DB validation step has produced data. Each item is the full report, including <code>node_id</code>, feature-level <code>status</code>, <code>screened_data</code>, the per-service <code>validations[]</code> (each with its registry <code>source_data</code>), and <code>warnings[]</code>. The <code>screened_data</code> and <code>source_data</code> fields vary by country:
+     * <b>Array of Database Validation reports</b> - always a JSON array, never a singular <code>database_validation</code> object. <code>null</code> until at least one DB validation step has produced data. Each item is the full report, including <code>node_id</code>, feature-level <code>status</code>, <code>screened_data</code>, the per-service <code>validations[]</code> (each with its registry <code>source_data</code>), and <code>warnings[]</code>. The <code>screened_data</code> and <code>source_data</code> fields vary by country:
      *
      * <p><b>ARG (Argentina)</b>: screened_data: {document_number, selfie, gender, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name, date_of_birth, date_of_death, tax_id, tax_id_type, face_match_score, sit_1_since, banks, last_position, highest_position, rejected_checks}. Uses RENAPER biometric face-match validation. Gender is auto-inferred from face analysis or given name when not present in the document (e.g., driver licenses)
      *
@@ -972,7 +972,7 @@ public final class SessionDecision extends JsonModel {
      *
      * <p><b>CHL (Chile)</b>: screened_data: {personal_number, first_name, last_name, date_of_birth}. source_data: {identification_number, first_name, last_name, date_of_birth, gender}
      *
-     * <p><b>COL (Colombia)</b>: screened_data: {document_number, document_type, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name, date_of_birth, document_type}
+     * <p><b>COL (Colombia)</b>: screened_data: {personal_number, date_of_issue, first_name, last_name}. source_data: {identification_number, first_name, last_name, cedula_status}
      *
      * <p><b>CRI (Costa Rica)</b>: screened_data: {personal_number, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name}
      *
@@ -998,7 +998,7 @@ public final class SessionDecision extends JsonModel {
      *
      * <p><b>URY (Uruguay)</b>: screened_data: {personal_number, date_of_birth, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name}
      *
-     * <p><b>VEN (Venezuela)</b>: screened_data: {document_number, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name, gender, date_of_birth, document_type}
+     * <p><b>VEN (Venezuela)</b>: screened_data: {document_number, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name, date_of_birth}
      *
      * @param databaseValidations the value, or {@code null} to send JSON null
      * @return this builder
@@ -25593,7 +25593,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * The data returned from the government database. Common fields: identification_number, first_name, last_name, full_name, date_of_birth, gender. Additional fields by country: BRA always includes lgpd_minor, minor_under_18, and minor_under_16 on successful CPF matches; it also includes the upstream HTTP status when CPF data is withheld under LGPD (HTTP 422/451). ECU adds street, formatted_address, nationality, education, marital_status, spouse, mother_name, father_name, profession. PER adds paternal_name, maternal_name, verification_number, verification_letter. ESP adds document_type, expiration_date. VEN/COL add document_type.
+       * The data returned from the government database. Common fields: identification_number, first_name, last_name, full_name, date_of_birth, gender. Additional fields by country: BRA always includes lgpd_minor, minor_under_18, and minor_under_16 on successful CPF matches; it also includes the upstream HTTP status when CPF data is withheld under LGPD (HTTP 422/451). ECU adds street, formatted_address, nationality, education, marital_status, spouse, mother_name, father_name, profession. PER adds paternal_name, maternal_name, verification_number, verification_letter. ESP adds document_type, expiration_date. COL adds cedula_status. VEN returns only identification_number, first_name, last_name, full_name and date_of_birth.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -25666,7 +25666,7 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * The data returned from the government database. Common fields: identification_number, first_name, last_name, full_name, date_of_birth, gender. Additional fields by country: BRA always includes lgpd_minor, minor_under_18, and minor_under_16 on successful CPF matches; it also includes the upstream HTTP status when CPF data is withheld under LGPD (HTTP 422/451). ECU adds street, formatted_address, nationality, education, marital_status, spouse, mother_name, father_name, profession. PER adds paternal_name, maternal_name, verification_number, verification_letter. ESP adds document_type, expiration_date. VEN/COL add document_type.
+         * The data returned from the government database. Common fields: identification_number, first_name, last_name, full_name, date_of_birth, gender. Additional fields by country: BRA always includes lgpd_minor, minor_under_18, and minor_under_16 on successful CPF matches; it also includes the upstream HTTP status when CPF data is withheld under LGPD (HTTP 422/451). ECU adds street, formatted_address, nationality, education, marital_status, spouse, mother_name, father_name, profession. PER adds paternal_name, maternal_name, verification_number, verification_letter. ESP adds document_type, expiration_date. COL adds cedula_status. VEN returns only identification_number, first_name, last_name, full_name and date_of_birth.
          *
          * @param sourceData the value
          * @return this builder
