@@ -3,9 +3,9 @@ package me.didit.types;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import me.didit.core.Conv;
 import me.didit.core.FileUpload;
@@ -13,7 +13,7 @@ import me.didit.core.Json;
 import me.didit.core.JsonModel;
 
 public final class UsersBatchDeleteResponse extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("deleted");
+  private static final Set<String> KNOWN_FIELDS = Set.of("deleted", "deleted_verifications", "deleted_transactions", "retained_face_templates");
 
   private UsersBatchDeleteResponse(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -49,13 +49,43 @@ public final class UsersBatchDeleteResponse extends JsonModel {
   }
 
   /**
-   * Number of users deleted (excludes vendor_data values that didn't match anything).
+   * Number of users deleted (excludes values that didn't match anything).
    *
-   * @return the value, or empty when the field is absent or null
-   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   * @return the value
+   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
    */
-  public Optional<Long> deleted() {
-    return Json.optional(json, "deleted", Conv.LONG);
+  public long deleted() {
+    return Json.required(json, "deleted", Conv.LONG);
+  }
+
+  /**
+   * Verification sessions deleted with the users.
+   *
+   * @return the value
+   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+   */
+  public long deletedVerifications() {
+    return Json.required(json, "deleted_verifications", Conv.LONG);
+  }
+
+  /**
+   * Transactions deleted with the users: those no other person or company took part in.
+   *
+   * @return the value
+   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+   */
+  public long deletedTransactions() {
+    return Json.required(json, "deleted_transactions", Conv.LONG);
+  }
+
+  /**
+   * Face templates kept because the request set <code>retain_face_embeddings: true</code>, image-free and with no photo, each with the time it is deleted. An empty array for a default deletion request.
+   *
+   * @return the value
+   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+   */
+  public List<UsersBatchDeleteResponse.RetainedFaceTemplates> retainedFaceTemplates() {
+    return Json.required(json, "retained_face_templates", Conv.list(Conv.model(UsersBatchDeleteResponse.RetainedFaceTemplates::fromJson)));
   }
 
   @Override
@@ -72,7 +102,7 @@ public final class UsersBatchDeleteResponse extends JsonModel {
     }
 
     /**
-     * Number of users deleted (excludes vendor_data values that didn't match anything).
+     * Number of users deleted (excludes values that didn't match anything).
      *
      * @param deleted the value
      * @return this builder
@@ -82,17 +112,160 @@ public final class UsersBatchDeleteResponse extends JsonModel {
     }
 
     /**
+     * Verification sessions deleted with the users.
+     *
+     * @param deletedVerifications the value
+     * @return this builder
+     */
+    public Builder deletedVerifications(long deletedVerifications) {
+      return set("deleted_verifications", Conv.LONG, deletedVerifications);
+    }
+
+    /**
+     * Transactions deleted with the users: those no other person or company took part in.
+     *
+     * @param deletedTransactions the value
+     * @return this builder
+     */
+    public Builder deletedTransactions(long deletedTransactions) {
+      return set("deleted_transactions", Conv.LONG, deletedTransactions);
+    }
+
+    /**
+     * Face templates kept because the request set <code>retain_face_embeddings: true</code>, image-free and with no photo, each with the time it is deleted. An empty array for a default deletion request.
+     *
+     * @param retainedFaceTemplates the value
+     * @return this builder
+     */
+    public Builder retainedFaceTemplates(List<UsersBatchDeleteResponse.RetainedFaceTemplates> retainedFaceTemplates) {
+      return set("retained_face_templates", Conv.list(Conv.model(UsersBatchDeleteResponse.RetainedFaceTemplates::fromJson)), retainedFaceTemplates);
+    }
+
+    /**
      * Builds the value.
      *
      * @return a new immutable {@code UsersBatchDeleteResponse}
+     * @throws IllegalStateException when a required field is missing
      */
     public UsersBatchDeleteResponse build() {
+      require("deleted", false);
+      require("deleted_verifications", false);
+      require("deleted_transactions", false);
+      require("retained_face_templates", false);
       return new UsersBatchDeleteResponse(buildJson(), buildFiles());
     }
 
     @Override
     protected Builder self() {
       return this;
+    }
+  }
+
+  public static final class RetainedFaceTemplates extends JsonModel {
+    private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "expires_at");
+
+    private RetainedFaceTemplates(ObjectNode json, Map<String, List<FileUpload>> files) {
+      super(json, files);
+    }
+
+    /**
+     * Reads a {@code RetainedFaceTemplates} from JSON. Unknown fields are kept and readable
+     * through {@link #_additionalProperties()}.
+     *
+     * @param json a JSON object
+     * @return the parsed value
+     */
+    public static RetainedFaceTemplates fromJson(JsonNode json) {
+      return new RetainedFaceTemplates(Json.copyObject(json), Map.of());
+    }
+
+    /**
+     * Returns an empty builder.
+     *
+     * @return a new builder
+     */
+    public static Builder builder() {
+      return new Builder();
+    }
+
+    /**
+     * Returns a builder holding a copy of every field of this value.
+     *
+     * @return a new builder
+     */
+    public Builder toBuilder() {
+      return new Builder(this);
+    }
+
+    /**
+     * Biometric template UUID.
+     *
+     * @return the value
+     * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+     */
+    public String uuid() {
+      return Json.required(json, "uuid", Conv.STRING);
+    }
+
+    /**
+     * Template expiry timestamp.
+     *
+     * @return the value
+     * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+     */
+    public OffsetDateTime expiresAt() {
+      return Json.required(json, "expires_at", Conv.DATE_TIME);
+    }
+
+    @Override
+    protected Set<String> knownFields() {
+      return KNOWN_FIELDS;
+    }
+
+    /** Builds a {@link RetainedFaceTemplates}. */
+    public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+      private Builder() {}
+
+      private Builder(RetainedFaceTemplates from) {
+        super(from);
+      }
+
+      /**
+       * Biometric template UUID.
+       *
+       * @param uuid the value
+       * @return this builder
+       */
+      public Builder uuid(String uuid) {
+        return set("uuid", Conv.STRING, uuid);
+      }
+
+      /**
+       * Template expiry timestamp.
+       *
+       * @param expiresAt the value
+       * @return this builder
+       */
+      public Builder expiresAt(OffsetDateTime expiresAt) {
+        return set("expires_at", Conv.DATE_TIME, expiresAt);
+      }
+
+      /**
+       * Builds the value.
+       *
+       * @return a new immutable {@code RetainedFaceTemplates}
+       * @throws IllegalStateException when a required field is missing
+       */
+      public RetainedFaceTemplates build() {
+        require("uuid", false);
+        require("expires_at", false);
+        return new RetainedFaceTemplates(buildJson(), buildFiles());
+      }
+
+      @Override
+      protected Builder self() {
+        return this;
+      }
     }
   }
 }
