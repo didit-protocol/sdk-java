@@ -254,7 +254,7 @@ public final class BankLinkCreateRequest extends JsonModel {
   }
 
   /**
-   * When the bank or the person grants less data than the link required (a data scope or an account), complete the link and charge only what was granted. Otherwise the link ends <code>failed</code> with <code>reduced_grant</code> and nothing is charged. A shorter history than asked for is never a reduced grant: the link completes and <code>history_coverage</code> reports what was obtained.
+   * When the bank or the person grants less data than the link required (a data scope or an account), complete the link and charge only what was granted. Otherwise the link ends <code>failed</code> with <code>reduced_grant</code> and nothing is charged. A shorter history than asked for is never a reduced grant: the link completes and <code>history_coverage</code> reports what was obtained. A bank that does not finish making accounts available in time after sign-in is also not a reduced grant: the link stays <code>opened</code> with a retryable <code>bank_unavailable</code> error so the person can try again (and ends <code>failed</code> with <code>bank_unavailable</code> if retries are exhausted).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -487,7 +487,7 @@ public final class BankLinkCreateRequest extends JsonModel {
     }
 
     /**
-     * When the bank or the person grants less data than the link required (a data scope or an account), complete the link and charge only what was granted. Otherwise the link ends <code>failed</code> with <code>reduced_grant</code> and nothing is charged. A shorter history than asked for is never a reduced grant: the link completes and <code>history_coverage</code> reports what was obtained.
+     * When the bank or the person grants less data than the link required (a data scope or an account), complete the link and charge only what was granted. Otherwise the link ends <code>failed</code> with <code>reduced_grant</code> and nothing is charged. A shorter history than asked for is never a reduced grant: the link completes and <code>history_coverage</code> reports what was obtained. A bank that does not finish making accounts available in time after sign-in is also not a reduced grant: the link stays <code>opened</code> with a retryable <code>bank_unavailable</code> error so the person can try again (and ends <code>failed</code> with <code>bank_unavailable</code> if retries are exhausted).
      *
      * @param acceptReducedGrant the value
      * @return this builder
