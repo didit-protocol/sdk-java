@@ -185,7 +185,7 @@ public final class WorkflowDetail extends JsonModel {
   }
 
   /**
-   * Graph structure of the workflow (nodes and edges). <code>null</code> for simple workflows.
+   * Graph structure of the workflow (nodes and edges). <code>null</code> for simple workflows. Rule conditions in the graph, and in the workflow's feature status rules, name workflow field paths. Two Proof of Address PDF forensics paths read the same decision that raises <code>SUSPECTED_DOCUMENT_MANIPULATION</code>: <code>poa.overlay_manipulation_detected</code> is <code>true</code> when text re-typeset over the PDF is a standing finding, and <code>poa.image_anomalies_detected</code> is <code>true</code> when an image pasted into the PDF is a standing finding corroborated by editing evidence. Both are <code>false</code> when nothing was found or the finding was withheld or not corroborated, and empty for image uploads (JPEG or PNG), which get no PDF structure analysis. A rule saved under the former paths <code>poa.document_metadata.overlay_manipulation.detected</code> and <code>poa.document_metadata.image_anomalies.detected</code> is returned under these paths and evaluates the same way.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -508,7 +508,7 @@ public final class WorkflowDetail extends JsonModel {
     }
 
     /**
-     * Graph structure of the workflow (nodes and edges). <code>null</code> for simple workflows.
+     * Graph structure of the workflow (nodes and edges). <code>null</code> for simple workflows. Rule conditions in the graph, and in the workflow's feature status rules, name workflow field paths. Two Proof of Address PDF forensics paths read the same decision that raises <code>SUSPECTED_DOCUMENT_MANIPULATION</code>: <code>poa.overlay_manipulation_detected</code> is <code>true</code> when text re-typeset over the PDF is a standing finding, and <code>poa.image_anomalies_detected</code> is <code>true</code> when an image pasted into the PDF is a standing finding corroborated by editing evidence. Both are <code>false</code> when nothing was found or the finding was withheld or not corroborated, and empty for image uploads (JPEG or PNG), which get no PDF structure analysis. A rule saved under the former paths <code>poa.document_metadata.overlay_manipulation.detected</code> and <code>poa.document_metadata.image_anomalies.detected</code> is returned under these paths and evaluates the same way.
      *
      * @param workflowGraph the value, or {@code null} to send JSON null
      * @return this builder
