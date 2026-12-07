@@ -484,13 +484,13 @@ public final class ClientOptions {
     public ClientOptions build() {
       HttpTransport chosen = transport;
       if (chosen == null) {
-        chosen =
-            httpClient != null
-                ? new JdkHttpTransport(httpClient)
-                : JdkHttpTransport.create(
-                    timeout.compareTo(Duration.ofSeconds(30)) < 0
-                        ? timeout
-                        : Duration.ofSeconds(30));
+        if (httpClient != null) {
+          chosen = new JdkHttpTransport(httpClient);
+        } else if (timeout.compareTo(JdkHttpTransport.DEFAULT_CONNECT_TIMEOUT) >= 0) {
+          chosen = JdkHttpTransport.sharedDefault();
+        } else {
+          chosen = JdkHttpTransport.create(timeout);
+        }
       }
       return new ClientOptions(this, chosen);
     }

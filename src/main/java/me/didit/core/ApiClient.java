@@ -16,9 +16,9 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CancellationException;
@@ -46,6 +46,8 @@ public final class ApiClient {
   static final Duration INITIAL_BACKOFF = Duration.ofMillis(500);
   static final Duration MAX_BACKOFF = Duration.ofSeconds(8);
   static final Duration MAX_RETRY_AFTER = Duration.ofSeconds(60);
+  private static final byte[] EMPTY_BYTES = new byte[0];
+  private static final char[] HEX_UPPER = "0123456789ABCDEF".toCharArray();
   private static final System.Logger LOGGER = System.getLogger("me.didit");
 
   private final ClientOptions options;
@@ -181,7 +183,7 @@ public final class ApiClient {
 
   Prepared prepare(ApiRequest request, RequestOptions ro, boolean streaming, @Nullable URI target) {
     URI base = baseFor(request);
-    Map<String, List<String>> headers = new LinkedHashMap<>();
+    Map<String, List<String>> headers = new LinkedHashMap<>(8);
     put(
         headers,
         "Accept",
@@ -215,45 +217,65 @@ public final class ApiClient {
     }
 
     String path = Paths.expand(request, ro, options);
-    ObjectNode fields =
-        request.params == null ? Json.MAPPER.createObjectNode() : request.params.json.deepCopy();
+    boolean hasExtractions = !request.headerFields.isEmpty() || !request.queryFields.isEmpty();
+    ObjectNode fields;
+    if (request.params == null) {
+      fields = null;
+    } else if (hasExtractions) {
+      fields = request.params.json.deepCopy();
+    } else {
+      // No header/query fields will be removed, so read the immutable model JSON without copying.
+      fields = request.params.json;
+    }
     Map<String, List<FileUpload>> files =
         request.params == null ? Map.of() : request.params._files();
 
-    for (Map.Entry<String, String> header : request.headerFields.entrySet()) {
-      JsonNode value = fields.remove(header.getValue());
-      if (value != null && !value.isNull()) {
-        put(headers, header.getKey(), value.isTextual() ? value.asText() : value.toString());
+    if (fields != null) {
+      for (Map.Entry<String, String> header : request.headerFields.entrySet()) {
+        JsonNode value = fields.remove(header.getValue());
+        if (value != null && !value.isNull()) {
+          put(headers, header.getKey(), value.isTextual() ? value.asText() : value.toString());
+        }
       }
     }
-    List<String[]> query = new ArrayList<>();
-    for (Map.Entry<String, String> queryField : request.queryFields.entrySet()) {
-      JsonNode value = fields.remove(queryField.getValue());
-      if (value != null && !value.isNull()) {
-        addQuery(query, queryField.getKey(), value);
+    List<String[]> query = null;
+    if (fields != null && !request.queryFields.isEmpty()) {
+      query = new ArrayList<>(request.queryFields.size() + ro.queryParams().size());
+      for (Map.Entry<String, String> queryField : request.queryFields.entrySet()) {
+        JsonNode value = fields.remove(queryField.getValue());
+        if (value != null && !value.isNull()) {
+          addQuery(query, queryField.getKey(), value);
+        }
       }
     }
-    for (Map.Entry<String, String> extra : ro.queryParams().entrySet()) {
-      query.add(new String[] {extra.getKey(), extra.getValue()});
+    if (!ro.queryParams().isEmpty()) {
+      if (query == null) {
+        query = new ArrayList<>(ro.queryParams().size());
+      }
+      for (Map.Entry<String, String> extra : ro.queryParams().entrySet()) {
+        query.add(new String[] {extra.getKey(), extra.getValue()});
+      }
     }
 
     URI uri;
     if (target != null) {
       uri = Paths.sameOrigin(base, target);
     } else {
-      uri = URI.create(base.toString() + path + Paths.queryString(query));
+      String qs = query == null ? "" : Paths.queryString(query);
+      uri = URI.create(base.toString() + path + qs);
     }
 
-    byte[] body = new byte[0];
+    byte[] body = EMPTY_BYTES;
     ApiRequest.BodyEncoding encoding = request.bodyEncoding;
     if (encoding == ApiRequest.BodyEncoding.JSON_OR_MULTIPART) {
       encoding = files.isEmpty() ? ApiRequest.BodyEncoding.JSON : ApiRequest.BodyEncoding.MULTIPART;
     }
     if (encoding == ApiRequest.BodyEncoding.JSON) {
-      body = Json.writeBytes(fields);
+      body = Json.writeBytes(fields != null ? fields : Json.MAPPER.createObjectNode());
       put(headers, "Content-Type", "application/json");
     } else if (encoding == ApiRequest.BodyEncoding.MULTIPART) {
-      Multipart multipart = Multipart.encode(fields, files);
+      Multipart multipart =
+          Multipart.encode(fields != null ? fields : Json.MAPPER.createObjectNode(), files);
       body = multipart.body();
       put(headers, "Content-Type", multipart.contentType());
     }
@@ -271,7 +293,7 @@ public final class ApiClient {
     return new Prepared(
         request.method,
         uri,
-        headers,
+        Collections.unmodifiableMap(headers),
         body,
         ro.timeout().orElse(options.timeout()),
         ro.maxRetries().orElse(options.maxRetries()),
@@ -333,7 +355,7 @@ public final class ApiClient {
   }
 
   private static void put(Map<String, List<String>> headers, String name, String value) {
-    headers.computeIfAbsent(name, k -> new ArrayList<>()).add(value);
+    headers.computeIfAbsent(name, k -> new ArrayList<>(1)).add(value);
   }
 
   private static void replace(Map<String, List<String>> headers, String name, String value) {
@@ -355,7 +377,7 @@ public final class ApiClient {
       return; // cancelled by the caller
     }
     TransportRequest transportRequest =
-        new TransportRequest(
+        TransportRequest.prepared(
             prepared.method,
             prepared.uri,
             prepared.headers,
@@ -506,7 +528,7 @@ public final class ApiClient {
     try {
       return response.readBody();
     } catch (IOException e) {
-      return new byte[0];
+      return EMPTY_BYTES;
     }
   }
 
@@ -703,22 +725,38 @@ public final class ApiClient {
     }
 
     static String encode(String value) {
-      StringBuilder out = new StringBuilder();
-      for (byte b : value.getBytes(StandardCharsets.UTF_8)) {
+      boolean clean = true;
+      for (int i = 0; i < value.length(); i++) {
+        char ch = value.charAt(i);
+        if (!isUnreserved(ch)) {
+          clean = false;
+          break;
+        }
+      }
+      if (clean) {
+        return value;
+      }
+      byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+      StringBuilder out = new StringBuilder(bytes.length + 8);
+      for (byte b : bytes) {
         int c = b & 0xff;
-        if ((c >= 'a' && c <= 'z')
-            || (c >= 'A' && c <= 'Z')
-            || (c >= '0' && c <= '9')
-            || c == '-'
-            || c == '.'
-            || c == '_'
-            || c == '~') {
+        if (isUnreserved(c)) {
           out.append((char) c);
         } else {
-          out.append('%').append(String.format(Locale.ROOT, "%02X", c));
+          out.append('%').append(HEX_UPPER[(c >> 4) & 0xf]).append(HEX_UPPER[c & 0xf]);
         }
       }
       return out.toString();
+    }
+
+    private static boolean isUnreserved(int c) {
+      return (c >= 'a' && c <= 'z')
+          || (c >= 'A' && c <= 'Z')
+          || (c >= '0' && c <= '9')
+          || c == '-'
+          || c == '.'
+          || c == '_'
+          || c == '~';
     }
 
     static String queryString(List<String[]> query) {

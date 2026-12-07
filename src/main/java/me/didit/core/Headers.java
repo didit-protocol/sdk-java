@@ -38,14 +38,25 @@ public final class Headers {
    * @return the headers
    */
   public static Headers of(Map<String, ? extends List<String>> map) {
+    if (map.isEmpty()) {
+      return EMPTY;
+    }
     TreeMap<String, List<String>> copy = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     for (Map.Entry<String, ? extends List<String>> entry : map.entrySet()) {
-      if (entry.getKey() == null) {
+      String key = entry.getKey();
+      if (key == null) {
         continue; // java.net.http reports the status line under a null name
       }
-      copy.computeIfAbsent(entry.getKey(), k -> new ArrayList<>()).addAll(entry.getValue());
+      List<String> existing = copy.get(key);
+      if (existing == null) {
+        copy.put(key, List.copyOf(entry.getValue()));
+      } else {
+        List<String> merged = new ArrayList<>(existing.size() + entry.getValue().size());
+        merged.addAll(existing);
+        merged.addAll(entry.getValue());
+        copy.put(key, List.copyOf(merged));
+      }
     }
-    copy.replaceAll((k, v) -> List.copyOf(v));
     return new Headers(copy);
   }
 

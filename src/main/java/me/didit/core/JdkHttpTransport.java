@@ -1,6 +1,5 @@
 package me.didit.core;
 
-import java.io.ByteArrayInputStream;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -11,6 +10,12 @@ import java.util.concurrent.CompletableFuture;
 
 /** The default {@link HttpTransport}, built on {@link java.net.http.HttpClient}. */
 public final class JdkHttpTransport implements HttpTransport {
+  static final Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(30);
+
+  private static final class DefaultHolder {
+    static final JdkHttpTransport INSTANCE = create(DEFAULT_CONNECT_TIMEOUT);
+  }
+
   private final HttpClient client;
 
   /**
@@ -41,9 +46,14 @@ public final class JdkHttpTransport implements HttpTransport {
             .build());
   }
 
+  /** Lazily initialized default transport shared across clients with the default connect timeout. */
+  static JdkHttpTransport sharedDefault() {
+    return DefaultHolder.INSTANCE;
+  }
+
   @Override
   public CompletableFuture<TransportResponse> send(TransportRequest request) {
-    byte[] body = request.body();
+    byte[] body = request.rawBody();
     HttpRequest.BodyPublisher publisher =
         body.length == 0
             ? HttpRequest.BodyPublishers.noBody()
@@ -67,10 +77,6 @@ public final class JdkHttpTransport implements HttpTransport {
     return client
         .sendAsync(httpRequest, HttpResponse.BodyHandlers.ofByteArray())
         .thenApply(
-            r ->
-                new TransportResponse(
-                    r.statusCode(),
-                    Headers.of(r.headers().map()),
-                    new ByteArrayInputStream(r.body())));
+            r -> TransportResponse.ofBytes(r.statusCode(), Headers.of(r.headers().map()), r.body()));
   }
 }

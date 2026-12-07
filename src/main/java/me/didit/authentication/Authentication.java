@@ -93,6 +93,22 @@ public final class Authentication {
   private static final SecureRandom RANDOM = new SecureRandom();
   private static final ObjectMapper STRICT =
       JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build();
+  private static final String USER_AGENT = buildUserAgent();
+
+  private static final class P256Holder {
+    static final ECParameterSpec SPEC = loadP256Spec();
+
+    private static ECParameterSpec loadP256Spec() {
+      try {
+        java.security.AlgorithmParameters params =
+            java.security.AlgorithmParameters.getInstance("EC");
+        params.init(new java.security.spec.ECGenParameterSpec("secp256r1"));
+        return params.getParameterSpec(ECParameterSpec.class);
+      } catch (GeneralSecurityException e) {
+        throw new IllegalStateException("secp256r1 curve parameters unavailable", e);
+      }
+    }
+  }
 
   private final String issuer;
   private final @Nullable String clientId;
@@ -696,9 +712,7 @@ public final class Authentication {
     if (xb.length != 32 || yb.length != 32) {
       throw new GeneralSecurityException("P-256 coordinates are 32 bytes");
     }
-    java.security.AlgorithmParameters params = java.security.AlgorithmParameters.getInstance("EC");
-    params.init(new java.security.spec.ECGenParameterSpec("secp256r1"));
-    ECParameterSpec spec = params.getParameterSpec(ECParameterSpec.class);
+    ECParameterSpec spec = P256Holder.SPEC;
     BigInteger px = new BigInteger(1, xb);
     BigInteger py = new BigInteger(1, yb);
     BigInteger p = ((ECFieldFp) spec.getCurve().getField()).getP();
@@ -1344,6 +1358,10 @@ public final class Authentication {
   }
 
   private static String userAgent() {
+    return USER_AGENT;
+  }
+
+  private static String buildUserAgent() {
     return "didit-java/"
         + Version.VERSION
         + " (Java "

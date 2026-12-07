@@ -9,6 +9,8 @@ import java.util.Map;
 
 /** One HTTP request as handed to an {@link HttpTransport}. */
 public final class TransportRequest {
+  private static final byte[] EMPTY_BODY = new byte[0];
+
   private final String method;
   private final URI uri;
   private final Map<String, List<String>> headers;
@@ -23,12 +25,41 @@ public final class TransportRequest {
       byte[] body,
       Duration timeout,
       boolean streamResponse) {
+    this(
+        method,
+        uri,
+        Collections.unmodifiableMap(new LinkedHashMap<>(headers)),
+        body,
+        timeout,
+        streamResponse,
+        true);
+  }
+
+  private TransportRequest(
+      String method,
+      URI uri,
+      Map<String, List<String>> unmodifiableHeaders,
+      byte[] body,
+      Duration timeout,
+      boolean streamResponse,
+      boolean alreadyUnmodifiable) {
     this.method = method;
     this.uri = uri;
-    this.headers = Collections.unmodifiableMap(new LinkedHashMap<>(headers));
+    this.headers = unmodifiableHeaders;
     this.body = body;
     this.timeout = timeout;
     this.streamResponse = streamResponse;
+  }
+
+  static TransportRequest prepared(
+      String method,
+      URI uri,
+      Map<String, List<String>> unmodifiableHeaders,
+      byte[] body,
+      Duration timeout,
+      boolean streamResponse) {
+    return new TransportRequest(
+        method, uri, unmodifiableHeaders, body, timeout, streamResponse, true);
   }
 
   /**
@@ -43,7 +74,8 @@ public final class TransportRequest {
    */
   public static TransportRequest of(
       String method, URI uri, Map<String, List<String>> headers, byte[] body, Duration timeout) {
-    return new TransportRequest(method, uri, headers, body.clone(), timeout, false);
+    return new TransportRequest(
+        method, uri, headers, body.length == 0 ? EMPTY_BODY : body.clone(), timeout, false);
   }
 
   /**
@@ -79,7 +111,12 @@ public final class TransportRequest {
    * @return the body bytes; empty when there is no body
    */
   public byte[] body() {
-    return body.clone();
+    return body.length == 0 ? EMPTY_BODY : body.clone();
+  }
+
+  /** Package-private read-only view for internal transports that do not mutate the array. */
+  byte[] rawBody() {
+    return body;
   }
 
   /**
