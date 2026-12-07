@@ -99,8 +99,7 @@ final class AlertWebhooksTest {
     JsonNode e = example(type);
     return Webhooks.verifyAlert(
         bytes(e.get("body").textValue()),
-        Webhooks.lookup(
-            headers(Long.toString(TIMESTAMP), e.get("signature_v2").textValue())),
+        Webhooks.lookup(headers(Long.toString(TIMESTAMP), e.get("signature_v2").textValue())),
         at(TIMESTAMP));
   }
 
@@ -205,8 +204,7 @@ final class AlertWebhooksTest {
     assertInstanceOf(TestAlertEvent.class, Webhooks.verifyAlert(body, h, SECRET));
     assertInstanceOf(TestAlertEvent.class, Webhooks.verifyAlert(bytes(body), h, SECRET));
     Didit client = Didit.builder().environment(name -> null).build();
-    assertInstanceOf(
-        TestAlertEvent.class, client.webhooks().verifyAlert(bytes(body), h, SECRET));
+    assertInstanceOf(TestAlertEvent.class, client.webhooks().verifyAlert(bytes(body), h, SECRET));
     assertInstanceOf(
         TestAlertEvent.class,
         client.webhooks().verifyAlert(bytes(body), h::get, VerifyOptions.of(SECRET)));
@@ -219,8 +217,7 @@ final class AlertWebhooksTest {
     Map<String, Object> lower = new LinkedHashMap<>();
     lower.put("x-timestamp", List.of(signed.get("X-Timestamp")));
     lower.put("x-signature-v2", signed.get("X-Signature-V2"));
-    assertInstanceOf(
-        TestAlertEvent.class, Webhooks.verifyAlert(bytes(body), lower, at(TIMESTAMP)));
+    assertInstanceOf(TestAlertEvent.class, Webhooks.verifyAlert(bytes(body), lower, at(TIMESTAMP)));
   }
 
   @Test
@@ -248,7 +245,8 @@ final class AlertWebhooksTest {
     String body = example(TestAlertEvent.TYPE).get("body").textValue();
     byte[] raw = bytes(body);
     String t = Long.toString(TIMESTAMP);
-    assertEquals(Reason.INVALID_SIGNATURE, reject(raw, sign(body, TIMESTAMP, OTHER), at(TIMESTAMP)));
+    assertEquals(
+        Reason.INVALID_SIGNATURE, reject(raw, sign(body, TIMESTAMP, OTHER), at(TIMESTAMP)));
     // The secret without its whsec_ prefix is a different key.
     assertEquals(
         Reason.INVALID_SIGNATURE,
@@ -303,8 +301,7 @@ final class AlertWebhooksTest {
     // The default tolerance is five minutes against the system clock.
     assertEquals(
         Reason.TIMESTAMP_OUT_OF_TOLERANCE,
-        assertThrows(
-                WebhookVerificationException.class, () -> Webhooks.verifyAlert(raw, h, SECRET))
+        assertThrows(WebhookVerificationException.class, () -> Webhooks.verifyAlert(raw, h, SECRET))
             .reason());
   }
 
@@ -318,7 +315,8 @@ final class AlertWebhooksTest {
     // Correctly signed but not a JSON object: rejected only after the signature passed.
     assertEquals(Reason.INVALID_PAYLOAD, reject(garbage, stale, at(TIMESTAMP)));
     assertEquals(
-        Reason.INVALID_PAYLOAD, reject(bytes("[1]"), sign("[1]", TIMESTAMP, SECRET), at(TIMESTAMP)));
+        Reason.INVALID_PAYLOAD,
+        reject(bytes("[1]"), sign("[1]", TIMESTAMP, SECRET), at(TIMESTAMP)));
   }
 
   @Test
@@ -341,19 +339,22 @@ final class AlertWebhooksTest {
             + "\"severity\":\"emergency\",\"subtitle\":\"\",\"title\":\"Future\","
             + "\"url\":\"https://business.didit.me/console\",\"webhook_type\":\"alert.future.thing\","
             + "\"new_top_level\":true}";
-    AlertEvent alert = Webhooks.verifyAlert(bytes(body), sign(body, TIMESTAMP, SECRET), at(TIMESTAMP));
+    AlertEvent alert =
+        Webhooks.verifyAlert(bytes(body), sign(body, TIMESTAMP, SECRET), at(TIMESTAMP));
     UnknownAlertEvent unknown = assertInstanceOf(UnknownAlertEvent.class, alert);
     assertEquals("alert.future.thing", unknown.webhookType());
     assertEquals(Optional.of("alt_00000000000000ff"), unknown.alertId());
     assertEquals(Optional.of("emergency"), unknown.severity());
     assertEquals(Optional.of("Org"), unknown.organizationName());
     assertEquals(Optional.of("future_event"), unknown.event());
-    TestJson.assertJsonEquals("{\"nested\":[1,2]}", bytes(unknown.data().get("new_key").toString()));
+    TestJson.assertJsonEquals(
+        "{\"nested\":[1,2]}", bytes(unknown.data().get("new_key").toString()));
     assertTrue(unknown.payload().get("new_top_level").booleanValue());
 
     // A known type with an extra data key keeps its class and the key.
     String known = example(BillingAutorefillFailedAlertEvent.TYPE).get("body").textValue();
-    String extended = known.replace("\"paused\":true", "\"paused\":true,\"retry_on\":\"2026-12-01\"");
+    String extended =
+        known.replace("\"paused\":true", "\"paused\":true,\"retry_on\":\"2026-12-01\"");
     AlertEvent extra =
         Webhooks.verifyAlert(bytes(extended), sign(extended, TIMESTAMP, SECRET), at(TIMESTAMP));
     BillingAutorefillFailedAlertEvent refill =
@@ -396,9 +397,7 @@ final class AlertWebhooksTest {
         Reason.MISSING_TIMESTAMP,
         assertThrows(
                 WebhookVerificationException.class,
-                () ->
-                    Webhooks.verify(
-                        body, h, WebhooksTest.options(SECRET).build()))
+                () -> Webhooks.verify(body, h, WebhooksTest.options(SECRET).build()))
             .reason());
   }
 }
