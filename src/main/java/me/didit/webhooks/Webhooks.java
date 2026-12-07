@@ -296,6 +296,122 @@ public final class Webhooks {
     return WebhookEvent.of(((ObjectNode) payload).deepCopy(), VerifiedBy.NONE);
   }
 
+  // -- alert webhooks (DESIGN 9.5) ----------------------------------------------
+
+  /**
+   * Verifies an alert webhook delivery with one secret and the five-minute tolerance. Alerts are
+   * signed differently from verification webhooks: {@code X-Signature-V2} is the HMAC of {@code
+   * X-Timestamp + "." + raw body}, keyed with the full {@code whsec_} secret.
+   *
+   * @param rawBody the request body exactly as received
+   * @param headers the request headers; values may be strings or lists of strings
+   * @param secret the destination's full signing secret, including {@code whsec_}
+   * @return the typed alert
+   * @throws WebhookVerificationException when the delivery is not authentic or not fresh; answer
+   *     with 400, since 401 marks the destination for reconnection
+   * @throws ConfigurationException when the secret is empty
+   */
+  public static AlertEvent verifyAlert(byte[] rawBody, Map<String, ?> headers, String secret) {
+    return verifyAlert(rawBody, lookup(headers), VerifyOptions.of(secret));
+  }
+
+  /**
+   * Verifies an alert webhook delivery with one secret and the five-minute tolerance. The string is
+   * encoded as UTF-8; prefer the {@code byte[]} overload when the framework gives raw bytes.
+   *
+   * @param rawBody the request body exactly as received
+   * @param headers the request headers; values may be strings or lists of strings
+   * @param secret the destination's full signing secret, including {@code whsec_}
+   * @return the typed alert
+   * @throws WebhookVerificationException when the delivery is not authentic or not fresh
+   * @throws ConfigurationException when the secret is empty
+   */
+  public static AlertEvent verifyAlert(String rawBody, Map<String, ?> headers, String secret) {
+    return verifyAlert(
+        rawBody.getBytes(StandardCharsets.UTF_8), lookup(headers), VerifyOptions.of(secret));
+  }
+
+  /**
+   * Verifies an alert webhook delivery. Each secret in {@code options} is tried; {@link
+   * VerifyOptions.Builder#allowSimple} does not apply, because alerts carry no Simple signature.
+   *
+   * @param rawBody the request body exactly as received
+   * @param headers the request headers; values may be strings or lists of strings
+   * @param options the secrets and tolerance
+   * @return the typed alert
+   * @throws WebhookVerificationException when the delivery is not authentic or not fresh
+   * @throws ConfigurationException when no secret or an empty one is given
+   */
+  public static AlertEvent verifyAlert(
+      byte[] rawBody, Map<String, ?> headers, VerifyOptions options) {
+    return verifyAlert(rawBody, lookup(headers), options);
+  }
+
+  /**
+   * Verifies an alert webhook delivery, reading headers through a function such as {@code
+   * request::getHeader}.
+   *
+   * <p>In order: the secret must not be empty; {@code X-Timestamp} must be present and decimal
+   * ({@code missing_timestamp}) and within the tolerance of now ({@code
+   * timestamp_out_of_tolerance}); {@code X-Signature-V2} must be present ({@code
+   * missing_signature}) and match in constant time ({@code invalid_signature}). Only then is the
+   * body parsed ({@code invalid_payload}).
+   *
+   * @param rawBody the request body exactly as received
+   * @param headers returns a header's value by name, or {@code null}
+   * @param options the secrets and tolerance
+   * @return the typed alert
+   * @throws WebhookVerificationException when the delivery is not authentic or not fresh
+   * @throws ConfigurationException when no secret or an empty one is given
+   */
+  public static AlertEvent verifyAlert(
+      byte[] rawBody, Function<String, @Nullable String> headers, VerifyOptions options) {
+    List<String> secrets = secrets(options);
+    String timestamp = header(headers, TIMESTAMP);
+    if (timestamp == null || !DIGITS.matcher(timestamp).matches()) {
+      throw new WebhookVerificationException(
+          Reason.MISSING_TIMESTAMP, "The alert has no decimal X-Timestamp header");
+    }
+    BigInteger now = BigInteger.valueOf(options.clock().instant().getEpochSecond());
+    BigInteger tolerance = BigInteger.valueOf(options.tolerance().toSeconds());
+    if (now.subtract(new BigInteger(timestamp)).abs().compareTo(tolerance) > 0) {
+      throw new WebhookVerificationException(
+          Reason.TIMESTAMP_OUT_OF_TOLERANCE,
+          "The alert timestamp is more than " + tolerance + " seconds from now");
+    }
+    if (!present(headers, SIGNATURE_V2)) {
+      throw new WebhookVerificationException(
+          Reason.MISSING_SIGNATURE, "The alert has no X-Signature-V2 header");
+    }
+    byte[] prefix = (timestamp + ".").getBytes(StandardCharsets.US_ASCII);
+    byte[] signed = new byte[prefix.length + rawBody.length];
+    System.arraycopy(prefix, 0, signed, 0, prefix.length);
+    System.arraycopy(rawBody, 0, signed, prefix.length, rawBody.length);
+    for (String secret : secrets) {
+      if (matches(hmac(secret, signed), headers, SIGNATURE_V2)) {
+        return AlertEvent.of(parse(rawBody), true);
+      }
+    }
+    throw new WebhookVerificationException(
+        Reason.INVALID_SIGNATURE, "X-Signature-V2 does not match the alert secret");
+  }
+
+  /**
+   * Parses an alert payload into a typed alert without verifying it, for payloads verified
+   * elsewhere or for tests. {@link AlertEvent#isVerified()} is false.
+   *
+   * @param payload the JSON body
+   * @return the typed alert
+   * @throws WebhookVerificationException with {@code invalid_payload} when it is not an object
+   */
+  public static AlertEvent parseAlert(JsonNode payload) {
+    if (!payload.isObject()) {
+      throw new WebhookVerificationException(
+          Reason.INVALID_PAYLOAD, "The body is not a JSON object");
+    }
+    return AlertEvent.of(((ObjectNode) payload).deepCopy(), false);
+  }
+
   // -- steps -------------------------------------------------------------------
 
   private static WebhookEvent verifyCanonicalOrSimple(
