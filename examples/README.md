@@ -24,5 +24,6 @@ Webhook receivers:
 | Javalin | `webhooks/JavalinReceiver.java` |
 | Ktor | `KtorReceiver.kt` |
 | JDK `HttpServer` | `webhooks/JdkHttpServerReceiver.java` |
+| Alert webhooks (JDK `HttpServer`) | `webhooks/AlertReceiver.java` |
 
-Each one verifies the raw request body with `Webhooks.verify(...)` and answers 401 when verification fails.
+Each one verifies the raw request body with `Webhooks.verify(...)` and answers 401 when verification fails. `AlertReceiver` receives team alerts instead: it uses `Webhooks.verifyAlert(...)` and answers 400, because 401 marks an alert destination for reconnection.

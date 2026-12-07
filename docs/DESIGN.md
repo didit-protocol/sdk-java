@@ -216,6 +216,22 @@ Session events add `session_id`, `business_session_id`, `session_kind`, `status`
 Where the spec has a schema for the payload (for example the session decision), reuse the generated type.
 Section 16.3 lists the Bank events. The four `bank.link.*` events carry their fields under `data`. The other Bank events carry theirs next to the envelope fields.
 
+### 9.5 Alert webhooks
+
+Team alerts sent to an Alert webhook destination are a separate family, `AlertWebhookPayload` in `openapi-25.json`, with their own secret and signature.
+`webhooks.verify_alert(raw_body, headers, secret, tolerance = 300)` returns the typed alert or raises `WebhookVerificationError`; `webhooks.verify` never accepts an alert, and `verify_alert` never accepts a verification webhook.
+
+1. An empty secret is a `ConfigurationError`. The HMAC key is the full secret's UTF-8 bytes, including `whsec_`.
+2. `X-Timestamp` missing or not decimal digits is `missing_timestamp`; `|now - X-Timestamp| > tolerance` is `timestamp_out_of_tolerance`. The body has no `timestamp`.
+3. No `X-Signature-V2` is `missing_signature`. Accept when it equals the lowercase hex HMAC-SHA256 of the ASCII `X-Timestamp`, a literal `.`, and the raw body bytes; compare in constant time and only well-formed 64-character lowercase hex values. Otherwise `invalid_signature`. There is no `X-Signature`, Simple or `-Previous` header for alerts, and no canonical JSON.
+4. Only after the signature matches, parse the body; a body that is not a JSON object is `invalid_payload`.
+
+Parse the verified body into a discriminated union on `webhook_type`: `alert.verification.in_review`, `alert.business_verification.in_review`, `alert.transaction.held`, `alert.aml.monitoring_hit`, `alert.billing.low_balance`, `alert.billing.bank_connections_ending`, `alert.billing.autorefill_failed`, `alert.billing.backup_card_charged`, `alert.webhook.delivery_failing`, `alert.service.degraded`, `alert.service.recovered`, `alert.test`, plus an `UnknownAlert` that keeps the raw payload for any other type.
+Envelope fields on every alert: `alert_id`, `webhook_type`, `created_at`, `severity`, `organization` (`id`, `name`), `title`, `subtitle`, `url`, and `data` with `event`, `label`, `value`.
+`alert.billing.autorefill_failed` adds `data.paused`; the two `alert.service.*` alerts add `data.service`, `status`, `incident_id`, `service_name`, `state`, `affected`, `country_name`, `started_at`, `resolved_at`, `duration_minutes`, `title`, `body`.
+Readers are lenient and keep unknown `data` keys, so new alert types and keys never fail a delivery.
+Every SDK test suite verifies the twelve examples published in the spec with an independently computed signature, and rejects changed bytes, a wrong or unprefixed secret, a stale timestamp and a missing header.
+
 ## 10. Authentication (Didit customer authentication)
 
 Didit Authentication gives each application its own OpenID Connect issuer for the application's end users: hosted sign-in pages, passwords, codes, magic links, passkeys, social and enterprise SSO, MFA, organizations, step-up verification and agent access.
