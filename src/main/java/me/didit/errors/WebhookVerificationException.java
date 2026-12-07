@@ -9,11 +9,14 @@ public class WebhookVerificationException extends DiditException {
 
   /** Why a delivery was rejected. */
   public enum Reason {
-    /** No signature header at all. */
+    /** No signature header at all ({@code X-Signature-V2} for an alert). */
     MISSING_SIGNATURE("missing_signature"),
     /** No signature matched any secret. */
     INVALID_SIGNATURE("invalid_signature"),
-    /** The body has no integer {@code timestamp}. */
+    /**
+     * The body has no integer {@code timestamp}; for an alert, {@code X-Timestamp} is missing or not
+     * decimal.
+     */
     MISSING_TIMESTAMP("missing_timestamp"),
     /** {@code X-Timestamp} differs from the body's {@code timestamp}. */
     TIMESTAMP_MISMATCH("timestamp_mismatch"),
