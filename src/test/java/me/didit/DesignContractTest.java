@@ -115,8 +115,12 @@ final class DesignContractTest {
     int generatedCount = 0;
     for (Path dir : generatedDirs) {
       try (Stream<Path> files = Files.walk(dir)) {
-        for (Path file : files.filter(p -> p.toString().endsWith(".java")).toList()) {
-          String firstLine = Files.lines(file, StandardCharsets.UTF_8).findFirst().orElse("");
+        for (Path file :
+            files.filter(p -> p.toString().endsWith(".java")).collect(Collectors.toList())) {
+          String firstLine;
+          try (Stream<String> lines = Files.lines(file, StandardCharsets.UTF_8)) {
+            firstLine = lines.findFirst().orElse("");
+          }
           assertEquals(
               GENERATED_MARKER,
               firstLine,
@@ -135,12 +139,19 @@ final class DesignContractTest {
             root.resolve("src/main/java/me/didit/webhooks"),
             root.resolve("src/main/java/me/didit/authentication"));
     for (Path path : handwrittenPaths) {
-      List<Path> files =
-          Files.isDirectory(path)
-              ? Files.walk(path).filter(p -> p.toString().endsWith(".java")).toList()
-              : List.of(path);
+      List<Path> files;
+      if (Files.isDirectory(path)) {
+        try (Stream<Path> walk = Files.walk(path)) {
+          files = walk.filter(p -> p.toString().endsWith(".java")).collect(Collectors.toList());
+        }
+      } else {
+        files = List.of(path);
+      }
       for (Path file : files) {
-        String firstLine = Files.lines(file, StandardCharsets.UTF_8).findFirst().orElse("");
+        String firstLine;
+        try (Stream<String> lines = Files.lines(file, StandardCharsets.UTF_8)) {
+          firstLine = lines.findFirst().orElse("");
+        }
         assertFalse(
             firstLine.contains("DO NOT EDIT."),
             "Hand-written file must not carry generated marker: " + root.relativize(file));
