@@ -14,8 +14,8 @@ public class WebhookVerificationException extends DiditException {
     /** No signature matched any secret. */
     INVALID_SIGNATURE("invalid_signature"),
     /**
-     * The body has no integer {@code timestamp}; for an alert, {@code X-Timestamp} is missing or not
-     * decimal.
+     * The body has no integer {@code timestamp}; for an alert, {@code X-Timestamp} is missing or
+     * not decimal.
      */
     MISSING_TIMESTAMP("missing_timestamp"),
     /** {@code X-Timestamp} differs from the body's {@code timestamp}. */
