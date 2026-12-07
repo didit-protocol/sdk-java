@@ -359,7 +359,7 @@ public final class SessionDeletionJob extends JsonModel {
     }
 
     /**
-     * Sessions deleted that had no face embedding.
+     * Sessions deleted that had no face embedding, including, when retention was requested for a session with a linked User, a face that was never indexed (sandbox, or Face Search off).
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -379,7 +379,7 @@ public final class SessionDeletionJob extends JsonModel {
     }
 
     /**
-     * Sessions deleted, with their face embedding, because retention was requested but they had no linked User.
+     * Sessions deleted, with their face embedding, because retention was requested but they had no linked User. This takes precedence even if the session had no indexed face, except for a KYC session that US state biometric rules cover and whose <code>biometric_retention.deletes_at</code> has already passed, which keeps no template and reports <code>deleted</code> or <code>none</code>.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -432,7 +432,7 @@ public final class SessionDeletionJob extends JsonModel {
       }
 
       /**
-       * Sessions deleted that had no face embedding.
+       * Sessions deleted that had no face embedding, including, when retention was requested for a session with a linked User, a face that was never indexed (sandbox, or Face Search off).
        *
        * @param none the value
        * @return this builder
@@ -452,7 +452,7 @@ public final class SessionDeletionJob extends JsonModel {
       }
 
       /**
-       * Sessions deleted, with their face embedding, because retention was requested but they had no linked User.
+       * Sessions deleted, with their face embedding, because retention was requested but they had no linked User. This takes precedence even if the session had no indexed face, except for a KYC session that US state biometric rules cover and whose <code>biometric_retention.deletes_at</code> has already passed, which keeps no template and reports <code>deleted</code> or <code>none</code>.
        *
        * @param ineligibleNoVendorUser the value
        * @return this builder
