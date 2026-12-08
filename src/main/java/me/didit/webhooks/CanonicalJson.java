@@ -8,12 +8,25 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The canonical JSON that {@code X-Signature-V2} signs (DESIGN 9.2): Python's {@code
  * json.dumps(shorten_floats(value), sort_keys=True, separators=(",", ":"), ensure_ascii=False)}.
  */
 final class CanonicalJson {
+  private static final char[] HEX_LOWER = "0123456789abcdef".toCharArray();
+  private static final MathContext[] DOWN_CONTEXTS = new MathContext[18];
+  private static final MathContext[] UP_CONTEXTS = new MathContext[18];
+  private static final MathContext HALF_EVEN_17 = new MathContext(17, RoundingMode.HALF_EVEN);
+
+  static {
+    for (int p = 1; p <= 17; p++) {
+      DOWN_CONTEXTS[p] = new MathContext(p, RoundingMode.DOWN);
+      UP_CONTEXTS[p] = new MathContext(p, RoundingMode.UP);
+    }
+  }
+
   private CanonicalJson() {}
 
   /** Thrown for values Python could not have produced, such as NaN or lone surrogates. */
@@ -26,7 +39,7 @@ final class CanonicalJson {
   }
 
   static String write(JsonNode value) throws InvalidValueException {
-    StringBuilder out = new StringBuilder();
+    StringBuilder out = new StringBuilder(256);
     write(value, out, 0);
     return out.toString();
   }
@@ -130,7 +143,9 @@ final class CanonicalJson {
           break;
         default:
           if (c < 0x20) {
-            out.append(String.format(java.util.Locale.ROOT, "\\u%04x", (int) c));
+            out.append("\\u00")
+                .append(HEX_LOWER[(c >>> 4) & 0x0f])
+                .append(HEX_LOWER[c & 0x0f]);
           } else {
             out.append(c);
           }
@@ -150,7 +165,7 @@ final class CanonicalJson {
       return;
     }
     BigDecimal decimal = value.decimalValue();
-    double d = Double.parseDouble(decimal.toString());
+    double d = decimal.doubleValue();
     if (Double.isNaN(d) || Double.isInfinite(d)) {
       throw new InvalidValueException("Number out of range for a double: " + decimal);
     }
@@ -169,6 +184,15 @@ final class CanonicalJson {
     if (d == 0) {
       return (1 / d < 0) ? "-0.0" : "0.0";
     }
+    // For normal doubles whose JDK decimal representation has <= 14 significant digits,
+    // adjacent 14-digit decimals are >440x wider than 1 ULP, so it is uniquely the shortest
+    // round-trip decimal across all JDKs and Python without allocating BigDecimal.
+    if (Math.abs(d) >= Double.MIN_NORMAL) {
+      String fast = tryFastPythonRepr(d);
+      if (fast != null) {
+        return fast;
+      }
+    }
     BigDecimal shortest = shortest(d);
     String sign = shortest.signum() < 0 ? "-" : "";
     BigDecimal abs = shortest.abs();
@@ -178,15 +202,55 @@ final class CanonicalJson {
     while (trailing < digits.length() - 1 && digits.charAt(digits.length() - 1 - trailing) == '0') {
       trailing++;
     }
-    digits = digits.substring(0, digits.length() - trailing);
+    int len = digits.length() - trailing;
     int scale = abs.scale() - trailing;
-    // value = 0.digits * 10^exponent10 where exponent10 = digits.length - scale
-    int pointPosition = digits.length() - scale;
+    int pointPosition = len - scale;
+    return formatPythonFloat(sign, digits, 0, len, pointPosition);
+  }
+
+  private static @Nullable String tryFastPythonRepr(double d) {
+    String s = Double.toString(d);
+    boolean neg = s.charAt(0) == '-';
+    int start = neg ? 1 : 0;
+    int eIdx = s.indexOf('E', start);
+    int mantEnd = eIdx >= 0 ? eIdx : s.length();
+    char[] buf = new char[mantEnd - start];
+    int n = 0;
+    int dotPos = -1;
+    for (int i = start; i < mantEnd; i++) {
+      char c = s.charAt(i);
+      if (c == '.') {
+        dotPos = i - start;
+      } else {
+        buf[n++] = c;
+      }
+    }
+    int lead = 0;
+    while (lead < n && buf[lead] == '0') {
+      lead++;
+    }
+    int end = n;
+    while (end > lead + 1 && buf[end - 1] == '0') {
+      end--;
+    }
+    int sigDigits = end - lead;
+    if (sigDigits > 14) {
+      return null;
+    }
+    int baseExp = eIdx >= 0 ? Integer.parseInt(s, eIdx + 1, s.length(), 10) : 0;
+    int pointPosition = baseExp + dotPos - lead;
+    return formatPythonFloat(neg ? "-" : "", new String(buf, lead, sigDigits), 0, sigDigits, pointPosition);
+  }
+
+  private static String formatPythonFloat(
+      String sign, String digits, int start, int end, int pointPosition) {
+    int len = end - start;
     int exponent = pointPosition - 1;
     if (exponent < -4 || exponent >= 16) {
-      StringBuilder out = new StringBuilder(sign).append(digits.charAt(0));
-      if (digits.length() > 1) {
-        out.append('.').append(digits, 1, digits.length());
+      StringBuilder out = new StringBuilder(sign.length() + len + 7).append(sign);
+      out.append(digits.charAt(start));
+      if (len > 1) {
+        out.append('.').append(digits, start + 1, end);
       }
       out.append('e').append(exponent < 0 ? '-' : '+');
       int e = Math.abs(exponent);
@@ -195,23 +259,23 @@ final class CanonicalJson {
       }
       return out.append(e).toString();
     }
-    StringBuilder out = new StringBuilder(sign);
+    StringBuilder out = new StringBuilder(sign.length() + len + 8).append(sign);
     if (pointPosition <= 0) {
       out.append("0.");
       for (int i = 0; i < -pointPosition; i++) {
         out.append('0');
       }
-      out.append(digits);
-    } else if (pointPosition >= digits.length()) {
-      out.append(digits);
-      for (int i = digits.length(); i < pointPosition; i++) {
+      out.append(digits, start, end);
+    } else if (pointPosition >= len) {
+      out.append(digits, start, end);
+      for (int i = len; i < pointPosition; i++) {
         out.append('0');
       }
       out.append(".0");
     } else {
-      out.append(digits, 0, pointPosition)
+      out.append(digits, start, start + pointPosition)
           .append('.')
-          .append(digits, pointPosition, digits.length());
+          .append(digits, start + pointPosition, end);
     }
     return out.toString();
   }
@@ -223,8 +287,8 @@ final class CanonicalJson {
   static BigDecimal shortest(double d) {
     BigDecimal exact = new BigDecimal(d);
     for (int precision = 1; precision <= 17; precision++) {
-      BigDecimal down = exact.round(new MathContext(precision, RoundingMode.DOWN));
-      BigDecimal up = exact.round(new MathContext(precision, RoundingMode.UP));
+      BigDecimal down = exact.round(DOWN_CONTEXTS[precision]);
+      BigDecimal up = exact.round(UP_CONTEXTS[precision]);
       boolean downOk = Double.parseDouble(down.toString()) == d;
       boolean upOk = Double.parseDouble(up.toString()) == d;
       if (downOk && upOk) {
@@ -245,6 +309,6 @@ final class CanonicalJson {
         return up;
       }
     }
-    return exact.round(new MathContext(17, RoundingMode.HALF_EVEN));
+    return exact.round(HALF_EVEN_17);
   }
 }

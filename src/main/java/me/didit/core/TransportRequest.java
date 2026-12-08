@@ -23,9 +23,21 @@ public final class TransportRequest {
       byte[] body,
       Duration timeout,
       boolean streamResponse) {
+    this(method, uri, headers, body, timeout, streamResponse, true);
+  }
+
+  TransportRequest(
+      String method,
+      URI uri,
+      Map<String, List<String>> headers,
+      byte[] body,
+      Duration timeout,
+      boolean streamResponse,
+      boolean copyHeaders) {
     this.method = method;
     this.uri = uri;
-    this.headers = Collections.unmodifiableMap(new LinkedHashMap<>(headers));
+    this.headers =
+        copyHeaders ? Collections.unmodifiableMap(new LinkedHashMap<>(headers)) : headers;
     this.body = body;
     this.timeout = timeout;
     this.streamResponse = streamResponse;
@@ -79,7 +91,12 @@ public final class TransportRequest {
    * @return the body bytes; empty when there is no body
    */
   public byte[] body() {
-    return body.clone();
+    return body.length == 0 ? body : body.clone();
+  }
+
+  /** Internal read-only view of the body bytes to avoid cloning on the default transport path. */
+  byte[] rawBody() {
+    return body;
   }
 
   /**
