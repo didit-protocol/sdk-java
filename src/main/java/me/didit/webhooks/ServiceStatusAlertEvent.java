@@ -1,6 +1,7 @@
 package me.didit.webhooks;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import me.didit.core.Conv;
 
@@ -79,21 +80,21 @@ public abstract class ServiceStatusAlertEvent extends AlertEvent {
   }
 
   /**
-   * {@code data.started_at}: when the incident started, as an ISO 8601 date-time string.
+   * {@code data.started_at}: when the incident started.
    *
-   * @return the start time
+   * @return the start time; empty when absent or not an ISO 8601 date-time string
    */
-  public final Optional<String> startedAt() {
-    return dataField("started_at", Conv.STRING);
+  public final Optional<OffsetDateTime> startedAt() {
+    return dataField("started_at", Conv.DATE_TIME);
   }
 
   /**
    * {@code data.resolved_at}: when the incident ended; empty while it is open.
    *
-   * @return the end time
+   * @return the end time; empty while open, or when not an ISO 8601 date-time string
    */
-  public final Optional<String> resolvedAt() {
-    return dataField("resolved_at", Conv.STRING);
+  public final Optional<OffsetDateTime> resolvedAt() {
+    return dataField("resolved_at", Conv.DATE_TIME);
   }
 
   /**

@@ -13,9 +13,10 @@ import me.didit.errors.UnexpectedResponseException;
  * UnknownAlertEvent}.
  *
  * <p>Alerts are not verification webhooks: get them from {@link Webhooks#verifyAlert}, never from
- * {@link Webhooks#verify}. Every getter is lenient: a field that is absent or of another type is
- * empty, and {@link #_json()} returns the whole payload, so new alert types and {@code data} keys
- * never break a receiver.
+ * {@link Webhooks#verify}. Every getter is lenient: a field that is absent, null or of another JSON
+ * type is empty (a text getter reads only JSON strings, a number getter only integers, a flag only
+ * {@code true} or {@code false}), and {@link #_json()} returns the whole payload, so new alert
+ * types and {@code data} keys never break a receiver.
  */
 public abstract class AlertEvent {
   /** The payload, owned by this event. */
@@ -29,7 +30,7 @@ public abstract class AlertEvent {
   }
 
   static AlertEvent of(ObjectNode json, boolean verified) {
-    switch (WebhookEvent.type(json)) {
+    switch (type(json)) {
       case VerificationInReviewAlertEvent.TYPE:
         return new VerificationInReviewAlertEvent(json, verified);
       case BusinessVerificationInReviewAlertEvent.TYPE:
@@ -62,10 +63,16 @@ public abstract class AlertEvent {
   /**
    * The alert type, for example {@code alert.verification.in_review}.
    *
-   * @return the type; empty when the payload names none
+   * @return the type; empty when the payload has no string {@code webhook_type}
    */
   public final String webhookType() {
-    return WebhookEvent.type(json);
+    return type(json);
+  }
+
+  /** The alert discriminator: only a string {@code webhook_type}, never {@code event_type}. */
+  private static String type(ObjectNode json) {
+    JsonNode value = json.get("webhook_type");
+    return value != null && value.isTextual() ? value.textValue() : "";
   }
 
   /**
@@ -206,11 +213,29 @@ public abstract class AlertEvent {
   }
 
   private static <T> Optional<T> lenient(JsonNode json, String field, Conv<T> conv) {
+    JsonNode value = json.get(field);
+    if (value == null || !hasType(value, conv)) {
+      return Optional.empty();
+    }
     try {
-      return Json.optional(json, field, conv);
+      return Optional.of(conv.read(value));
     } catch (UnexpectedResponseException e) {
       return Optional.empty();
     }
+  }
+
+  /** The shared converters coerce scalars; alert getters accept only the documented JSON type. */
+  private static boolean hasType(JsonNode value, Conv<?> conv) {
+    if (conv.equals(Conv.STRING) || conv.equals(Conv.DATE_TIME)) {
+      return value.isTextual();
+    }
+    if (conv.equals(Conv.LONG)) {
+      return value.isIntegralNumber();
+    }
+    if (conv.equals(Conv.BOOLEAN)) {
+      return value.isBoolean();
+    }
+    return !value.isNull();
   }
 
   @Override

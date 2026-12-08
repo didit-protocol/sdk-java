@@ -12,7 +12,9 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -173,7 +175,7 @@ final class AlertWebhooksTest {
     assertEquals(Optional.of("AML screening"), down.serviceName());
     assertEquals(Optional.of(""), down.affected());
     assertEquals(Optional.of(""), down.countryName());
-    assertEquals(Optional.of("2026-11-25T08:00:00+00:00"), down.startedAt());
+    assertEquals(Optional.of(OffsetDateTime.parse("2026-11-25T08:00:00Z")), down.startedAt());
     assertEquals(Optional.empty(), down.resolvedAt());
     assertEquals(Optional.empty(), down.durationMinutes());
     assertEquals(Optional.of("AML screening is degraded."), down.incidentTitle());
@@ -183,7 +185,8 @@ final class AlertWebhooksTest {
     ServiceRecoveredAlertEvent up =
         (ServiceRecoveredAlertEvent) verifyExample(ServiceRecoveredAlertEvent.TYPE);
     assertEquals(Optional.of("recovered"), up.status());
-    assertEquals(Optional.of("2026-11-25T08:15:00+00:00"), up.resolvedAt());
+    assertEquals(Optional.of(OffsetDateTime.parse("2026-11-25T08:00:00Z")), up.startedAt());
+    assertEquals(Optional.of(OffsetDateTime.parse("2026-11-25T08:15:00Z")), up.resolvedAt());
     assertEquals(Optional.of(15L), up.durationMinutes());
   }
 
@@ -194,6 +197,19 @@ final class AlertWebhooksTest {
       assertEquals(
           e.get("signature_v2").textValue(), sign(body, TIMESTAMP, SECRET).get("X-Signature-V2"));
     }
+  }
+
+  @Test
+  void matchesTheSharedKnownAnswerVector() {
+    // The vector in DESIGN 9.5, the same in all seven SDKs.
+    String secret = "whsec_test_alert_0123456789abcdef";
+    String body = "{\"alert_id\":\"alt_000000000000000c\",\"webhook_type\":\"alert.test\"}";
+    String signature = "eabd9c5f20bfde457bbdc509e0785a42e3719c6940d78b2d77fb9e248344a338";
+    AlertEvent alert =
+        Webhooks.verifyAlert(
+            bytes(body), headers("1795594511", signature), options(1795594511L, secret).build());
+    assertInstanceOf(TestAlertEvent.class, alert);
+    assertEquals(Optional.of("alt_000000000000000c"), alert.alertId());
   }
 
   @Test
@@ -257,6 +273,10 @@ final class AlertWebhooksTest {
         reject(raw, headers(t, good.toUpperCase(java.util.Locale.ROOT)), at(TIMESTAMP)));
     assertEquals(Reason.INVALID_SIGNATURE, reject(raw, headers(t, good + "00"), at(TIMESTAMP)));
     assertEquals(Reason.INVALID_SIGNATURE, reject(raw, headers(t, "not-hex"), at(TIMESTAMP)));
+    // The signature is checked as received: surrounding whitespace is not trimmed away.
+    assertEquals(Reason.INVALID_SIGNATURE, reject(raw, headers(t, good + " "), at(TIMESTAMP)));
+    assertEquals(Reason.INVALID_SIGNATURE, reject(raw, headers(t, " " + good), at(TIMESTAMP)));
+    assertEquals(Reason.INVALID_SIGNATURE, reject(raw, headers(t, good + "\t"), at(TIMESTAMP)));
     // The verification-webhook signature (HMAC of the body alone) does not count for alerts.
     assertEquals(
         Reason.INVALID_SIGNATURE,
@@ -276,13 +296,31 @@ final class AlertWebhooksTest {
     Map<String, String> noSignature = new LinkedHashMap<>(h);
     noSignature.remove("X-Signature-V2");
     assertEquals(Reason.MISSING_SIGNATURE, reject(raw, noSignature, at(TIMESTAMP)));
+    Map<String, String> emptySignature = new LinkedHashMap<>(h);
+    emptySignature.put("X-Signature-V2", "");
+    assertEquals(Reason.MISSING_SIGNATURE, reject(raw, emptySignature, at(TIMESTAMP)));
     Map<String, String> verificationOnly = new LinkedHashMap<>(noSignature);
     verificationOnly.put("X-Signature", Webhooks.hmac(SECRET, raw));
     assertEquals(Reason.MISSING_SIGNATURE, reject(raw, verificationOnly, at(TIMESTAMP)));
     Map<String, String> noTimestamp = new LinkedHashMap<>(h);
     noTimestamp.remove("X-Timestamp");
     assertEquals(Reason.MISSING_TIMESTAMP, reject(raw, noTimestamp, at(TIMESTAMP)));
-    for (String bad : List.of("", "  ", "17955.5", "-1", "1e9", "abc")) {
+    String t = Long.toString(TIMESTAMP);
+    List<String> malformed =
+        List.of(
+            "",
+            "  ",
+            "17955.5",
+            "-1",
+            "+" + t,
+            "1e9",
+            "abc",
+            " " + t,
+            t + " ",
+            t + "\n",
+            "\u0661\u0662", // non-ASCII digits
+            "1".repeat(21)); // more than 20 digits is malformed, as in DESIGN 9.5
+    for (String bad : malformed) {
       Map<String, String> badTimestamp = new LinkedHashMap<>(h);
       badTimestamp.put("X-Timestamp", bad);
       assertEquals(Reason.MISSING_TIMESTAMP, reject(raw, badTimestamp, at(TIMESTAMP)), bad);
@@ -317,6 +355,31 @@ final class AlertWebhooksTest {
     assertEquals(
         Reason.INVALID_PAYLOAD,
         reject(bytes("[1]"), sign("[1]", TIMESTAMP, SECRET), at(TIMESTAMP)));
+    byte[] notUtf8 = {'{', (byte) 0xff, '}'};
+    String tt = Long.toString(TIMESTAMP);
+    Map<String, String> signedNotUtf8 =
+        headers(tt, Webhooks.hmac(SECRET, bytes(tt + "."), notUtf8));
+    assertEquals(Reason.INVALID_PAYLOAD, reject(notUtf8, signedNotUtf8, at(TIMESTAMP)));
+    // An unsigned body that is not JSON fails on the signature, never on parsing.
+    Map<String, String> unsigned = headers(tt, "0".repeat(64));
+    assertEquals(Reason.INVALID_SIGNATURE, reject(garbage, unsigned, at(TIMESTAMP)));
+  }
+
+  @Test
+  void parsesTheBytesThatWereSigned() {
+    String body = example(TestAlertEvent.TYPE).get("body").textValue();
+    byte[] raw = bytes(body);
+    AlertEvent alert = Webhooks.verifyAlert(raw, sign(body, TIMESTAMP, SECRET), at(TIMESTAMP));
+    java.util.Arrays.fill(raw, (byte) ' ');
+    assertEquals(Optional.of("alt_000000000000000c"), alert.alertId());
+  }
+
+  @Test
+  void rejectsANegativeTolerance() {
+    // Java checks the tolerance when the options are built, before any delivery is verified.
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> VerifyOptions.builder().tolerance(Duration.ofSeconds(-1)));
   }
 
   @Test
@@ -381,11 +444,58 @@ final class AlertWebhooksTest {
     assertEquals(0, refill.data().size());
     assertEquals(Optional.empty(), refill.severity());
 
+    // Scalars of the wrong JSON type are empty too, never coerced.
+    AlertEvent scalars =
+        Webhooks.parseAlert(
+            TestJson.parse(
+                "{\"webhook_type\":\"alert.billing.autorefill_failed\",\"alert_id\":true,"
+                    + "\"created_at\":1795594511.5,\"severity\":2,\"title\":null,"
+                    + "\"subtitle\":false,\"url\":[\"u\"],\"organization\":{\"id\":7},"
+                    + "\"data\":{\"paused\":\"false\",\"event\":1,\"label\":true}}"));
+    BillingAutorefillFailedAlertEvent typed =
+        assertInstanceOf(BillingAutorefillFailedAlertEvent.class, scalars);
+    assertEquals(Optional.empty(), typed.alertId());
+    assertEquals(Optional.empty(), typed.createdAt());
+    assertEquals(Optional.empty(), typed.severity());
+    assertEquals(Optional.empty(), typed.title());
+    assertEquals(Optional.empty(), typed.subtitle());
+    assertEquals(Optional.empty(), typed.url());
+    assertEquals(Optional.empty(), typed.organizationId());
+    assertEquals(Optional.empty(), typed.paused());
+    assertEquals(Optional.empty(), typed.event());
+    assertEquals(Optional.empty(), typed.label());
+
+    ServiceRecoveredAlertEvent badTimes =
+        assertInstanceOf(
+            ServiceRecoveredAlertEvent.class,
+            Webhooks.parseAlert(
+                TestJson.parse(
+                    "{\"webhook_type\":\"alert.service.recovered\",\"data\":"
+                        + "{\"started_at\":\"yesterday\",\"resolved_at\":1795594511,"
+                        + "\"duration_minutes\":\"15\"}}")));
+    assertEquals(Optional.empty(), badTimes.startedAt());
+    assertEquals(Optional.empty(), badTimes.resolvedAt());
+    assertEquals(Optional.empty(), badTimes.durationMinutes());
+
     AlertEvent empty = Webhooks.parseAlert(TestJson.parse("{}"));
     assertInstanceOf(UnknownAlertEvent.class, empty);
     assertEquals("", empty.webhookType());
     assertThrows(
         WebhookVerificationException.class, () -> Webhooks.parseAlert(TestJson.parse("[]")));
+  }
+
+  @Test
+  void dispatchesOnlyOnAStringWebhookType() {
+    // event_type is a verification-webhook alias; it never selects an alert type.
+    AlertEvent aliased =
+        Webhooks.parseAlert(TestJson.parse("{\"event_type\":\"alert.transaction.held\"}"));
+    assertInstanceOf(UnknownAlertEvent.class, aliased);
+    assertEquals("", aliased.webhookType());
+    AlertEvent notText =
+        Webhooks.parseAlert(
+            TestJson.parse("{\"webhook_type\":[\"alert.test\"],\"event_type\":\"alert.test\"}"));
+    assertInstanceOf(UnknownAlertEvent.class, notText);
+    assertEquals("", notText.webhookType());
   }
 
   @Test

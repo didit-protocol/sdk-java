@@ -351,11 +351,12 @@ public final class Webhooks {
    * Verifies an alert webhook delivery, reading headers through a function such as {@code
    * request::getHeader}.
    *
-   * <p>In order: the secret must not be empty; {@code X-Timestamp} must be present and decimal
-   * ({@code missing_timestamp}) and within the tolerance of now ({@code
-   * timestamp_out_of_tolerance}); {@code X-Signature-V2} must be present ({@code
-   * missing_signature}) and match in constant time ({@code invalid_signature}). Only then is the
-   * body parsed ({@code invalid_payload}).
+   * <p>In order: the secret must not be empty; {@code X-Timestamp}, as received and untrimmed, must
+   * be 1 to 20 ASCII digits ({@code missing_timestamp}) within the tolerance of now ({@code
+   * timestamp_out_of_tolerance}); {@code X-Signature-V2} must be present and not empty ({@code
+   * missing_signature}), 64 lowercase hex characters as received, and match in constant time
+   * ({@code invalid_signature}). Only then is the body parsed ({@code invalid_payload}), from the
+   * same private copy of {@code rawBody} that was signed.
    *
    * @param rawBody the request body exactly as received
    * @param headers returns a header's value by name, or {@code null}
@@ -367,10 +368,12 @@ public final class Webhooks {
   public static AlertEvent verifyAlert(
       byte[] rawBody, Function<String, @Nullable String> headers, VerifyOptions options) {
     List<String> secrets = secrets(options);
-    String timestamp = header(headers, TIMESTAMP);
+    // Both headers are checked exactly as received: no trimming, and nothing is copied or hashed
+    // before they are well formed.
+    String timestamp = headers.apply(TIMESTAMP);
     if (timestamp == null || !DIGITS.matcher(timestamp).matches()) {
       throw new WebhookVerificationException(
-          Reason.MISSING_TIMESTAMP, "The alert has no decimal X-Timestamp header");
+          Reason.MISSING_TIMESTAMP, "The alert has no X-Timestamp of 1 to 20 ASCII digits");
     }
     BigInteger now = BigInteger.valueOf(options.clock().instant().getEpochSecond());
     BigInteger tolerance = BigInteger.valueOf(options.tolerance().toSeconds());
@@ -379,21 +382,30 @@ public final class Webhooks {
           Reason.TIMESTAMP_OUT_OF_TOLERANCE,
           "The alert timestamp is more than " + tolerance + " seconds from now");
     }
-    if (!present(headers, SIGNATURE_V2)) {
+    String signature = headers.apply(SIGNATURE_V2);
+    if (signature == null || signature.isEmpty()) {
       throw new WebhookVerificationException(
           Reason.MISSING_SIGNATURE, "The alert has no X-Signature-V2 header");
     }
-    byte[] prefix = (timestamp + ".").getBytes(StandardCharsets.US_ASCII);
-    byte[] signed = new byte[prefix.length + rawBody.length];
-    System.arraycopy(prefix, 0, signed, 0, prefix.length);
-    System.arraycopy(rawBody, 0, signed, prefix.length, rawBody.length);
-    for (String secret : secrets) {
-      if (matches(hmac(secret, signed), headers, SIGNATURE_V2)) {
-        return AlertEvent.of(parse(rawBody), true);
-      }
+    if (!HEX64.matcher(signature).matches()) {
+      throw new WebhookVerificationException(
+          Reason.INVALID_SIGNATURE, "X-Signature-V2 is not 64 lowercase hex characters");
     }
-    throw new WebhookVerificationException(
-        Reason.INVALID_SIGNATURE, "X-Signature-V2 does not match the alert secret");
+    // One private snapshot of the body: the same bytes are signed and parsed, even if the caller
+    // reuses its buffer meanwhile.
+    byte[] body = rawBody.clone();
+    byte[] prefix = (timestamp + ".").getBytes(StandardCharsets.US_ASCII);
+    byte[] provided = signature.getBytes(StandardCharsets.US_ASCII);
+    boolean matched = false;
+    for (String secret : secrets) {
+      byte[] expected = hmac(secret, prefix, body).getBytes(StandardCharsets.US_ASCII);
+      matched |= MessageDigest.isEqual(expected, provided);
+    }
+    if (!matched) {
+      throw new WebhookVerificationException(
+          Reason.INVALID_SIGNATURE, "X-Signature-V2 does not match the alert secret");
+    }
+    return AlertEvent.of(parse(body), true);
   }
 
   /**
@@ -588,9 +600,15 @@ public final class Webhooks {
   }
 
   static String hmac(String secret, byte[] message) {
+    return hmac(secret, new byte[0], message);
+  }
+
+  /** The lowercase hex HMAC-SHA256 of {@code prefix} followed by {@code message}. */
+  static String hmac(String secret, byte[] prefix, byte[] message) {
     try {
       Mac mac = Mac.getInstance("HmacSHA256");
       mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+      mac.update(prefix);
       byte[] digest = mac.doFinal(message);
       StringBuilder hex = new StringBuilder(64);
       for (byte b : digest) {
