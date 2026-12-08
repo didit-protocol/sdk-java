@@ -367,10 +367,10 @@ final class AlertWebhooksTest {
 
   @Test
   void rejectsASignedAlertWithoutAStringWebhookType() {
-    for (String body :
-        List.of("{}", "{\"webhook_type\":123}", "{\"event_type\":\"alert.test\"}")) {
+    for (String body : List.of("{}", "{\"webhook_type\":123}", "{\"event_type\":\"alert.test\"}")) {
       assertEquals(
-          Reason.INVALID_PAYLOAD, reject(bytes(body), sign(body, TIMESTAMP, SECRET), at(TIMESTAMP)));
+          Reason.INVALID_PAYLOAD,
+          reject(bytes(body), sign(body, TIMESTAMP, SECRET), at(TIMESTAMP)));
     }
   }
 
