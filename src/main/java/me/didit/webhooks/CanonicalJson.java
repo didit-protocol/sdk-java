@@ -14,6 +14,18 @@ import java.util.Map;
  * json.dumps(shorten_floats(value), sort_keys=True, separators=(",", ":"), ensure_ascii=False)}.
  */
 final class CanonicalJson {
+  private static final char[] HEX_LOWER = "0123456789abcdef".toCharArray();
+  private static final MathContext[] DOWN_CONTEXTS = new MathContext[18];
+  private static final MathContext[] UP_CONTEXTS = new MathContext[18];
+  private static final MathContext HALF_EVEN_17 = new MathContext(17, RoundingMode.HALF_EVEN);
+
+  static {
+    for (int p = 1; p <= 17; p++) {
+      DOWN_CONTEXTS[p] = new MathContext(p, RoundingMode.DOWN);
+      UP_CONTEXTS[p] = new MathContext(p, RoundingMode.UP);
+    }
+  }
+
   private CanonicalJson() {}
 
   /** Thrown for values Python could not have produced, such as NaN or lone surrogates. */
@@ -26,7 +38,7 @@ final class CanonicalJson {
   }
 
   static String write(JsonNode value) throws InvalidValueException {
-    StringBuilder out = new StringBuilder();
+    StringBuilder out = new StringBuilder(256);
     write(value, out, 0);
     return out.toString();
   }
@@ -130,7 +142,9 @@ final class CanonicalJson {
           break;
         default:
           if (c < 0x20) {
-            out.append(String.format(java.util.Locale.ROOT, "\\u%04x", (int) c));
+            out.append("\\u00")
+                .append(HEX_LOWER[(c >>> 4) & 0x0f])
+                .append(HEX_LOWER[c & 0x0f]);
           } else {
             out.append(c);
           }

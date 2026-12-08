@@ -315,28 +315,30 @@ public final class Webhooks {
   // -- steps -------------------------------------------------------------------
 
   private static WebhookEvent verifyCanonicalOrSimple(
-      ObjectNode payload,
-      Function<String, @Nullable String> headers,
-      List<String> secrets,
-      boolean allowSimple) {
-    boolean anyV2 = present(headers, SIGNATURE_V2) || present(headers, SIGNATURE_V2_PREVIOUS);
-    if (anyV2) {
+      ObjectNode payload, WebhookHeaders headers, List<String> secrets, boolean allowSimple) {
+    byte[] sigV2 = decodeHex64(headers.sigV2);
+    byte[] sigV2Prev = decodeHex64(headers.sigV2Prev);
+    if (sigV2 != null || sigV2Prev != null) {
       byte[] canonical = canonical(payload).getBytes(StandardCharsets.UTF_8);
       for (String secret : secrets) {
-        String expected = hmac(secret, canonical);
-        if (matches(expected, headers, SIGNATURE_V2)
-            || matches(expected, headers, SIGNATURE_V2_PREVIOUS)) {
+        byte[] expected = hmacBytes(secret, canonical);
+        if ((sigV2 != null && MessageDigest.isEqual(expected, sigV2))
+            || (sigV2Prev != null && MessageDigest.isEqual(expected, sigV2Prev))) {
           return WebhookEvent.of(payload, VerifiedBy.SIGNATURE_V2);
         }
       }
     }
     if (allowSimple) {
-      byte[] simple = simpleString(payload).getBytes(StandardCharsets.UTF_8);
-      for (String secret : secrets) {
-        String expected = hmac(secret, simple);
-        if (matches(expected, headers, SIGNATURE_SIMPLE)
-            || matches(expected, headers, SIGNATURE_SIMPLE_PREVIOUS)) {
-          return WebhookEvent.of(payload, VerifiedBy.SIGNATURE_SIMPLE);
+      byte[] sigSimple = decodeHex64(headers.sigSimple);
+      byte[] sigSimplePrev = decodeHex64(headers.sigSimplePrev);
+      if (sigSimple != null || sigSimplePrev != null) {
+        byte[] simple = simpleString(payload).getBytes(StandardCharsets.UTF_8);
+        for (String secret : secrets) {
+          byte[] expected = hmacBytes(secret, simple);
+          if ((sigSimple != null && MessageDigest.isEqual(expected, sigSimple))
+              || (sigSimplePrev != null && MessageDigest.isEqual(expected, sigSimplePrev))) {
+            return WebhookEvent.of(payload, VerifiedBy.SIGNATURE_SIMPLE);
+          }
         }
       }
     }
@@ -358,13 +360,7 @@ public final class Webhooks {
   }
 
   static ObjectNode parse(byte[] rawBody) {
-    try {
-      StandardCharsets.UTF_8
-          .newDecoder()
-          .onMalformedInput(CodingErrorAction.REPORT)
-          .onUnmappableCharacter(CodingErrorAction.REPORT)
-          .decode(ByteBuffer.wrap(rawBody));
-    } catch (CharacterCodingException e) {
+    if (!isValidUtf8(rawBody)) {
       throw new WebhookVerificationException(Reason.INVALID_PAYLOAD, "The body is not UTF-8");
     }
     JsonNode node;
@@ -383,23 +379,102 @@ public final class Webhooks {
     return (ObjectNode) node;
   }
 
+  /** Zero-allocation RFC 3629 UTF-8 validator (rejects overlongs, surrogates, and > U+10FFFF). */
+  static boolean isValidUtf8(byte[] bytes) {
+    int i = 0;
+    int len = bytes.length;
+    while (i < len) {
+      int b0 = bytes[i] & 0xff;
+      if (b0 < 0x80) {
+        i++;
+      } else if (b0 >= 0xC2 && b0 <= 0xDF) {
+        if (i + 1 >= len || (bytes[i + 1] & 0xC0) != 0x80) {
+          return false;
+        }
+        i += 2;
+      } else if (b0 >= 0xE0 && b0 <= 0xEF) {
+        if (i + 2 >= len) {
+          return false;
+        }
+        int b1 = bytes[i + 1] & 0xff;
+        int b2 = bytes[i + 2] & 0xff;
+        if ((b2 & 0xC0) != 0x80) {
+          return false;
+        }
+        if (b0 == 0xE0) {
+          if (b1 < 0xA0 || b1 > 0xBF) {
+            return false;
+          }
+        } else if (b0 == 0xED) {
+          if (b1 < 0x80 || b1 > 0x9F) {
+            return false;
+          }
+        } else if ((b1 & 0xC0) != 0x80) {
+          return false;
+        }
+        i += 3;
+      } else if (b0 >= 0xF0 && b0 <= 0xF4) {
+        if (i + 3 >= len) {
+          return false;
+        }
+        int b1 = bytes[i + 1] & 0xff;
+        int b2 = bytes[i + 2] & 0xff;
+        int b3 = bytes[i + 3] & 0xff;
+        if ((b2 & 0xC0) != 0x80 || (b3 & 0xC0) != 0x80) {
+          return false;
+        }
+        if (b0 == 0xF0) {
+          if (b1 < 0x90 || b1 > 0xBF) {
+            return false;
+          }
+        } else if (b0 == 0xF4) {
+          if (b1 < 0x80 || b1 > 0x8F) {
+            return false;
+          }
+        } else if ((b1 & 0xC0) != 0x80) {
+          return false;
+        }
+        i += 4;
+      } else {
+        return false;
+      }
+    }
+    return true;
+  }
+
   private static void checkTimestamp(
-      ObjectNode payload, Function<String, @Nullable String> headers, VerifyOptions options) {
+      ObjectNode payload, @Nullable String header, VerifyOptions options) {
     JsonNode value = payload.get("timestamp");
     if (value == null || !value.isIntegralNumber()) {
       throw new WebhookVerificationException(
           Reason.MISSING_TIMESTAMP, "The body has no integer timestamp");
     }
+    long nowSec = options.clock().instant().getEpochSecond();
+    long tolSec = options.tolerance().toSeconds();
+    if (value.canConvertToLong()) {
+      long ts = value.longValue();
+      if (header != null) {
+        if (!isDigits1To20(header) || !matchesLongDecimal(header, ts)) {
+          throw new WebhookVerificationException(
+              Reason.TIMESTAMP_MISMATCH, "X-Timestamp differs from the body's timestamp");
+        }
+      }
+      if (exceedsTolerance(nowSec, ts, tolSec)) {
+        throw new WebhookVerificationException(
+            Reason.TIMESTAMP_OUT_OF_TOLERANCE,
+            "The delivery timestamp is more than " + tolSec + " seconds from now");
+      }
+      return;
+    }
     BigInteger timestamp = value.bigIntegerValue();
-    String header = header(headers, TIMESTAMP);
     if (header != null) {
-      if (!DIGITS.matcher(header).matches() || !new BigInteger(header).equals(timestamp)) {
+      if (!isDigits1To20(header) || !new BigInteger(header).equals(timestamp)) {
         throw new WebhookVerificationException(
             Reason.TIMESTAMP_MISMATCH, "X-Timestamp differs from the body's timestamp");
       }
     }
-    BigInteger now = BigInteger.valueOf(options.clock().instant().getEpochSecond());
-    BigInteger tolerance = BigInteger.valueOf(options.tolerance().toSeconds());
+    BigInteger now = BigInteger.valueOf(nowSec);
+    BigInteger tolerance = BigInteger.valueOf(tolSec);
     if (now.subtract(timestamp).abs().compareTo(tolerance) > 0) {
       throw new WebhookVerificationException(
           Reason.TIMESTAMP_OUT_OF_TOLERANCE,
@@ -407,14 +482,54 @@ public final class Webhooks {
     }
   }
 
-  private static void requireAnySignature(Function<String, @Nullable String> headers) {
-    for (String name : ALL_SIGNATURES) {
-      if (present(headers, name)) {
-        return;
+  private static boolean matchesLongDecimal(String digits, long expected) {
+    if (expected < 0) {
+      return false;
+    }
+    // Strip leading zeros if any (BigInteger("00123") == 123).
+    int start = 0;
+    while (start < digits.length() - 1 && digits.charAt(start) == '0') {
+      start++;
+    }
+    int len = digits.length() - start;
+    if (len > 19) {
+      return false;
+    }
+    try {
+      return Long.parseLong(digits, start, digits.length(), 10) == expected;
+    } catch (NumberFormatException e) {
+      return false;
+    }
+  }
+
+  private static boolean exceedsTolerance(long now, long ts, long tolerance) {
+    if (now >= ts) {
+      long diff = now - ts;
+      return diff < 0 || diff > tolerance;
+    }
+    long diff = ts - now;
+    return diff < 0 || diff > tolerance;
+  }
+
+  private static boolean isDigits1To20(String value) {
+    int len = value.length();
+    if (len == 0 || len > 20) {
+      return false;
+    }
+    for (int i = 0; i < len; i++) {
+      char c = value.charAt(i);
+      if (c < '0' || c > '9') {
+        return false;
       }
     }
-    throw new WebhookVerificationException(
-        Reason.MISSING_SIGNATURE, "The delivery has no signature header");
+    return true;
+  }
+
+  private static void requireAnySignature(WebhookHeaders headers) {
+    if (!headers.hasAnySignature()) {
+      throw new WebhookVerificationException(
+          Reason.MISSING_SIGNATURE, "The delivery has no signature header");
+    }
   }
 
   private static String canonical(JsonNode payload) {
@@ -487,59 +602,59 @@ public final class Webhooks {
     return out.append('}').toString();
   }
 
-  static String hmac(String secret, byte[] message) {
+  static byte[] hmacBytes(String secret, byte[] message) {
     try {
-      Mac mac = Mac.getInstance("HmacSHA256");
+      Mac mac = HMAC_SHA256.get();
       mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-      byte[] digest = mac.doFinal(message);
-      StringBuilder hex = new StringBuilder(64);
-      for (byte b : digest) {
-        hex.append(Character.forDigit((b >> 4) & 0xf, 16)).append(Character.forDigit(b & 0xf, 16));
+      return mac.doFinal(message);
+    } catch (InvalidKeyException e) {
+      throw new IllegalStateException("HmacSHA256 key initialization failed", e);
+    }
+  }
+
+  static String hmac(String secret, byte[] message) {
+    byte[] digest = hmacBytes(secret, message);
+    char[] hex = new char[64];
+    for (int i = 0; i < 32; i++) {
+      int v = digest[i] & 0xff;
+      hex[i * 2] = HEX_LOWER[v >>> 4];
+      hex[i * 2 + 1] = HEX_LOWER[v & 0x0f];
+    }
+    return new String(hex);
+  }
+
+  static byte @Nullable [] decodeHex64(@Nullable String provided) {
+    if (provided == null || provided.length() != 64) {
+      return null;
+    }
+    byte[] out = new byte[32];
+    for (int i = 0; i < 32; i++) {
+      int hi = hexNibble(provided.charAt(i * 2));
+      int lo = hexNibble(provided.charAt(i * 2 + 1));
+      if ((hi | lo) < 0) {
+        return null;
       }
-      return hex.toString();
-    } catch (NoSuchAlgorithmException | InvalidKeyException e) {
-      throw new IllegalStateException("HmacSHA256 is not available", e);
+      out[i] = (byte) ((hi << 4) | lo);
     }
+    return out;
   }
 
-  private static boolean matches(
-      String expected, Function<String, @Nullable String> headers, String name) {
-    String provided = header(headers, name);
-    if (provided == null || !HEX64.matcher(provided).matches()) {
-      return false;
+  private static int hexNibble(char c) {
+    if (c >= '0' && c <= '9') {
+      return c - '0';
     }
-    return MessageDigest.isEqual(
-        expected.getBytes(StandardCharsets.US_ASCII), provided.getBytes(StandardCharsets.US_ASCII));
+    if (c >= 'a' && c <= 'f') {
+      return c - 'a' + 10;
+    }
+    return -1;
   }
 
-  private static boolean present(Function<String, @Nullable String> headers, String name) {
-    return header(headers, name) != null;
-  }
-
-  /** A trimmed header value; empty values count as absent. */
-  private static @Nullable String header(Function<String, @Nullable String> headers, String name) {
-    String value = headers.apply(name);
+  private static @Nullable String trimToNull(@Nullable String value) {
     if (value == null) {
       return null;
     }
     String trimmed = value.trim();
     return trimmed.isEmpty() ? null : trimmed;
-  }
-
-  /**
-   * Header lookup over a map: names compare without case, the first matching entry wins, and a list
-   * value gives its first item.
-   */
-  static Function<String, @Nullable String> lookup(Map<String, ?> headers) {
-    Objects.requireNonNull(headers, "headers");
-    return name -> {
-      for (Map.Entry<String, ?> entry : headers.entrySet()) {
-        if (entry.getKey() != null && entry.getKey().equalsIgnoreCase(name)) {
-          return first(entry.getValue());
-        }
-      }
-      return null;
-    };
   }
 
   private static @Nullable String first(@Nullable Object value) {
@@ -560,5 +675,98 @@ public final class Webhooks {
       return array.length == 0 ? null : array[0];
     }
     return value.toString();
+  }
+
+  /** Extracts the seven Didit webhook headers in a single pass. */
+  private static final class WebhookHeaders {
+    final @Nullable String sig;
+    final @Nullable String sigPrev;
+    final @Nullable String sigV2;
+    final @Nullable String sigV2Prev;
+    final @Nullable String sigSimple;
+    final @Nullable String sigSimplePrev;
+    final @Nullable String timestamp;
+
+    private WebhookHeaders(
+        @Nullable String sig,
+        @Nullable String sigPrev,
+        @Nullable String sigV2,
+        @Nullable String sigV2Prev,
+        @Nullable String sigSimple,
+        @Nullable String sigSimplePrev,
+        @Nullable String timestamp) {
+      this.sig = sig;
+      this.sigPrev = sigPrev;
+      this.sigV2 = sigV2;
+      this.sigV2Prev = sigV2Prev;
+      this.sigSimple = sigSimple;
+      this.sigSimplePrev = sigSimplePrev;
+      this.timestamp = timestamp;
+    }
+
+    boolean hasAnySignature() {
+      return sig != null
+          || sigPrev != null
+          || sigV2 != null
+          || sigV2Prev != null
+          || sigSimple != null
+          || sigSimplePrev != null;
+    }
+
+    static WebhookHeaders fromLookup(Function<String, @Nullable String> lookup) {
+      return new WebhookHeaders(
+          trimToNull(lookup.apply(SIGNATURE)),
+          trimToNull(lookup.apply(SIGNATURE_PREVIOUS)),
+          trimToNull(lookup.apply(SIGNATURE_V2)),
+          trimToNull(lookup.apply(SIGNATURE_V2_PREVIOUS)),
+          trimToNull(lookup.apply(SIGNATURE_SIMPLE)),
+          trimToNull(lookup.apply(SIGNATURE_SIMPLE_PREVIOUS)),
+          trimToNull(lookup.apply(TIMESTAMP)));
+    }
+
+    static WebhookHeaders fromMap(Map<String, ?> headers) {
+      Objects.requireNonNull(headers, "headers");
+      String sig = null;
+      String sigPrev = null;
+      String sigV2 = null;
+      String sigV2Prev = null;
+      String sigSimple = null;
+      String sigSimplePrev = null;
+      String timestamp = null;
+      int seen = 0;
+      for (Map.Entry<String, ?> entry : headers.entrySet()) {
+        String key = entry.getKey();
+        if (key == null) {
+          continue;
+        }
+        int len = key.length();
+        if (len == 11 && (seen & 1) == 0 && key.equalsIgnoreCase(SIGNATURE)) {
+          sig = trimToNull(first(entry.getValue()));
+          seen |= 1;
+        } else if (len == 20 && (seen & 2) == 0 && key.equalsIgnoreCase(SIGNATURE_PREVIOUS)) {
+          sigPrev = trimToNull(first(entry.getValue()));
+          seen |= 2;
+        } else if (len == 14 && (seen & 4) == 0 && key.equalsIgnoreCase(SIGNATURE_V2)) {
+          sigV2 = trimToNull(first(entry.getValue()));
+          seen |= 4;
+        } else if (len == 23 && (seen & 8) == 0 && key.equalsIgnoreCase(SIGNATURE_V2_PREVIOUS)) {
+          sigV2Prev = trimToNull(first(entry.getValue()));
+          seen |= 8;
+        } else if (len == 18 && (seen & 16) == 0 && key.equalsIgnoreCase(SIGNATURE_SIMPLE)) {
+          sigSimple = trimToNull(first(entry.getValue()));
+          seen |= 16;
+        } else if (len == 27
+            && (seen & 32) == 0
+            && key.equalsIgnoreCase(SIGNATURE_SIMPLE_PREVIOUS)) {
+          sigSimplePrev = trimToNull(first(entry.getValue()));
+          seen |= 32;
+        } else if (len == 11 && (seen & 64) == 0 && key.equalsIgnoreCase(TIMESTAMP)) {
+          timestamp = trimToNull(first(entry.getValue()));
+          seen |= 64;
+        }
+      }
+      return new WebhookHeaders(
+          sig, sigPrev, sigV2, sigV2Prev, sigSimple, sigSimplePrev, timestamp);
+    }
   }
 }
