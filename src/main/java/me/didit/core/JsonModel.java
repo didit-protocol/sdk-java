@@ -34,7 +34,8 @@ public abstract class JsonModel {
    */
   protected JsonModel(ObjectNode json, Map<String, List<FileUpload>> files) {
     this.json = json;
-    this.files = Collections.unmodifiableMap(new LinkedHashMap<>(files));
+    this.files =
+        files.isEmpty() ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(files));
   }
 
   /**
@@ -232,7 +233,10 @@ public abstract class JsonModel {
 
     /** A copy of the files set so far. */
     protected final Map<String, List<FileUpload>> buildFiles() {
-      Map<String, List<FileUpload>> out = new LinkedHashMap<>();
+      if (files.isEmpty()) {
+        return Map.of();
+      }
+      Map<String, List<FileUpload>> out = new LinkedHashMap<>(files.size());
       for (Map.Entry<String, List<FileUpload>> entry : files.entrySet()) {
         out.put(entry.getKey(), new ArrayList<>(entry.getValue()));
       }

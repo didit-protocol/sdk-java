@@ -2,6 +2,7 @@
 jackson = "2.23.0"
 jspecify = "1.0.1"
 junit = "5.14.5"
+jqwik = "1.9.3"
 errorprone = "2.53.0"
 nullaway = "0.14.4"
 google-java-format = "1.36.1"
@@ -17,6 +18,7 @@ jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+jqwik = { module = "net.jqwik:jqwik", version.ref = "jqwik" }
 errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
 nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
 javalin = { module = "io.javalin:javalin", version.ref = "javalin" }
