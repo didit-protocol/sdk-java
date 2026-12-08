@@ -48,6 +48,7 @@ public final class ApiClient {
   static final Duration MAX_RETRY_AFTER = Duration.ofSeconds(60);
   private static final byte[] EMPTY_BODY = new byte[0];
   private static final String REDACTED = "[REDACTED]";
+  private static final String REDACTED_BODY = "[redacted]";
   private static final System.Logger LOGGER = System.getLogger("me.didit");
 
   private final ClientOptions options;
@@ -461,15 +462,14 @@ public final class ApiClient {
       failure =
           new ApiTimeoutException(
               "Request timed out after " + prepared.timeout.toMillis() + " ms: " + prepared.logPath,
-              cause);
+              sanitizeTransportCause(cause, prepared.secrets));
     } else if (cause instanceof IOException || cause instanceof TimeoutException) {
+      String detail =
+          prepared.secrets.isEmpty() ? describe(cause) : cause.getClass().getSimpleName();
       failure =
           new ApiConnectionException(
-              "Connection error on "
-                  + prepared.logPath
-                  + ": "
-                  + redactText(describe(cause), prepared.secrets),
-              cause);
+              "Connection error on " + prepared.logPath + ": " + detail,
+              sanitizeTransportCause(cause, prepared.secrets));
     } else if (cause instanceof DiditException) {
       failure = (DiditException) cause;
     } else {
@@ -503,7 +503,9 @@ public final class ApiClient {
       } catch (IOException e) {
         response.close();
         result.completeExceptionally(
-            new ApiConnectionException("Failed to read the response of " + prepared.logPath, e));
+            new ApiConnectionException(
+                "Failed to read the response of " + prepared.logPath,
+                sanitizeTransportCause(e, prepared.secrets)));
       }
       return;
     }
@@ -542,12 +544,24 @@ public final class ApiClient {
     }
     JsonNode body = null;
     if (bytes.length > 0) {
-      try {
-        body = redactJson(Json.parse(bytes), prepared.secrets);
-      } catch (UnexpectedResponseException e) {
-        body =
-            Json.nodes()
-                .textNode(redactText(new String(bytes, StandardCharsets.UTF_8), prepared.secrets));
+      if (prepared.secrets.isEmpty()) {
+        try {
+          body = Json.parse(bytes);
+        } catch (UnexpectedResponseException e) {
+          body = Json.nodes().textNode(new String(bytes, StandardCharsets.UTF_8));
+        }
+      } else {
+        try {
+          JsonNode parsed = Json.parseStrict(bytes);
+          body =
+              parsed.isMissingNode()
+                  ? Json.nodes().textNode(REDACTED_BODY)
+                  : redactJson(parsed, prepared.secrets);
+        } catch (UnexpectedResponseException | StackOverflowError e) {
+          // Non-JSON bodies (including truncated/escaped responses, trailing tokens, or extreme
+          // nesting) must never retain raw text anywhere on the error when credentials are present.
+          body = Json.nodes().textNode(REDACTED_BODY);
+        }
       }
     }
     Headers cleanHeaders = redactHeaders(headers, prepared.secrets);
@@ -637,6 +651,13 @@ public final class ApiClient {
   private static String describe(Throwable cause) {
     String message = cause.getMessage();
     return cause.getClass().getSimpleName() + (message == null ? "" : " (" + message + ")");
+  }
+
+  private static Throwable sanitizeTransportCause(Throwable cause, List<String> secrets) {
+    if (secrets.isEmpty()) {
+      return cause;
+    }
+    return new IOException("transport failure (details withheld)");
   }
 
   private static String redactText(String text, List<String> secrets) {

@@ -334,7 +334,22 @@ final class ApiClientTest {
             NotFoundException.class,
             () -> client().execute(get("/v3/x/"), RequestOptions.none(), JSON));
     assertTrue(e.body().orElseThrow().isTextual());
-    assertTrue(e.getMessage().endsWith("..."));
+    assertEquals("[redacted]", e.body().orElseThrow().asText());
+    assertFalse(e.getMessage().contains("<h1>"));
+    ApiClient unauthenticated =
+        new ApiClient(
+            ClientOptions.builder().environment(name -> null).transport(transport).build());
+    transport.respond(404, Map.of("Content-Type", "text/html"), "<h1>" + "x".repeat(400) + "</h1>");
+    NotFoundException unauthNotJson =
+        assertThrows(
+            NotFoundException.class,
+            () ->
+                unauthenticated.execute(
+                    ApiRequest.builder("GET", "/v3/x/").auth(ApiRequest.Auth.NONE).build(),
+                    RequestOptions.none(),
+                    JSON));
+    assertTrue(unauthNotJson.body().orElseThrow().isTextual());
+    assertTrue(unauthNotJson.getMessage().endsWith("..."));
     transport.respond(400, Map.of(), "");
     BadRequestException empty =
         assertThrows(
@@ -352,8 +367,10 @@ final class ApiClientTest {
 
   @Test
   void redactsEchoedCredentialsFromErrorBodiesHeadersAndTransportFailures() {
-    String key = "didit_test_key_secret_123456";
+    String key = "didit_live_0123456789abcdef";
+    String keyPrefix = key.substring(0, key.length() - 3);
     String tok = "didit_test_tok_secret_654321";
+    String tokPrefix = tok.substring(0, tok.length() - 3);
     ApiClient c = new ApiClient(options().apiKey(key).accountToken(tok).maxRetries(0).build());
 
     transport.respond(
@@ -369,14 +386,69 @@ final class ApiClientTest {
     assertFalse(statusEx.body().orElseThrow().toString().contains(tok));
     assertEquals("req-[REDACTED]", statusEx.requestId().orElseThrow());
 
-    transport.fail(new IOException("proxy denied x-api-key=" + key + " token=" + tok));
+    // Truncated non-JSON body cut mid-key and trailing-token body must replace raw text entirely.
+    for (String nonJsonBody :
+        List.of(
+            "{\"detail\":\"upstream rejected credential " + keyPrefix,
+            "<html>502 Bad Gateway: " + keyPrefix + " " + tokPrefix + "</html>",
+            "{\"detail\":\"ok\"}{\"leak\":\"" + keyPrefix + "\"}",
+            "   ")) {
+      transport.respond(502, Map.of("Content-Type", "text/html"), nonJsonBody);
+      ApiStatusException nonJsonEx =
+          assertThrows(
+              ApiStatusException.class,
+              () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+      assertEquals("[redacted]", nonJsonEx.body().orElseThrow().asText());
+      assertFalse(nonJsonEx.getMessage().contains(keyPrefix));
+      assertFalse(nonJsonEx.getMessage().contains(tokPrefix));
+      assertFalse(nonJsonEx.getMessage().contains("upstream rejected"));
+      assertFalse(nonJsonEx.getMessage().contains("Bad Gateway"));
+    }
+
+    transport.fail(new IOException("proxy denied x-api-key=" + keyPrefix + " token=" + tokPrefix));
     ApiConnectionException connEx =
         assertThrows(
             ApiConnectionException.class,
             () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
-    assertFalse(connEx.getMessage().contains(key));
-    assertFalse(connEx.getMessage().contains(tok));
-    assertTrue(connEx.getMessage().contains("[REDACTED]"));
+    for (Throwable t = connEx; t != null; t = t.getCause()) {
+      String text = t.toString();
+      assertFalse(text.contains(key), text);
+      assertFalse(text.contains(keyPrefix), text);
+      assertFalse(text.contains(tok), text);
+      assertFalse(text.contains(tokPrefix), text);
+    }
+
+    transport.fail(new HttpTimeoutException("timed out sending x-api-key=" + keyPrefix));
+    ApiTimeoutException timeoutEx =
+        assertThrows(
+            ApiTimeoutException.class, () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    for (Throwable t = timeoutEx; t != null; t = t.getCause()) {
+      String text = t.toString();
+      assertFalse(text.contains(key), text);
+      assertFalse(text.contains(keyPrefix), text);
+    }
+
+    transport.answer(
+        r ->
+            CompletableFuture.completedFuture(
+                new TransportResponse(
+                    200,
+                    Headers.empty(),
+                    new java.io.InputStream() {
+                      @Override
+                      public int read() throws IOException {
+                        throw new IOException("stream reset after " + keyPrefix);
+                      }
+                    })));
+    ApiConnectionException readEx =
+        assertThrows(
+            ApiConnectionException.class,
+            () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    for (Throwable t = readEx; t != null; t = t.getCause()) {
+      String text = t.toString();
+      assertFalse(text.contains(key), text);
+      assertFalse(text.contains(keyPrefix), text);
+    }
   }
 
   @Test
@@ -427,8 +499,23 @@ final class ApiClientTest {
                 client()
                     .execute(
                         ApiRequest.builder("POST", "/v3/x/").build(), RequestOptions.none(), JSON));
-    assertTrue(e.getMessage().contains("connection reset"));
+    assertTrue(e.getMessage().contains("IOException"));
+    assertFalse(e.getMessage().contains("connection reset"));
     assertEquals(3, transport.requests().size());
+    ApiClient unauthenticated =
+        new ApiClient(
+            ClientOptions.builder().environment(name -> null).transport(transport).build());
+    transport.fail(new IOException("connection reset"));
+    ApiConnectionException unauthConn =
+        assertThrows(
+            ApiConnectionException.class,
+            () ->
+                unauthenticated.execute(
+                    ApiRequest.builder("POST", "/v3/x/").auth(ApiRequest.Auth.NONE).build(),
+                    RequestOptions.none(),
+                    JSON));
+    assertTrue(unauthConn.getMessage().contains("connection reset"));
+    assertEquals(4, transport.requests().size());
     transport.fail(new HttpTimeoutException("read timed out"));
     assertThrows(
         ApiTimeoutException.class,
@@ -436,7 +523,7 @@ final class ApiClientTest {
             client()
                 .execute(
                     ApiRequest.builder("POST", "/v3/x/").build(), RequestOptions.none(), JSON));
-    assertEquals(4, transport.requests().size());
+    assertEquals(5, transport.requests().size());
   }
 
   @Test

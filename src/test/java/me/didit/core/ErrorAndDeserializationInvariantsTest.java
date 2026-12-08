@@ -143,13 +143,32 @@ final class ErrorAndDeserializationInvariantsTest {
       @ForAll @IntRange(min = 400, max = 599) int status,
       @ForAll("malformedOrArbitraryErrorBodies") byte[] errorBody,
       @ForAll("secretApiKeys") String apiKey) {
+    String truncatedKey = apiKey.substring(0, apiKey.length() - 3);
     ObjectNode echoedDetail = Json.nodes().objectNode();
     echoedDetail.put("detail", "upstream rejected credential " + apiKey);
     byte[] echoedMalformed =
         ("{\"detail\":\"truncated " + apiKey + " " + new String(errorBody, StandardCharsets.UTF_8))
             .getBytes(StandardCharsets.UTF_8);
+    byte[] truncatedMidKey =
+        ("{\"detail\":\"upstream rejected credential " + truncatedKey)
+            .getBytes(StandardCharsets.UTF_8);
+    byte[] plainTextTruncated =
+        ("<html>502 Bad Gateway: " + truncatedKey + "</html>").getBytes(StandardCharsets.UTF_8);
+    byte[] trailingTokens =
+        ("{\"detail\":\"ok\"}{\"leak\":\"" + truncatedKey + "\"}").getBytes(StandardCharsets.UTF_8);
 
-    for (byte[] candidate : List.of(errorBody, Json.writeBytes(echoedDetail), echoedMalformed)) {
+    List<byte[]> nonJsonTruncatedCandidates =
+        List.of(truncatedMidKey, plainTextTruncated, trailingTokens);
+    List<byte[]> allCandidates =
+        List.of(
+            errorBody,
+            Json.writeBytes(echoedDetail),
+            echoedMalformed,
+            truncatedMidKey,
+            plainTextTruncated,
+            trailingTokens);
+
+    for (byte[] candidate : allCandidates) {
       HttpTransport transport =
           req ->
               CompletableFuture.completedFuture(
@@ -181,15 +200,38 @@ final class ErrorAndDeserializationInvariantsTest {
           ex.getMessage().contains(apiKey), "Exception message must never leak API key: " + ex);
       assertFalse(
           ex.toString().contains(apiKey), "Exception toString must never leak API key: " + ex);
+      assertFalse(
+          ex.getMessage().contains(truncatedKey),
+          "Exception message must never leak truncated API key: " + ex);
+      assertFalse(
+          ex.toString().contains(truncatedKey),
+          "Exception toString must never leak truncated API key: " + ex);
+      ex.body()
+          .ifPresent(
+              body -> {
+                String rendered = body.toString();
+                assertFalse(rendered.contains(apiKey), "Body must never leak API key: " + rendered);
+                assertFalse(
+                    rendered.contains(truncatedKey),
+                    "Body must never leak truncated API key: " + rendered);
+              });
+      if (nonJsonTruncatedCandidates.contains(candidate)) {
+        assertEquals("[redacted]", ex.body().orElseThrow().asText());
+      }
     }
   }
 
   @Property(tries = 100)
   void connectionFailureAndToStringNeverLeakSecrets(@ForAll("secretApiKeys") String secret) {
+    String truncatedSecret = secret.substring(0, secret.length() - 3);
     HttpTransport failing =
         req ->
             CompletableFuture.failedFuture(
-                new IOException("connection reset while sending x-api-key=" + secret));
+                new IOException(
+                    "connection reset while sending x-api-key="
+                        + truncatedSecret
+                        + " full="
+                        + secret));
     ClientOptions options =
         ClientOptions.builder()
             .apiKey(secret)
@@ -222,12 +264,13 @@ final class ErrorAndDeserializationInvariantsTest {
                     ApiRequest.builder("GET", "/v3/sessions/").build(),
                     RequestOptions.none(),
                     Responses.jsonNode()));
-    assertFalse(ex.getMessage().contains(secret), "ApiConnectionException must never leak API key");
-    assertFalse(
-        ex.toString().contains(secret), "ApiConnectionException.toString must never leak API key");
-    assertTrue(
-        ex.getMessage().contains("[REDACTED]"),
-        "Echoed API key in transport error must be redacted: " + ex.getMessage());
+    for (Throwable t = ex; t != null; t = t.getCause()) {
+      String text = t.toString();
+      assertFalse(text.contains(secret), "ApiConnectionException chain must never leak API key");
+      assertFalse(
+          text.contains(truncatedSecret),
+          "ApiConnectionException chain must never leak truncated API key");
+    }
   }
 
   private static void assertStatusSubclass(int status, ApiStatusException ex) {
