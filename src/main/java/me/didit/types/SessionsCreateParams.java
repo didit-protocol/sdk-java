@@ -1000,7 +1000,7 @@ public final class SessionsCreateParams extends JsonModel {
    * Expected user details used to cross-validate against the data extracted from the user's ID document, Proof of Address, and other verification steps. Mismatches are surfaced as warnings on the decision; some fields (e.g. <code>id_country</code>, <code>expected_document_types</code>) also alter the user-facing flow. For Business Verification (KYB) workflows only the business fields (<code>company_name</code>, <code>registry_country</code>, <code>registration_number</code>) are used — they pre-fill the company registry search for the user — and all person-level fields are ignored. UAE PASS (an ID Verification wallet) only confirms these details and never returns the person's identity: it is offered only when they include <code>identification_number</code> (the Emirates ID number), or a name (<code>first_name</code> and/or <code>last_name</code>) with <code>date_of_birth</code>.
    */
   public static final class ExpectedDetails extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("first_name", "last_name", "date_of_birth", "gender", "nationality", "country", "id_country", "poa_country", "address", "identification_number", "ip_address", "expected_document_types", "company_name", "registry_country", "registration_number");
+    private static final Set<String> KNOWN_FIELDS = Set.of("first_name", "last_name", "date_of_birth", "gender", "nationality", "country", "id_country", "poa_country", "address", "identification_number", "identification_number_type", "ip_address", "expected_document_types", "company_name", "registry_country", "registration_number");
 
     private ExpectedDetails(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -1133,6 +1133,16 @@ public final class SessionsCreateParams extends JsonModel {
      */
     public Optional<String> identificationNumber() {
       return Json.optional(json, "identification_number", Conv.STRING);
+    }
+
+    /**
+     * Which kind of number <code>identification_number</code> is, for countries whose ID-number lookup accepts more than one (Nigeria: <code>NIN</code> or <code>BVN</code>). It names the kind of number only: it is not compared with what the person submits, so it never raises a mismatch warning. Send <code>null</code> or omit it for none. Unknown values are rejected with <code>400</code>.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<SessionsCreateParams.ExpectedDetails.IdentificationNumberType> identificationNumberType() {
+      return Json.optional(json, "identification_number_type", Conv.enumeration(SessionsCreateParams.ExpectedDetails.IdentificationNumberType::of));
     }
 
     /**
@@ -1299,6 +1309,16 @@ public final class SessionsCreateParams extends JsonModel {
       }
 
       /**
+       * Which kind of number <code>identification_number</code> is, for countries whose ID-number lookup accepts more than one (Nigeria: <code>NIN</code> or <code>BVN</code>). It names the kind of number only: it is not compared with what the person submits, so it never raises a mismatch warning. Send <code>null</code> or omit it for none. Unknown values are rejected with <code>400</code>.
+       *
+       * @param identificationNumberType the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder identificationNumberType(SessionsCreateParams.ExpectedDetails.@Nullable IdentificationNumberType identificationNumberType) {
+        return setNullable("identification_number_type", Conv.enumeration(SessionsCreateParams.ExpectedDetails.IdentificationNumberType::of), identificationNumberType);
+      }
+
+      /**
        * Expected IP address for the session, in IPv4 or IPv6 format. If the actual IP address differs from this value, a warning will be logged. For example, <code>192.168.1.100</code> or <code>2001:db8::1</code>.
        *
        * @param ipAddress the value
@@ -1397,6 +1417,49 @@ public final class SessionsCreateParams extends JsonModel {
        * @return the known values
        */
       public static List<Gender> knownValues() {
+        return KNOWN_VALUES;
+      }
+
+      @Override
+      public boolean isKnown() {
+        return KNOWN_VALUES.contains(this);
+      }
+    }
+
+    /**
+     * Which kind of number <code>identification_number</code> is, for countries whose ID-number lookup accepts more than one (Nigeria: <code>NIN</code> or <code>BVN</code>). It names the kind of number only: it is not compared with what the person submits, so it never raises a mismatch warning. Send <code>null</code> or omit it for none. Unknown values are rejected with <code>400</code>.
+     *
+     * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+     */
+    public static final class IdentificationNumberType extends StringEnum {
+      /** The value {@code "NIN"}. */
+      public static final IdentificationNumberType NIN = new IdentificationNumberType("NIN");
+
+      /** The value {@code "BVN"}. */
+      public static final IdentificationNumberType BVN = new IdentificationNumberType("BVN");
+
+      private static final List<IdentificationNumberType> KNOWN_VALUES = List.of(NIN, BVN);
+
+      private IdentificationNumberType(String value) {
+        super(value);
+      }
+
+      /**
+       * Returns the constant for a known value, or a new instance for any other value.
+       *
+       * @param value the string value
+       * @return the enum value
+       */
+      public static IdentificationNumberType of(String value) {
+        return StringEnum.lookup(KNOWN_VALUES, value, IdentificationNumberType::new);
+      }
+
+      /**
+       * Returns the values known to this SDK version.
+       *
+       * @return the known values
+       */
+      public static List<IdentificationNumberType> knownValues() {
         return KNOWN_VALUES;
       }
 
