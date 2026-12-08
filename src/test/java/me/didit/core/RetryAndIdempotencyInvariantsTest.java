@@ -39,7 +39,7 @@ final class RetryAndIdempotencyInvariantsTest {
   @Provide
   Arbitrary<String> retryAfterHeaders() {
     return Arbitraries.oneOf(
-        Arbitraries.doubles().between(-1000.0, 1e10).map(Double::toString),
+        Arbitraries.doubles().between(-1000.0, 1e10).map(d -> Double.toString(d)),
         Arbitraries.of(
             "0",
             "-0.0",

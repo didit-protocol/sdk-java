@@ -32,7 +32,6 @@ import me.didit.errors.WebhookVerificationException;
 import me.didit.errors.WebhookVerificationException.Reason;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
-import net.jqwik.api.Combinators;
 import net.jqwik.api.Example;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
@@ -84,13 +83,28 @@ final class WebhookInvariantsTest {
     }
   }
 
+  private static boolean hasLoneSurrogate(String s) {
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      if (Character.isHighSurrogate(c)) {
+        if (i + 1 >= s.length() || !Character.isLowSurrogate(s.charAt(i + 1))) {
+          return true;
+        }
+        i++;
+      } else if (Character.isLowSurrogate(c)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @Provide
   Arbitrary<String> nonBlankSecrets() {
     return Arbitraries.strings()
         .all()
         .ofMinLength(1)
         .ofMaxLength(96)
-        .filter(s -> !s.trim().isEmpty())
+        .filter(s -> !s.trim().isEmpty() && !hasLoneSurrogate(s))
         .map(s -> "whsec_test_" + s);
   }
 
@@ -98,7 +112,11 @@ final class WebhookInvariantsTest {
   Arbitrary<String> utf8Text() {
     return Arbitraries.oneOf(
         Arbitraries.strings().ascii().ofMinLength(0).ofMaxLength(64),
-        Arbitraries.strings().all().ofMinLength(0).ofMaxLength(64),
+        Arbitraries.strings()
+            .all()
+            .ofMinLength(0)
+            .ofMaxLength(64)
+            .filter(s -> !hasLoneSurrogate(s)),
         Arbitraries.of(
             "",
             "hello \"world\" \\ \n \r \t \b \f /",
@@ -486,5 +504,15 @@ final class WebhookInvariantsTest {
         Double.doubleToLongBits(d),
         Double.doubleToLongBits(parsed),
         "Float repr did not round-trip bit-for-bit: " + d + " -> " + repr);
+  }
+
+  @Property(tries = 100)
+  void loneSurrogatesInParsedPayloadsAlwaysRejected(
+      @ForAll @IntRange(min = 0xD800, max = 0xDFFF) int surrogateCodeUnit) {
+    ObjectNode node = Json.nodes().objectNode();
+    node.put("s", "prefix" + (char) surrogateCodeUnit + "suffix");
+    WebhookVerificationException ex =
+        assertThrows(WebhookVerificationException.class, () -> Webhooks.canonicalJson(node));
+    assertEquals(Reason.INVALID_PAYLOAD, ex.reason());
   }
 }
