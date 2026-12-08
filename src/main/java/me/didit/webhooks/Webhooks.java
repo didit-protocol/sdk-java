@@ -12,9 +12,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.MessageDigest;
@@ -24,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import me.didit.core.Json;
@@ -59,16 +55,17 @@ public final class Webhooks {
   static final String SIGNATURE_SIMPLE_PREVIOUS = "X-Signature-Simple-Previous";
   static final String TIMESTAMP = "X-Timestamp";
 
-  private static final List<String> ALL_SIGNATURES =
-      List.of(
-          SIGNATURE,
-          SIGNATURE_PREVIOUS,
-          SIGNATURE_V2,
-          SIGNATURE_V2_PREVIOUS,
-          SIGNATURE_SIMPLE,
-          SIGNATURE_SIMPLE_PREVIOUS);
-  private static final Pattern HEX64 = Pattern.compile("[0-9a-f]{64}");
-  private static final Pattern DIGITS = Pattern.compile("[0-9]{1,20}");
+  private static final char[] HEX_LOWER = "0123456789abcdef".toCharArray();
+
+  private static final ThreadLocal<Mac> HMAC_SHA256 =
+      ThreadLocal.withInitial(
+          () -> {
+            try {
+              return Mac.getInstance("HmacSHA256");
+            } catch (NoSuchAlgorithmException e) {
+              throw new IllegalStateException("HmacSHA256 is not available", e);
+            }
+          });
 
   private static final ObjectMapper STRICT =
       JsonMapper.builder()
