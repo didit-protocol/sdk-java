@@ -16,9 +16,9 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CancellationException;
@@ -46,6 +46,7 @@ public final class ApiClient {
   static final Duration INITIAL_BACKOFF = Duration.ofMillis(500);
   static final Duration MAX_BACKOFF = Duration.ofSeconds(8);
   static final Duration MAX_RETRY_AFTER = Duration.ofSeconds(60);
+  private static final byte[] EMPTY_BODY = new byte[0];
   private static final System.Logger LOGGER = System.getLogger("me.didit");
 
   private final ClientOptions options;
@@ -126,11 +127,7 @@ public final class ApiClient {
   }
 
   static RuntimeException rethrow(@Nullable Throwable cause) {
-    Throwable t = cause;
-    while ((t instanceof CompletionException || t instanceof ExecutionException)
-        && t.getCause() != null) {
-      t = t.getCause();
-    }
+    Throwable t = cause == null ? null : unwrap(cause);
     if (t instanceof RuntimeException) {
       return (RuntimeException) t;
     }
