@@ -226,13 +226,13 @@ public abstract class AlertEvent {
 
   /** The shared converters coerce scalars; alert getters accept only the documented JSON type. */
   private static boolean hasType(JsonNode value, Conv<?> conv) {
-    if (conv == Conv.STRING || conv == Conv.DATE_TIME) {
+    if (conv.equals(Conv.STRING) || conv.equals(Conv.DATE_TIME)) {
       return value.isTextual();
     }
-    if (conv == Conv.LONG) {
+    if (conv.equals(Conv.LONG)) {
       return value.isIntegralNumber();
     }
-    if (conv == Conv.BOOLEAN) {
+    if (conv.equals(Conv.BOOLEAN)) {
       return value.isBoolean();
     }
     return !value.isNull();
