@@ -240,10 +240,8 @@ final class AlertWebhooksTest {
   void mapReceiverRejectsUntrimmedSignatureInList() {
     String body = example(TestAlertEvent.TYPE).get("body").textValue();
     Map<String, String> signed = sign(body, TIMESTAMP, SECRET);
-    Map<String, ?> headers =
-        Map.of(
-            "x-timestamp", Long.toString(TIMESTAMP),
-            "x-signature-v2", List.of(" " + signed.get("X-Signature-V2")));
+    Map<String, Object> headers = new LinkedHashMap<>(signed);
+    headers.put("X-Signature-V2", List.of(" " + signed.get("X-Signature-V2")));
     assertEquals(
         Reason.INVALID_SIGNATURE,
         assertThrows(
