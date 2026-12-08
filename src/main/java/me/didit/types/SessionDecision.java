@@ -22568,7 +22568,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Raw device signals collected for the step.
+     * The device object the session's client sent for the step. Its keys depend on the client. A device fingerprint inside it (<code>fingerprint_v2</code> or <code>fingerprintV2</code>, or an object that is itself a fingerprint) is returned without its <code>evidence</code> member, which Didit reads to decide whether a tool is driving the device. A fingerprint that is not a JSON object, or the JSON text of one, cannot be read and is left out. The object is not a complete copy of the request: the attestation token a native SDK sends inside <code>integrity</code> is not part of it.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -22921,7 +22921,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Raw device signals collected for the step.
+       * The device object the session's client sent for the step. Its keys depend on the client. A device fingerprint inside it (<code>fingerprint_v2</code> or <code>fingerprintV2</code>, or an object that is itself a fingerprint) is returned without its <code>evidence</code> member, which Didit reads to decide whether a tool is driving the device. A fingerprint that is not a JSON object, or the JSON text of one, cannot be read and is left out. The object is not a complete copy of the request: the attestation token a native SDK sends inside <code>integrity</code> is not part of it.
        *
        * @param rawDeviceData the value, or {@code null} to send JSON null
        * @return this builder
