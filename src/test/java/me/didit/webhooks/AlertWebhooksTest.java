@@ -318,8 +318,7 @@ final class AlertWebhooksTest {
             " " + t,
             t + " ",
             t + "\n",
-            "\u0661\u0662", // non-ASCII digits
-            "1".repeat(21)); // more than 20 digits is malformed, as in DESIGN 9.5
+            "\u0661\u0662"); // non-ASCII digits
     for (String bad : malformed) {
       Map<String, String> badTimestamp = new LinkedHashMap<>(h);
       badTimestamp.put("X-Timestamp", bad);
@@ -336,6 +335,10 @@ final class AlertWebhooksTest {
     assertInstanceOf(TestAlertEvent.class, Webhooks.verifyAlert(raw, h, at(TIMESTAMP - 300)));
     assertEquals(Reason.TIMESTAMP_OUT_OF_TOLERANCE, reject(raw, h, at(TIMESTAMP + 301)));
     assertEquals(Reason.TIMESTAMP_OUT_OF_TOLERANCE, reject(raw, h, at(TIMESTAMP - 301)));
+    // An oversized run of digits is a number far from now, not a malformed header.
+    Map<String, String> huge = new LinkedHashMap<>(h);
+    huge.put("X-Timestamp", "1".repeat(21));
+    assertEquals(Reason.TIMESTAMP_OUT_OF_TOLERANCE, reject(raw, huge, at(TIMESTAMP)));
     // The default tolerance is five minutes against the system clock.
     assertEquals(
         Reason.TIMESTAMP_OUT_OF_TOLERANCE,
@@ -375,24 +378,57 @@ final class AlertWebhooksTest {
   }
 
   @Test
-  void stringBodyChecksHeadersBeforeTheBody() {
+  void checksHeadersBeforeTheBodyIsCopiedOrEncoded() {
     String body = example(TestAlertEvent.TYPE).get("body").textValue();
-    Map<String, String> h = sign(body, Instant.now().getEpochSecond(), SECRET);
+    long now = Instant.now().getEpochSecond();
+    Map<String, String> h = sign(body, now, SECRET);
+    java.util.concurrent.atomic.AtomicInteger reads =
+        new java.util.concurrent.atomic.AtomicInteger();
+    java.util.function.Supplier<byte[]> counting =
+        () -> {
+          reads.incrementAndGet();
+          return bytes(body);
+        };
     Map<String, String> padded = new LinkedHashMap<>(h);
     padded.put("X-Timestamp", " " + h.get("X-Timestamp"));
-    assertEquals(
-        Reason.MISSING_TIMESTAMP,
-        assertThrows(
-                WebhookVerificationException.class,
-                () -> Webhooks.verifyAlert(body, padded, SECRET))
-            .reason());
     Map<String, String> upper = new LinkedHashMap<>(h);
     upper.put("X-Signature-V2", h.get("X-Signature-V2").toUpperCase(java.util.Locale.ROOT));
-    assertEquals(
-        Reason.INVALID_SIGNATURE,
-        assertThrows(
-                WebhookVerificationException.class, () -> Webhooks.verifyAlert(body, upper, SECRET))
-            .reason());
+    Map<String, String> missing = new LinkedHashMap<>(h);
+    missing.remove("X-Signature-V2");
+    Map<String, String> stale = sign(body, now - 3600, SECRET);
+    Map<String, Reason> cases = new LinkedHashMap<>();
+    cases.put("padded", Reason.MISSING_TIMESTAMP);
+    cases.put("upper", Reason.INVALID_SIGNATURE);
+    cases.put("missing", Reason.MISSING_SIGNATURE);
+    cases.put("stale", Reason.TIMESTAMP_OUT_OF_TOLERANCE);
+    Map<String, Map<String, String>> inputs =
+        Map.of("padded", padded, "upper", upper, "missing", missing, "stale", stale);
+    for (Map.Entry<String, Reason> c : cases.entrySet()) {
+      Map<String, String> in = inputs.get(c.getKey());
+      assertEquals(
+          c.getValue(),
+          assertThrows(
+                  WebhookVerificationException.class,
+                  () ->
+                      Webhooks.verifyAlert(
+                          counting, Webhooks.lookup(in), VerifyOptions.of(SECRET)))
+              .reason(),
+          c.getKey());
+      assertEquals(0, reads.get(), c.getKey());
+    }
+    assertInstanceOf(
+        TestAlertEvent.class,
+        Webhooks.verifyAlert(counting, Webhooks.lookup(h), VerifyOptions.of(SECRET)));
+    assertEquals(1, reads.get());
+  }
+
+  @Test
+  void rejectsASignedAlertThatIsNotUtf8EvenWhenItLooksLikeUtf16() {
+    String body = example(TestAlertEvent.TYPE).get("body").textValue();
+    byte[] utf16 = body.getBytes(java.nio.charset.StandardCharsets.UTF_16BE);
+    String t = Long.toString(TIMESTAMP);
+    Map<String, String> h = headers(t, Webhooks.hmac(SECRET, bytes(t + "."), utf16));
+    assertEquals(Reason.INVALID_PAYLOAD, reject(utf16, h, at(TIMESTAMP)));
   }
 
   @Test
@@ -408,7 +444,7 @@ final class AlertWebhooksTest {
   void rejectsANegativeTolerance() {
     // Java checks the tolerance when the options are built, before any delivery is verified.
     assertThrows(
-        IllegalArgumentException.class,
+        ConfigurationException.class,
         () -> VerifyOptions.builder().tolerance(Duration.ofSeconds(-1)));
   }
 
