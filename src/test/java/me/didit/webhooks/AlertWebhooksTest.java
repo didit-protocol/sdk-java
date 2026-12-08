@@ -366,6 +366,36 @@ final class AlertWebhooksTest {
   }
 
   @Test
+  void rejectsASignedAlertWithoutAStringWebhookType() {
+    for (String body : List.of("{}", "{\"webhook_type\":123}", "{\"event_type\":\"alert.test\"}")) {
+      assertEquals(
+          Reason.INVALID_PAYLOAD,
+          reject(bytes(body), sign(body, TIMESTAMP, SECRET), at(TIMESTAMP)));
+    }
+  }
+
+  @Test
+  void stringBodyChecksHeadersBeforeTheBody() {
+    String body = example(TestAlertEvent.TYPE).get("body").textValue();
+    Map<String, String> h = sign(body, Instant.now().getEpochSecond(), SECRET);
+    Map<String, String> padded = new LinkedHashMap<>(h);
+    padded.put("X-Timestamp", " " + h.get("X-Timestamp"));
+    assertEquals(
+        Reason.MISSING_TIMESTAMP,
+        assertThrows(
+                WebhookVerificationException.class,
+                () -> Webhooks.verifyAlert(body, padded, SECRET))
+            .reason());
+    Map<String, String> upper = new LinkedHashMap<>(h);
+    upper.put("X-Signature-V2", h.get("X-Signature-V2").toUpperCase(java.util.Locale.ROOT));
+    assertEquals(
+        Reason.INVALID_SIGNATURE,
+        assertThrows(
+                WebhookVerificationException.class, () -> Webhooks.verifyAlert(body, upper, SECRET))
+            .reason());
+  }
+
+  @Test
   void parsesTheBytesThatWereSigned() {
     String body = example(TestAlertEvent.TYPE).get("body").textValue();
     byte[] raw = bytes(body);
