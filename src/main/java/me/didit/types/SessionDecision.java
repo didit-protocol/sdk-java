@@ -2811,7 +2811,7 @@ public final class SessionDecision extends JsonModel {
    * Expected details supplied at session creation — used for cross-validation against extracted data (KYC) or to pre-fill the company registry search (KYB). Echoes back exactly the keys that were provided; <code>null</code> when none were supplied. KYC sessions carry the person fields; Business (KYB) sessions carry <code>company_name</code>, <code>registry_country</code> and <code>registration_number</code>.
    */
   public static final class ExpectedDetails extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("first_name", "last_name", "date_of_birth", "gender", "nationality", "country", "address", "identification_number", "ip_address", "expected_document_types", "id_country", "poa_country", "company_name", "registry_country", "registration_number");
+    private static final Set<String> KNOWN_FIELDS = Set.of("first_name", "last_name", "date_of_birth", "gender", "nationality", "country", "address", "identification_number", "identification_number_type", "ip_address", "expected_document_types", "id_country", "poa_country", "company_name", "registry_country", "registration_number");
 
     private ExpectedDetails(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -2924,6 +2924,16 @@ public final class SessionDecision extends JsonModel {
      */
     public Optional<String> identificationNumber() {
       return Json.optional(json, "identification_number", Conv.STRING);
+    }
+
+    /**
+     * Which kind of number <code>identification_number</code> is (Nigeria: <code>NIN</code> or <code>BVN</code>), or <code>null</code> when none was sent.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<SessionDecision.ExpectedDetails.IdentificationNumberType> identificationNumberType() {
+      return Json.optional(json, "identification_number_type", Conv.enumeration(SessionDecision.ExpectedDetails.IdentificationNumberType::of));
     }
 
     /**
@@ -3090,6 +3100,16 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
+       * Which kind of number <code>identification_number</code> is (Nigeria: <code>NIN</code> or <code>BVN</code>), or <code>null</code> when none was sent.
+       *
+       * @param identificationNumberType the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder identificationNumberType(SessionDecision.ExpectedDetails.@Nullable IdentificationNumberType identificationNumberType) {
+        return setNullable("identification_number_type", Conv.enumeration(SessionDecision.ExpectedDetails.IdentificationNumberType::of), identificationNumberType);
+      }
+
+      /**
        * Expected IP address for the session. If the actual IP address differs from this value, a warning will be logged. For example, <code>192.168.1.100</code>.
        *
        * @param ipAddress the value
@@ -3208,6 +3228,49 @@ public final class SessionDecision extends JsonModel {
        * @return the known values
        */
       public static List<Gender> knownValues() {
+        return KNOWN_VALUES;
+      }
+
+      @Override
+      public boolean isKnown() {
+        return KNOWN_VALUES.contains(this);
+      }
+    }
+
+    /**
+     * Which kind of number <code>identification_number</code> is (Nigeria: <code>NIN</code> or <code>BVN</code>), or <code>null</code> when none was sent.
+     *
+     * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+     */
+    public static final class IdentificationNumberType extends StringEnum {
+      /** The value {@code "NIN"}. */
+      public static final IdentificationNumberType NIN = new IdentificationNumberType("NIN");
+
+      /** The value {@code "BVN"}. */
+      public static final IdentificationNumberType BVN = new IdentificationNumberType("BVN");
+
+      private static final List<IdentificationNumberType> KNOWN_VALUES = List.of(NIN, BVN);
+
+      private IdentificationNumberType(String value) {
+        super(value);
+      }
+
+      /**
+       * Returns the constant for a known value, or a new instance for any other value.
+       *
+       * @param value the string value
+       * @return the enum value
+       */
+      public static IdentificationNumberType of(String value) {
+        return StringEnum.lookup(KNOWN_VALUES, value, IdentificationNumberType::new);
+      }
+
+      /**
+       * Returns the values known to this SDK version.
+       *
+       * @return the known values
+       */
+      public static List<IdentificationNumberType> knownValues() {
         return KNOWN_VALUES;
       }
 
