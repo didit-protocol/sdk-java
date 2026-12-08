@@ -15876,7 +15876,7 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * Send events: why the send was blocked (<code>invalid_phone_number</code>, <code>repeated_attempts</code>, <code>suspicious</code>, <code>spam</code>, <code>unknown</code>), <code>null</code> otherwise. Delivery events on <code>PHONE_DELIVERY_UNDELIVERABLE</code>: <code>expired</code>, <code>rejected</code>, <code>unreachable</code>, <code>blocked</code> or <code>unknown</code> for a message, and <code>unreachable_number</code>, <code>no_answer</code>, <code>busy</code> or <code>undeliverable</code> for a call — a fixed customer-safe word, never the provider's status or error code.
+         * Send events: why the send was blocked (<code>invalid_phone_number</code>, <code>repeated_attempts</code>, <code>suspicious</code>, <code>spam</code>, <code>blocked_by_list</code>, <code>unknown</code>), <code>null</code> otherwise. Delivery events on <code>PHONE_DELIVERY_UNDELIVERABLE</code>: <code>expired</code>, <code>rejected</code>, <code>unreachable</code>, <code>blocked</code> or <code>unknown</code> for a message, and <code>unreachable_number</code>, <code>no_answer</code>, <code>busy</code> or <code>undeliverable</code> for a call — a fixed customer-safe word, never the provider's status or error code.
          *
          * @return the value, or empty when the field is absent or null
          * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -15959,7 +15959,7 @@ public final class SessionDecision extends JsonModel {
           }
 
           /**
-           * Send events: why the send was blocked (<code>invalid_phone_number</code>, <code>repeated_attempts</code>, <code>suspicious</code>, <code>spam</code>, <code>unknown</code>), <code>null</code> otherwise. Delivery events on <code>PHONE_DELIVERY_UNDELIVERABLE</code>: <code>expired</code>, <code>rejected</code>, <code>unreachable</code>, <code>blocked</code> or <code>unknown</code> for a message, and <code>unreachable_number</code>, <code>no_answer</code>, <code>busy</code> or <code>undeliverable</code> for a call — a fixed customer-safe word, never the provider's status or error code.
+           * Send events: why the send was blocked (<code>invalid_phone_number</code>, <code>repeated_attempts</code>, <code>suspicious</code>, <code>spam</code>, <code>blocked_by_list</code>, <code>unknown</code>), <code>null</code> otherwise. Delivery events on <code>PHONE_DELIVERY_UNDELIVERABLE</code>: <code>expired</code>, <code>rejected</code>, <code>unreachable</code>, <code>blocked</code> or <code>unknown</code> for a message, and <code>unreachable_number</code>, <code>no_answer</code>, <code>busy</code> or <code>undeliverable</code> for a call — a fixed customer-safe word, never the provider's status or error code.
            *
            * @param reason the value, or {@code null} to send JSON null
            * @return this builder
