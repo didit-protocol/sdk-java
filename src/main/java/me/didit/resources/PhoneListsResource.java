@@ -185,7 +185,7 @@ public final class PhoneListsResource {
    *
    * <p>Add an entry to one of the application's phone lists. <code>list_id</code> is <code>allow</code> or <code>block</code>, and <code>value</code> is a number, a prefix, a country code or a network, which <code>type</code> names (<code>number</code>, <code>prefix</code>, <code>country</code> or <code>network</code>).
    *
-   * <p>An <code>expires_at</code> makes a temporary entry that ends on its own; <code>note</code> records why it was listed. <code>POST /v3/phone/lists/check/</code> answers with the entries that match a number, and the fraud rules read both lists.
+   * <p>An <code>expires_at</code> makes a temporary entry that ends on its own; <code>note</code> records why it was listed. <code>POST /v3/phone/lists/check/</code> answers with the entries that match a number, and the fraud rules read both lists. A phone verification send to a number on the block list (by its number, prefix, network or country) is refused: it answers <code>Blocked</code> with the reason <code>blocked_by_list</code> and costs nothing.
    *
    * <p><b>Authentication.</b> Send your application's API key in <code>x-api-key</code>.
    *

@@ -93,7 +93,7 @@ public final class PhoneVerificationAttempt extends JsonModel {
   }
 
   /**
-   * The reason for a failed attempt, when available. Possible reasons include <code>undelivered</code>, <code>unreachable</code>, <code>unsupported_network</code>, <code>channel_closed</code>, <code>silent_mismatch</code> and <code>silent_retryable</code>. Other reasons can occur.
+   * The reason for a failed attempt, when available. Possible reasons include <code>undelivered</code>, <code>unreachable</code>, <code>unsupported_network</code>, <code>channel_closed</code>, <code>silent_mismatch</code>, <code>silent_retryable</code> and <code>blocked_by_list</code> (the number was on your block list: the send was refused, or the message that would have followed an undelivered one was not sent; nothing is charged for a message that was not sent). Other reasons can occur.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -226,7 +226,7 @@ public final class PhoneVerificationAttempt extends JsonModel {
     }
 
     /**
-     * The reason for a failed attempt, when available. Possible reasons include <code>undelivered</code>, <code>unreachable</code>, <code>unsupported_network</code>, <code>channel_closed</code>, <code>silent_mismatch</code> and <code>silent_retryable</code>. Other reasons can occur.
+     * The reason for a failed attempt, when available. Possible reasons include <code>undelivered</code>, <code>unreachable</code>, <code>unsupported_network</code>, <code>channel_closed</code>, <code>silent_mismatch</code>, <code>silent_retryable</code> and <code>blocked_by_list</code> (the number was on your block list: the send was refused, or the message that would have followed an undelivered one was not sent; nothing is charged for a message that was not sent). Other reasons can occur.
      *
      * @param error the value, or {@code null} to send JSON null
      * @return this builder
