@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -327,8 +328,10 @@ public final class Webhooks {
    * @throws ConfigurationException when the secret is empty
    */
   public static AlertEvent verifyAlert(String rawBody, Map<String, ?> headers, String secret) {
+    // The string is encoded only after both headers passed, and that encoding is already a private
+    // copy, so it is not copied again.
     return verifyAlert(
-        rawBody.getBytes(StandardCharsets.UTF_8), lookup(headers), VerifyOptions.of(secret));
+        () -> rawBody.getBytes(StandardCharsets.UTF_8), lookup(headers), VerifyOptions.of(secret));
   }
 
   /**
@@ -355,8 +358,9 @@ public final class Webhooks {
    * be 1 to 20 ASCII digits ({@code missing_timestamp}) within the tolerance of now ({@code
    * timestamp_out_of_tolerance}); {@code X-Signature-V2} must be present and not empty ({@code
    * missing_signature}), 64 lowercase hex characters as received, and match in constant time
-   * ({@code invalid_signature}). Only then is the body parsed ({@code invalid_payload}), from the
-   * same private copy of {@code rawBody} that was signed.
+   * ({@code invalid_signature}). Only then is the body parsed: not a JSON object, or no string
+   * {@code webhook_type}, is {@code invalid_payload}. It is parsed from the same private copy of
+   * {@code rawBody} that was signed, and that copy is made only after both headers passed.
    *
    * @param rawBody the request body exactly as received
    * @param headers returns a header's value by name, or {@code null}
@@ -367,6 +371,16 @@ public final class Webhooks {
    */
   public static AlertEvent verifyAlert(
       byte[] rawBody, Function<String, @Nullable String> headers, VerifyOptions options) {
+    Objects.requireNonNull(rawBody, "rawBody");
+    return verifyAlert(rawBody::clone, headers, options);
+  }
+
+  /**
+   * The alert checks. {@code rawBody} is called once, only after both headers are well formed and
+   * the timestamp is fresh, and must return a private copy of the body bytes.
+   */
+  private static AlertEvent verifyAlert(
+      Supplier<byte[]> rawBody, Function<String, @Nullable String> headers, VerifyOptions options) {
     List<String> secrets = secrets(options);
     // Both headers are checked exactly as received: no trimming, and nothing is copied or hashed
     // before they are well formed.
@@ -393,7 +407,7 @@ public final class Webhooks {
     }
     // One private snapshot of the body: the same bytes are signed and parsed, even if the caller
     // reuses its buffer meanwhile.
-    byte[] body = rawBody.clone();
+    byte[] body = rawBody.get();
     byte[] prefix = (timestamp + ".").getBytes(StandardCharsets.US_ASCII);
     byte[] provided = signature.getBytes(StandardCharsets.US_ASCII);
     boolean matched = false;
@@ -405,7 +419,13 @@ public final class Webhooks {
       throw new WebhookVerificationException(
           Reason.INVALID_SIGNATURE, "X-Signature-V2 does not match the alert secret");
     }
-    return AlertEvent.of(parse(body), true);
+    ObjectNode payload = parse(body);
+    JsonNode webhookType = payload.get("webhook_type");
+    if (webhookType == null || !webhookType.isTextual()) {
+      throw new WebhookVerificationException(
+          Reason.INVALID_PAYLOAD, "The alert has no string webhook_type");
+    }
+    return AlertEvent.of(payload, true);
   }
 
   /**
