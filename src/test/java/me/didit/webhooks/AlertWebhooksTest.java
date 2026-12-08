@@ -237,6 +237,20 @@ final class AlertWebhooksTest {
   }
 
   @Test
+  void mapReceiverRejectsUntrimmedSignatureInList() {
+    String body = example(TestAlertEvent.TYPE).get("body").textValue();
+    Map<String, String> signed = sign(body, TIMESTAMP, SECRET);
+    Map<String, Object> headers = new LinkedHashMap<>(signed);
+    headers.put("X-Signature-V2", List.of(" " + signed.get("X-Signature-V2")));
+    assertEquals(
+        Reason.INVALID_SIGNATURE,
+        assertThrows(
+                WebhookVerificationException.class,
+                () -> Webhooks.verifyAlert(bytes(body), headers, at(TIMESTAMP)))
+            .reason());
+  }
+
+  @Test
   void rejectsChangedBytes() {
     String body = example(BillingLowBalanceAlertEvent.TYPE).get("body").textValue();
     Map<String, String> h = sign(body, TIMESTAMP, SECRET);

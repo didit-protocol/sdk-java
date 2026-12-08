@@ -15876,7 +15876,7 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * Send events: why the send was blocked (<code>invalid_phone_number</code>, <code>repeated_attempts</code>, <code>suspicious</code>, <code>spam</code>, <code>unknown</code>), <code>null</code> otherwise. Delivery events on <code>PHONE_DELIVERY_UNDELIVERABLE</code>: <code>expired</code>, <code>rejected</code>, <code>unreachable</code>, <code>blocked</code> or <code>unknown</code> for a message, and <code>unreachable_number</code>, <code>no_answer</code>, <code>busy</code> or <code>undeliverable</code> for a call — a fixed customer-safe word, never the provider's status or error code.
+         * Send events: why the send was blocked (<code>invalid_phone_number</code>, <code>repeated_attempts</code>, <code>suspicious</code>, <code>spam</code>, <code>blocked_by_list</code>, <code>unknown</code>), <code>null</code> otherwise. Delivery events on <code>PHONE_DELIVERY_UNDELIVERABLE</code>: <code>expired</code>, <code>rejected</code>, <code>unreachable</code>, <code>blocked</code> or <code>unknown</code> for a message, and <code>unreachable_number</code>, <code>no_answer</code>, <code>busy</code> or <code>undeliverable</code> for a call — a fixed customer-safe word, never the provider's status or error code.
          *
          * @return the value, or empty when the field is absent or null
          * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -15959,7 +15959,7 @@ public final class SessionDecision extends JsonModel {
           }
 
           /**
-           * Send events: why the send was blocked (<code>invalid_phone_number</code>, <code>repeated_attempts</code>, <code>suspicious</code>, <code>spam</code>, <code>unknown</code>), <code>null</code> otherwise. Delivery events on <code>PHONE_DELIVERY_UNDELIVERABLE</code>: <code>expired</code>, <code>rejected</code>, <code>unreachable</code>, <code>blocked</code> or <code>unknown</code> for a message, and <code>unreachable_number</code>, <code>no_answer</code>, <code>busy</code> or <code>undeliverable</code> for a call — a fixed customer-safe word, never the provider's status or error code.
+           * Send events: why the send was blocked (<code>invalid_phone_number</code>, <code>repeated_attempts</code>, <code>suspicious</code>, <code>spam</code>, <code>blocked_by_list</code>, <code>unknown</code>), <code>null</code> otherwise. Delivery events on <code>PHONE_DELIVERY_UNDELIVERABLE</code>: <code>expired</code>, <code>rejected</code>, <code>unreachable</code>, <code>blocked</code> or <code>unknown</code> for a message, and <code>unreachable_number</code>, <code>no_answer</code>, <code>busy</code> or <code>undeliverable</code> for a call — a fixed customer-safe word, never the provider's status or error code.
            *
            * @param reason the value, or {@code null} to send JSON null
            * @return this builder
@@ -18206,7 +18206,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Two-letter country code of the issuing state
+     * Country that issued the document, ISO 3166-1 alpha-3 (e.g. <code>TUR</code>). For a government-issued document whose issuer names a single country's government, it is that country even when the holder's address is abroad. Otherwise, including when the issuer names no single country or its country cannot be determined, it is the country of the address on the document, or the country of a known issuer when the address country cannot be read. The holder's country of residence is <code>poa_parsed_address.country</code>.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -18469,7 +18469,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Two-letter country code of the issuing state
+       * Country that issued the document, ISO 3166-1 alpha-3 (e.g. <code>TUR</code>). For a government-issued document whose issuer names a single country's government, it is that country even when the holder's address is abroad. Otherwise, including when the issuer names no single country or its country cannot be determined, it is the country of the address on the document, or the country of a known issuer when the address country cannot be read. The holder's country of residence is <code>poa_parsed_address.country</code>.
        *
        * @param issuingState the value
        * @return this builder
@@ -22568,7 +22568,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Raw device signals collected for the step.
+     * The device object the session's client sent for the step. Its keys depend on the client. A device fingerprint inside it (<code>fingerprint_v2</code> or <code>fingerprintV2</code>, or an object that is itself a fingerprint) is returned without its <code>evidence</code> member, which Didit reads to decide whether a tool is driving the device. A fingerprint that is not a JSON object, or the JSON text of one, cannot be read and is left out. The object is not a complete copy of the request: the attestation token a native SDK sends inside <code>integrity</code> is not part of it.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -22921,7 +22921,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Raw device signals collected for the step.
+       * The device object the session's client sent for the step. Its keys depend on the client. A device fingerprint inside it (<code>fingerprint_v2</code> or <code>fingerprintV2</code>, or an object that is itself a fingerprint) is returned without its <code>evidence</code> member, which Didit reads to decide whether a tool is driving the device. A fingerprint that is not a JSON object, or the JSON text of one, cannot be read and is left out. The object is not a complete copy of the request: the attestation token a native SDK sends inside <code>integrity</code> is not part of it.
        *
        * @param rawDeviceData the value, or {@code null} to send JSON null
        * @return this builder

@@ -143,7 +143,7 @@ public final class SessionEvent extends JsonModel {
   }
 
   /**
-   * Device details the SDK or browser reported.
+   * Device details the SDK or browser reported. A device fingerprint inside it (<code>fingerprint_v2</code> or <code>fingerprintV2</code>, or an object that is itself a fingerprint) is returned without its <code>evidence</code> member, as in a decision's <code>raw_device_data</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -276,7 +276,7 @@ public final class SessionEvent extends JsonModel {
     }
 
     /**
-     * Device details the SDK or browser reported.
+     * Device details the SDK or browser reported. A device fingerprint inside it (<code>fingerprint_v2</code> or <code>fingerprintV2</code>, or an object that is itself a fingerprint) is returned without its <code>evidence</code> member, as in a decision's <code>raw_device_data</code>.
      *
      * @param deviceInfo the value, or {@code null} to send JSON null
      * @return this builder

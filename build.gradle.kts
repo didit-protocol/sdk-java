@@ -27,6 +27,7 @@ dependencies {
 
   testImplementation(platform(libs.junit.bom))
   testImplementation(libs.junit.jupiter)
+  testImplementation(libs.jqwik)
   testRuntimeOnly(libs.junit.launcher)
 }
 
@@ -74,7 +75,8 @@ tasks.test {
   javaLauncher = javaToolchains.launcherFor {
     languageVersion = testJdk.map(JavaLanguageVersion::of)
   }
-  maxHeapSize = "1g"
+  maxHeapSize = "768m"
+  maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
   systemProperty("didit.repoRoot", rootDir.absolutePath)
   // The contract tests read openapi/ directly: a sync that changes only a document (such as
   // authentication.json, which generates no code) must still rerun them instead of using the cache.

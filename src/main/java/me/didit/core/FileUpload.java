@@ -131,8 +131,14 @@ public final class FileUpload {
    * @throws UncheckedIOException when the file or stream cannot be read
    */
   public synchronized byte[] read() {
+    byte[] raw = rawBytes();
+    return raw.length == 0 ? raw : raw.clone();
+  }
+
+  /** Internal read-only bytes for multipart encoding without an extra defensive copy. */
+  synchronized byte[] rawBytes() {
     if (bytes != null) {
-      return bytes.clone();
+      return bytes;
     }
     if (path != null) {
       try {
@@ -148,7 +154,7 @@ public final class FileUpload {
         throw new UncheckedIOException("Cannot read the upload stream", e);
       }
     }
-    return streamBytes.clone();
+    return streamBytes;
   }
 
   static Optional<String> guessContentType(String fileName) {

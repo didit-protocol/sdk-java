@@ -41,8 +41,14 @@ public final class RequestOptions {
     this.timeout = builder.timeout;
     this.maxRetries = builder.maxRetries;
     this.idempotencyKey = builder.idempotencyKey;
-    this.headers = Collections.unmodifiableMap(new LinkedHashMap<>(builder.headers));
-    this.queryParams = Collections.unmodifiableMap(new LinkedHashMap<>(builder.queryParams));
+    this.headers =
+        builder.headers.isEmpty()
+            ? Map.of()
+            : Collections.unmodifiableMap(new LinkedHashMap<>(builder.headers));
+    this.queryParams =
+        builder.queryParams.isEmpty()
+            ? Map.of()
+            : Collections.unmodifiableMap(new LinkedHashMap<>(builder.queryParams));
   }
 
   /**

@@ -81,7 +81,7 @@ public final class PublicPriceBook extends JsonModel {
   }
 
   /**
-   * Didit's fee per SMS segment, excluding the carrier's price. A WhatsApp message's own, lower fee is in <code>message_fee_usd_by_channel</code>.
+   * Didit's standard fee per SMS segment, excluding the carrier's price; SMS to a few countries carries a lower fee (0.006 to the United States). A WhatsApp message's own, lower fee is in <code>message_fee_usd_by_channel</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -154,7 +154,7 @@ public final class PublicPriceBook extends JsonModel {
     }
 
     /**
-     * Didit's fee per SMS segment, excluding the carrier's price. A WhatsApp message's own, lower fee is in <code>message_fee_usd_by_channel</code>.
+     * Didit's standard fee per SMS segment, excluding the carrier's price; SMS to a few countries carries a lower fee (0.006 to the United States). A WhatsApp message's own, lower fee is in <code>message_fee_usd_by_channel</code>.
      *
      * @param messagesFeeUsd the value, or {@code null} to send JSON null
      * @return this builder
