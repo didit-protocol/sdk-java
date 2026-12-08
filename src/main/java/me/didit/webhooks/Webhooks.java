@@ -21,11 +21,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
-<<<<<<< HEAD
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
-=======
->>>>>>> origin/main
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import me.didit.core.Json;
@@ -60,19 +57,8 @@ public final class Webhooks {
   static final String SIGNATURE_SIMPLE_PREVIOUS = "X-Signature-Simple-Previous";
   static final String TIMESTAMP = "X-Timestamp";
 
-<<<<<<< HEAD
-  private static final List<String> ALL_SIGNATURES =
-      List.of(
-          SIGNATURE,
-          SIGNATURE_PREVIOUS,
-          SIGNATURE_V2,
-          SIGNATURE_V2_PREVIOUS,
-          SIGNATURE_SIMPLE,
-          SIGNATURE_SIMPLE_PREVIOUS);
-  private static final Pattern HEX64 = Pattern.compile("[0-9a-f]{64}");
-  private static final Pattern DIGITS = Pattern.compile("[0-9]{1,20}");
   private static final Pattern ALERT_DIGITS = Pattern.compile("[0-9]+");
-=======
+
   private static final char[] HEX_LOWER = "0123456789abcdef".toCharArray();
 
   private static final ThreadLocal<CachedMac> HMAC_SHA256 = ThreadLocal.withInitial(CachedMac::new);
@@ -89,7 +75,7 @@ public final class Webhooks {
       }
     }
 
-    byte[] compute(String key, byte[] message) {
+    byte[] compute(String key, byte @Nullable [] prefix, byte[] message) {
       if (!key.equals(secret)) {
         try {
           mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
@@ -99,10 +85,12 @@ public final class Webhooks {
           throw new IllegalStateException("HmacSHA256 key initialization failed", e);
         }
       }
+      if (prefix != null) {
+        mac.update(prefix);
+      }
       return mac.doFinal(message);
     }
   }
->>>>>>> origin/main
 
   private static final ObjectMapper STRICT =
       JsonMapper.builder()
@@ -458,7 +446,8 @@ public final class Webhooks {
       throw new WebhookVerificationException(
           Reason.MISSING_SIGNATURE, "The alert has no X-Signature-V2 header");
     }
-    if (!HEX64.matcher(signature).matches()) {
+    byte[] provided = decodeHex64(signature);
+    if (provided == null) {
       throw new WebhookVerificationException(
           Reason.INVALID_SIGNATURE, "X-Signature-V2 is not 64 lowercase hex characters");
     }
@@ -466,17 +455,16 @@ public final class Webhooks {
     // reuses its buffer meanwhile.
     byte[] body = rawBody.get();
     byte[] prefix = (timestamp + ".").getBytes(StandardCharsets.US_ASCII);
-    byte[] provided = signature.getBytes(StandardCharsets.US_ASCII);
     boolean matched = false;
     for (String secret : secrets) {
-      byte[] expected = hmac(secret, prefix, body).getBytes(StandardCharsets.US_ASCII);
+      byte[] expected = HMAC_SHA256.get().compute(secret, prefix, body);
       matched |= MessageDigest.isEqual(expected, provided);
     }
     if (!matched) {
       throw new WebhookVerificationException(
           Reason.INVALID_SIGNATURE, "X-Signature-V2 does not match the alert secret");
     }
-    ObjectNode payload = parse(body);
+    ObjectNode payload = parse(body, true);
     JsonNode webhookType = payload.get("webhook_type");
     if (webhookType == null || !webhookType.isTextual()) {
       throw new WebhookVerificationException(
@@ -549,27 +537,15 @@ public final class Webhooks {
   }
 
   static ObjectNode parse(byte[] rawBody) {
-<<<<<<< HEAD
-    String text;
-    try {
-      text =
-          StandardCharsets.UTF_8
-              .newDecoder()
-              .onMalformedInput(CodingErrorAction.REPORT)
-              .onUnmappableCharacter(CodingErrorAction.REPORT)
-              .decode(ByteBuffer.wrap(rawBody))
-              .toString();
-    } catch (CharacterCodingException e) {
-=======
+    return parse(rawBody, false);
+  }
+
+  private static ObjectNode parse(byte[] rawBody, boolean alert) {
     if (!isValidUtf8(rawBody)) {
->>>>>>> origin/main
       throw new WebhookVerificationException(Reason.INVALID_PAYLOAD, "The body is not UTF-8");
     }
-    if (!text.isEmpty() && text.charAt(0) == '\uFEFF') {
-      text = text.substring(1);
-    }
     JsonNode node;
-    try (JsonParser parser = STRICT.createParser(text)) {
+    try (JsonParser parser = alert ? alertParser(rawBody) : STRICT.createParser(rawBody)) {
       node = STRICT.readTree(parser);
       if (parser.nextToken() != null) {
         throw new WebhookVerificationException(Reason.INVALID_PAYLOAD, "Trailing data after JSON");
@@ -582,6 +558,11 @@ public final class Webhooks {
           Reason.INVALID_PAYLOAD, "The body is not a JSON object");
     }
     return (ObjectNode) node;
+  }
+
+  private static JsonParser alertParser(byte[] rawBody) throws IOException {
+    String text = new String(rawBody, StandardCharsets.UTF_8);
+    return STRICT.createParser(text.startsWith("\uFEFF") ? text.substring(1) : text);
   }
 
   /** Zero-allocation RFC 3629 UTF-8 validator (rejects overlongs, surrogates, and > U+10FFFF). */
@@ -808,26 +789,15 @@ public final class Webhooks {
   }
 
   static byte[] hmacBytes(String secret, byte[] message) {
-    return HMAC_SHA256.get().compute(secret, message);
+    return HMAC_SHA256.get().compute(secret, null, message);
   }
 
   static String hmac(String secret, byte[] message) {
-<<<<<<< HEAD
-    return hmac(secret, new byte[0], message);
+    return hmac(secret, null, message);
   }
 
-  /** The lowercase hex HMAC-SHA256 of {@code prefix} followed by {@code message}. */
-  static String hmac(String secret, byte[] prefix, byte[] message) {
-    try {
-      Mac mac = Mac.getInstance("HmacSHA256");
-      mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-      mac.update(prefix);
-      byte[] digest = mac.doFinal(message);
-      StringBuilder hex = new StringBuilder(64);
-      for (byte b : digest) {
-        hex.append(Character.forDigit((b >> 4) & 0xf, 16)).append(Character.forDigit(b & 0xf, 16));
-=======
-    byte[] digest = hmacBytes(secret, message);
+  static String hmac(String secret, byte @Nullable [] prefix, byte[] message) {
+    byte[] digest = HMAC_SHA256.get().compute(secret, prefix, message);
     char[] hex = new char[64];
     for (int i = 0; i < 32; i++) {
       int v = digest[i] & 0xff;
@@ -847,7 +817,6 @@ public final class Webhooks {
       int lo = hexNibble(provided.charAt(i * 2 + 1));
       if ((hi | lo) < 0) {
         return null;
->>>>>>> origin/main
       }
       out[i] = (byte) ((hi << 4) | lo);
     }
@@ -870,6 +839,22 @@ public final class Webhooks {
     }
     String trimmed = value.trim();
     return trimmed.isEmpty() ? null : trimmed;
+  }
+
+  /**
+   * Header lookup over a map: names compare without case, the first matching entry wins, and a list
+   * value gives its first item.
+   */
+  static Function<String, @Nullable String> lookup(Map<String, ?> headers) {
+    Objects.requireNonNull(headers, "headers");
+    return name -> {
+      for (Map.Entry<String, ?> entry : headers.entrySet()) {
+        if (entry.getKey() != null && entry.getKey().equalsIgnoreCase(name)) {
+          return first(entry.getValue());
+        }
+      }
+      return null;
+    };
   }
 
   private static @Nullable String first(@Nullable Object value) {

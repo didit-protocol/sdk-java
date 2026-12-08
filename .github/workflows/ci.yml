@@ -117,7 +117,7 @@ jobs:
             assert claude_size <= 160, f"CLAUDE.md pointer exceeds 160 B: {claude_size} B"
             assert "AGENTS.md" in claude_text, "CLAUDE.md must point to AGENTS.md"
             assert claude_text != agents.read_text(encoding="utf-8"), "CLAUDE.md must not duplicate AGENTS.md"
-          expected_design_sha = "5fdd88cf6a65292048269dbffa03466f082f066bc1449afb573fa506d07e618c"
+          expected_design_sha = "844e8916e3fe2ecf601114f824cd6c183e85024ed5de807bb6ecbc6061c77b31"
           assert design.exists(), "docs/DESIGN.md must exist (shared across all 7 server SDKs)"
           design_bytes = design.read_bytes()
           actual_design_sha = hashlib.sha256(design_bytes).hexdigest()
