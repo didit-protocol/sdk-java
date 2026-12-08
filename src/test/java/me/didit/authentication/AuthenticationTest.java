@@ -1805,6 +1805,48 @@ final class AuthenticationTest {
             .issuer());
   }
 
+  @Test
+  void defaultTransportHonorsProxyAndSslContextChanges() throws Exception {
+    javax.net.ssl.SSLContext originalSsl = javax.net.ssl.SSLContext.getDefault();
+    java.net.ProxySelector originalProxy = java.net.ProxySelector.getDefault();
+    try {
+      me.didit.core.HttpTransport first =
+          Authentication.create("https://acme.auth.didit.me").transport();
+      me.didit.core.HttpTransport reused =
+          Authentication.create("https://acme.auth.didit.me").transport();
+      org.junit.jupiter.api.Assertions.assertSame(
+          first, reused, "unchanged defaults should reuse the shared transport");
+
+      java.net.ProxySelector customProxy =
+          new java.net.ProxySelector() {
+            @Override
+            public List<java.net.Proxy> select(java.net.URI uri) {
+              return List.of(java.net.Proxy.NO_PROXY);
+            }
+
+            @Override
+            public void connectFailed(
+                java.net.URI uri, java.net.SocketAddress sa, IOException ioe) {}
+          };
+      java.net.ProxySelector.setDefault(customProxy);
+      me.didit.core.HttpTransport afterProxy =
+          Authentication.create("https://acme.auth.didit.me").transport();
+      org.junit.jupiter.api.Assertions.assertNotSame(
+          first, afterProxy, "ProxySelector change must build a new transport");
+
+      javax.net.ssl.SSLContext customSsl = javax.net.ssl.SSLContext.getInstance("TLS");
+      customSsl.init(null, null, null);
+      javax.net.ssl.SSLContext.setDefault(customSsl);
+      me.didit.core.HttpTransport afterSsl =
+          Authentication.create("https://acme.auth.didit.me").transport();
+      org.junit.jupiter.api.Assertions.assertNotSame(
+          afterProxy, afterSsl, "SSLContext change must build a new transport");
+    } finally {
+      javax.net.ssl.SSLContext.setDefault(originalSsl);
+      java.net.ProxySelector.setDefault(originalProxy);
+    }
+  }
+
   private String signRaw(String header, String payload) {
     Base64.Encoder b64 = Base64.getUrlEncoder().withoutPadding();
     String input =

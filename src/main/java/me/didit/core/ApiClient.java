@@ -47,6 +47,7 @@ public final class ApiClient {
   static final Duration MAX_BACKOFF = Duration.ofSeconds(8);
   static final Duration MAX_RETRY_AFTER = Duration.ofSeconds(60);
   private static final byte[] EMPTY_BODY = new byte[0];
+  private static final String REDACTED = "[REDACTED]";
   private static final System.Logger LOGGER = System.getLogger("me.didit");
 
   private final ClientOptions options;
@@ -149,6 +150,7 @@ public final class ApiClient {
     final boolean streaming;
     final String logPath;
     final boolean hasIdempotencyKey;
+    final List<String> secrets;
 
     Prepared(
         String method,
@@ -159,7 +161,8 @@ public final class ApiClient {
         int maxRetries,
         boolean streaming,
         String logPath,
-        boolean hasIdempotencyKey) {
+        boolean hasIdempotencyKey,
+        List<String> secrets) {
       this.method = method;
       this.uri = uri;
       this.headers = headers;
@@ -169,6 +172,7 @@ public final class ApiClient {
       this.streaming = streaming;
       this.logPath = logPath;
       this.hasIdempotencyKey = hasIdempotencyKey;
+      this.secrets = secrets;
     }
   }
 
@@ -293,7 +297,23 @@ public final class ApiClient {
         ro.maxRetries().orElse(options.maxRetries()),
         streaming,
         request.method + " " + uri.getRawPath(),
-        keyed);
+        keyed,
+        collectSecrets(ro, options));
+  }
+
+  private static List<String> collectSecrets(RequestOptions ro, ClientOptions options) {
+    String key = ro.apiKey().or(options::apiKey).orElse(null);
+    String tok = ro.accountToken().or(options::accountToken).orElse(null);
+    if (key != null && tok != null && !key.equals(tok)) {
+      return List.of(key, tok);
+    }
+    if (key != null) {
+      return List.of(key);
+    }
+    if (tok != null) {
+      return List.of(tok);
+    }
+    return List.of();
   }
 
   private static final String IDEMPOTENCY_KEY = "Idempotency-Key";
@@ -445,7 +465,11 @@ public final class ApiClient {
     } else if (cause instanceof IOException || cause instanceof TimeoutException) {
       failure =
           new ApiConnectionException(
-              "Connection error on " + prepared.logPath + ": " + describe(cause), cause);
+              "Connection error on "
+                  + prepared.logPath
+                  + ": "
+                  + redactText(describe(cause), prepared.secrets),
+              cause);
     } else if (cause instanceof DiditException) {
       failure = (DiditException) cause;
     } else {
@@ -519,14 +543,17 @@ public final class ApiClient {
     JsonNode body = null;
     if (bytes.length > 0) {
       try {
-        body = Json.parse(bytes);
+        body = redactJson(Json.parse(bytes), prepared.secrets);
       } catch (UnexpectedResponseException e) {
-        body = Json.nodes().textNode(new String(bytes, StandardCharsets.UTF_8));
+        body =
+            Json.nodes()
+                .textNode(redactText(new String(bytes, StandardCharsets.UTF_8), prepared.secrets));
       }
     }
-    log(prepared, retry, started, Integer.toString(status), headers.requestId());
+    Headers cleanHeaders = redactHeaders(headers, prepared.secrets);
+    log(prepared, retry, started, Integer.toString(status), cleanHeaders.requestId());
     result.completeExceptionally(
-        ApiStatusException.create(status, body, headers, prepared.logPath));
+        ApiStatusException.create(status, body, cleanHeaders, prepared.logPath));
   }
 
   private static byte[] readBodyQuietly(TransportResponse response) {
@@ -610,6 +637,113 @@ public final class ApiClient {
   private static String describe(Throwable cause) {
     String message = cause.getMessage();
     return cause.getClass().getSimpleName() + (message == null ? "" : " (" + message + ")");
+  }
+
+  private static String redactText(String text, List<String> secrets) {
+    String result = text;
+    for (String secret : secrets) {
+      if (!secret.isEmpty() && result.contains(secret)) {
+        result = result.replace(secret, REDACTED);
+      }
+    }
+    return result;
+  }
+
+  private static JsonNode redactJson(JsonNode node, List<String> secrets) {
+    if (secrets.isEmpty() || !containsSecret(node, secrets)) {
+      return node;
+    }
+    return redactJsonCopy(node, secrets);
+  }
+
+  private static boolean containsSecret(JsonNode node, List<String> secrets) {
+    if (node.isTextual()) {
+      return hasSecret(node.asText(), secrets);
+    }
+    if (node.isObject()) {
+      for (Map.Entry<String, JsonNode> entry : node.properties()) {
+        if (hasSecret(entry.getKey(), secrets) || containsSecret(entry.getValue(), secrets)) {
+          return true;
+        }
+      }
+      return false;
+    }
+    if (node.isArray()) {
+      for (JsonNode child : node) {
+        if (containsSecret(child, secrets)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private static boolean hasSecret(String text, List<String> secrets) {
+    for (String secret : secrets) {
+      if (!secret.isEmpty() && text.contains(secret)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static JsonNode redactJsonCopy(JsonNode node, List<String> secrets) {
+    if (node.isTextual()) {
+      return Json.nodes().textNode(redactText(node.asText(), secrets));
+    }
+    if (node.isObject()) {
+      ObjectNode out = Json.nodes().objectNode();
+      for (Map.Entry<String, JsonNode> entry : node.properties()) {
+        out.set(redactText(entry.getKey(), secrets), redactJsonCopy(entry.getValue(), secrets));
+      }
+      return out;
+    }
+    if (node.isArray()) {
+      com.fasterxml.jackson.databind.node.ArrayNode out = Json.nodes().arrayNode();
+      for (JsonNode child : node) {
+        out.add(redactJsonCopy(child, secrets));
+      }
+      return out;
+    }
+    return node;
+  }
+
+  private static Headers redactHeaders(Headers headers, List<String> secrets) {
+    if (secrets.isEmpty()) {
+      return headers;
+    }
+    boolean needsRedaction = false;
+    for (Map.Entry<String, List<String>> entry : headers.map().entrySet()) {
+      if (hasSecret(entry.getKey(), secrets)) {
+        needsRedaction = true;
+        break;
+      }
+      for (String value : entry.getValue()) {
+        if (hasSecret(value, secrets)) {
+          needsRedaction = true;
+          break;
+        }
+      }
+      if (needsRedaction) {
+        break;
+      }
+    }
+    if (!needsRedaction) {
+      return headers;
+    }
+    Map<String, List<String>> clean = new LinkedHashMap<>();
+    headers
+        .map()
+        .forEach(
+            (name, values) -> {
+              String cleanName = redactText(name, secrets);
+              List<String> cleanValues = new ArrayList<>(values.size());
+              for (String value : values) {
+                cleanValues.add(redactText(value, secrets));
+              }
+              clean.put(cleanName, cleanValues);
+            });
+    return Headers.of(clean);
   }
 
   /** Retry decisions (DESIGN 7). */

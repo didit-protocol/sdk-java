@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -16,6 +17,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -409,16 +411,24 @@ final class DesignContractTest {
   }
 
   @Test
-  void coreDependenciesStayMinimalPerDesign12() throws IOException {
-    String build =
-        Files.readString(
-            SpecExamples.repoRoot().resolve("build.gradle.kts"), StandardCharsets.UTF_8);
+  void coreDependenciesStayMinimalPerDesign12() {
+    String raw = System.getProperty("didit.runtimeDependencies");
+    assertNotNull(raw, "didit.runtimeDependencies must be provided by Gradle");
+    Set<String> actual =
+        Arrays.stream(raw.split(","))
+            .map(String::trim)
+            .filter(s -> !s.isEmpty())
+            .collect(Collectors.toCollection(LinkedHashSet::new));
     // Core SDK ships with Jackson + JSpecify only (no web frameworks or third-party HTTP clients).
-    for (String forbidden :
-        List.of("spring-boot", "javalin", "ktor", "okhttp", "httpclient5", "netty")) {
-      assertFalse(
-          build.contains(forbidden),
-          "Core build.gradle.kts must not depend on framework/HTTP library: " + forbidden);
-    }
+    Set<String> allowed =
+        Set.of(
+            "com.fasterxml.jackson.core:jackson-annotations",
+            "com.fasterxml.jackson.core:jackson-core",
+            "com.fasterxml.jackson.core:jackson-databind",
+            "org.jspecify:jspecify");
+    assertEquals(
+        allowed,
+        actual,
+        "Core runtime dependency graph must stay minimal (Jackson + JSpecify only)");
   }
 }

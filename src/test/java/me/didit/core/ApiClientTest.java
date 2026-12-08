@@ -351,6 +351,35 @@ final class ApiClientTest {
   }
 
   @Test
+  void redactsEchoedCredentialsFromErrorBodiesHeadersAndTransportFailures() {
+    String key = "didit_test_key_secret_123456";
+    String tok = "didit_test_tok_secret_654321";
+    ApiClient c = new ApiClient(options().apiKey(key).accountToken(tok).maxRetries(0).build());
+
+    transport.respond(
+        401,
+        Map.of("Content-Type", "application/json", "X-Request-Id", "req-" + key),
+        "{\"errors\":[\"" + key + "\"],\"echo_" + tok + "\":1}");
+    ApiStatusException statusEx =
+        assertThrows(
+            ApiStatusException.class, () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    assertFalse(statusEx.getMessage().contains(key));
+    assertFalse(statusEx.getMessage().contains(tok));
+    assertFalse(statusEx.body().orElseThrow().toString().contains(key));
+    assertFalse(statusEx.body().orElseThrow().toString().contains(tok));
+    assertEquals("req-[REDACTED]", statusEx.requestId().orElseThrow());
+
+    transport.fail(new IOException("proxy denied x-api-key=" + key + " token=" + tok));
+    ApiConnectionException connEx =
+        assertThrows(
+            ApiConnectionException.class,
+            () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    assertFalse(connEx.getMessage().contains(key));
+    assertFalse(connEx.getMessage().contains(tok));
+    assertTrue(connEx.getMessage().contains("[REDACTED]"));
+  }
+
+  @Test
   void retriesIdempotentRequestsOnServerErrors() {
     transport.respond(503, "{}").respond(502, "{}").respond(200, "{\"ok\":1}");
     RawResponse<JsonNode> r = client().execute(get("/v3/x/"), RequestOptions.none(), JSON);

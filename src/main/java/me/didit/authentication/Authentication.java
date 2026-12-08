@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.math.BigInteger;
+import java.net.ProxySelector;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -15,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.security.Signature;
 import java.security.interfaces.ECPublicKey;
@@ -41,6 +43,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
+import javax.net.ssl.SSLContext;
 import me.didit.core.Headers;
 import me.didit.core.HttpTransport;
 import me.didit.core.JdkHttpTransport;
@@ -123,12 +126,16 @@ public final class Authentication {
       if (b.httpClient != null) {
         t = new JdkHttpTransport(b.httpClient);
       } else if (timeout.equals(DEFAULT_TIMEOUT)) {
-        t = DefaultTransport.INSTANCE;
+        t = sharedDefaultTransport();
       } else {
         t = JdkHttpTransport.create(timeout);
       }
     }
     this.transport = t;
+  }
+
+  HttpTransport transport() {
+    return transport;
   }
 
   /**
@@ -1350,12 +1357,69 @@ public final class Authentication {
           + System.getProperty("os.name", "unknown")
           + ")";
 
+  private static volatile @Nullable SharedTransport defaultTransport;
+
+  private static JdkHttpTransport sharedDefaultTransport() {
+    SSLContext ssl = currentDefaultSslContext();
+    if (ssl == null) {
+      return JdkHttpTransport.create(DEFAULT_TIMEOUT);
+    }
+    ProxySelector proxy = ProxySelector.getDefault();
+    SharedTransport cached = defaultTransport;
+    if (cached != null && cached.matches(ssl, proxy)) {
+      return cached.transport;
+    }
+    synchronized (Authentication.class) {
+      ssl = currentDefaultSslContext();
+      if (ssl == null) {
+        return JdkHttpTransport.create(DEFAULT_TIMEOUT);
+      }
+      proxy = ProxySelector.getDefault();
+      cached = defaultTransport;
+      if (cached != null && cached.matches(ssl, proxy)) {
+        return cached.transport;
+      }
+      JdkHttpTransport created =
+          new JdkHttpTransport(
+              HttpClient.newBuilder()
+                  .connectTimeout(DEFAULT_TIMEOUT)
+                  .followRedirects(HttpClient.Redirect.NEVER)
+                  .sslContext(ssl)
+                  .proxy(proxy == null ? HttpClient.Builder.NO_PROXY : proxy)
+                  .build());
+      defaultTransport = new SharedTransport(created, ssl, proxy);
+      return created;
+    }
+  }
+
+  private static @Nullable SSLContext currentDefaultSslContext() {
+    try {
+      return SSLContext.getDefault();
+    } catch (NoSuchAlgorithmException e) {
+      return null;
+    }
+  }
+
   /**
-   * Shared thread-safe default transport so repeated default Authentication builds reuse one
-   * HttpClient.
+   * Shared thread-safe default transport, reused only while the JVM default {@link SSLContext} and
+   * {@link ProxySelector} are unchanged.
    */
-  private static final class DefaultTransport {
-    static final JdkHttpTransport INSTANCE = JdkHttpTransport.create(DEFAULT_TIMEOUT);
+  private static final class SharedTransport {
+    final JdkHttpTransport transport;
+    final SSLContext sslContext;
+    final @Nullable ProxySelector proxySelector;
+
+    SharedTransport(
+        JdkHttpTransport transport, SSLContext sslContext, @Nullable ProxySelector proxySelector) {
+      this.transport = transport;
+      this.sslContext = sslContext;
+      this.proxySelector = proxySelector;
+    }
+
+    @SuppressWarnings("ReferenceEquality")
+    boolean matches(SSLContext currentSsl, @Nullable ProxySelector currentProxy) {
+      return sslContext == currentSsl && proxySelector == currentProxy;
+    }
   }
 
   private static String userAgent() {

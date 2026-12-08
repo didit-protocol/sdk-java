@@ -2,13 +2,21 @@ package me.didit.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.net.Proxy;
+import java.net.ProxySelector;
+import java.net.SocketAddress;
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import javax.net.ssl.SSLContext;
 import me.didit.errors.ConfigurationException;
 import org.junit.jupiter.api.Test;
 
@@ -175,5 +183,45 @@ final class ClientOptionsTest {
     assertFalse(ClientOptions.isLoopback("example.com"));
     assertFalse(ClientOptions.isLoopback("10.1.1.1"));
     assertFalse(ClientOptions.isLoopback("999.1.1.1"));
+  }
+
+  @Test
+  void defaultTransportHonorsProxyAndSslContextChanges() throws Exception {
+    SSLContext originalSsl = SSLContext.getDefault();
+    ProxySelector originalProxy = ProxySelector.getDefault();
+    try {
+      JdkHttpTransport first =
+          (JdkHttpTransport) ClientOptions.builder().environment(n -> null).build().transport();
+      JdkHttpTransport reused =
+          (JdkHttpTransport) ClientOptions.builder().environment(n -> null).build().transport();
+      assertSame(first, reused, "unchanged defaults should reuse the shared transport");
+
+      ProxySelector customProxy =
+          new ProxySelector() {
+            @Override
+            public List<Proxy> select(URI uri) {
+              return List.of(Proxy.NO_PROXY);
+            }
+
+            @Override
+            public void connectFailed(URI uri, SocketAddress sa, IOException ioe) {}
+          };
+      ProxySelector.setDefault(customProxy);
+      JdkHttpTransport afterProxy =
+          (JdkHttpTransport) ClientOptions.builder().environment(n -> null).build().transport();
+      assertNotSame(first, afterProxy, "ProxySelector change must build a new transport");
+      assertSame(customProxy, afterProxy.httpClient().proxy().orElseThrow());
+
+      SSLContext customSsl = SSLContext.getInstance("TLS");
+      customSsl.init(null, null, null);
+      SSLContext.setDefault(customSsl);
+      JdkHttpTransport afterSsl =
+          (JdkHttpTransport) ClientOptions.builder().environment(n -> null).build().transport();
+      assertNotSame(afterProxy, afterSsl, "SSLContext change must build a new transport");
+      assertSame(customSsl, afterSsl.httpClient().sslContext());
+    } finally {
+      SSLContext.setDefault(originalSsl);
+      ProxySelector.setDefault(originalProxy);
+    }
   }
 }
