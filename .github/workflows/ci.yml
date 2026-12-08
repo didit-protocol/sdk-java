@@ -95,12 +95,17 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Check AGENTS.md / CLAUDE.md drift and size budget
+      # Audit finding: local spec-sync.yml references docs/DESIGN.md in comments only, while
+      # cross-SDK byte identity across all 7 server SDKs is enforced by
+      # didit-protocol/product-automations/scripts/server-sdks/design_check.py. Pinning its
+      # SHA-256 here prevents accidental single-repo drift.
+      - name: Check AGENTS.md / CLAUDE.md drift and docs/DESIGN.md SHA-256
         run: |
           python3 - <<'EOF'
-          import os, pathlib
+          import hashlib, os, pathlib
           agents = pathlib.Path("AGENTS.md")
           claude = pathlib.Path("CLAUDE.md")
+          design = pathlib.Path("docs/DESIGN.md")
           assert agents.exists() and claude.exists(), "AGENTS.md and CLAUDE.md must exist"
           agents_size = agents.stat().st_size
           assert 0 < agents_size <= 1536, f"AGENTS.md exceeds 1.5 KB budget: {agents_size} B"
@@ -112,7 +117,16 @@ jobs:
             assert claude_size <= 160, f"CLAUDE.md pointer exceeds 160 B: {claude_size} B"
             assert "AGENTS.md" in claude_text, "CLAUDE.md must point to AGENTS.md"
             assert claude_text != agents.read_text(encoding="utf-8"), "CLAUDE.md must not duplicate AGENTS.md"
-          print(f"OK: AGENTS.md={agents_size}B, CLAUDE.md={claude.stat().st_size}B")
+          expected_design_sha = "5fdd88cf6a65292048269dbffa03466f082f066bc1449afb573fa506d07e618c"
+          assert design.exists(), "docs/DESIGN.md must exist (shared across all 7 server SDKs)"
+          design_bytes = design.read_bytes()
+          actual_design_sha = hashlib.sha256(design_bytes).hexdigest()
+          assert actual_design_sha == expected_design_sha, (
+            f"docs/DESIGN.md SHA-256 mismatch: expected {expected_design_sha}, got {actual_design_sha}. "
+            "Changes to docs/DESIGN.md must land identically across all 7 server SDKs "
+            "(verified via product-automations/scripts/server-sdks/design_check.py) and update this pinned digest."
+          )
+          print(f"OK: AGENTS.md={agents_size}B, CLAUDE.md={claude.stat().st_size}B, docs/DESIGN.md={len(design_bytes)}B ({actual_design_sha[:12]})")
           EOF
       - name: Generator tests
         run: python3 -m unittest discover -s codegen/tests -t codegen

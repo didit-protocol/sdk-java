@@ -11,9 +11,9 @@ This is the official Didit Java and Kotlin SDK (`me.didit:didit-java`). It follo
 ## Changing the SDK
 
 - **Generated code:** Edit `codegen/` or `openapi/overlay.json`, then run `python3 codegen/generate.py`. A new operation missing SDK naming fails codegen; add it to `openapi/overlay.json` (or upstream `x-didit-sdk`).
-- **Contract enforcement:** `ContractTest` verifies 1:1 parity with `openapi/`; `AuthenticationContractTest` checks `authentication.json`; `DesignContractTest` checks core invariants, generated-file markers, and `AGENTS.md`/`CLAUDE.md` drift.
+- **Contract enforcement:** `ContractTest` verifies 1:1 parity with `openapi/`; `AuthenticationContractTest` checks `authentication.json`; `DesignContractTest` checks core invariants, generated-file markers, `AGENTS.md`/`CLAUDE.md` drift, and the pinned SHA-256 of `docs/DESIGN.md`.
 - **Commits & semver:** Use conventional commits (`feat:`, `fix:`). Use `feat!:` or `BREAKING CHANGE:` only for SDK design changes (DESIGN 13), never for upstream API changes. Update `README.md` and tests for public API changes.
-- **Core parity:** Hand-written core behavior described in `docs/DESIGN.md` (options, errors, retries, pagination, webhooks, Authentication) ships in all seven server SDKs together.
+- **Core parity:** Hand-written core behavior described in `docs/DESIGN.md` (options, errors, retries, pagination, webhooks, Authentication) ships in all seven server SDKs together. Local `.github/workflows/spec-sync.yml` only references `docs/DESIGN.md` in comments, while cross-SDK byte identity across all seven repositories is checked by `didit-protocol/product-automations/scripts/server-sdks/design_check.py`; keep `docs/DESIGN.md` byte-identical and update the pinned SHA-256 in `DesignContractTest` and `.github/workflows/ci.yml` only as part of a coordinated seven-repo update.
 
 ## Spec Sync & Releases
 
