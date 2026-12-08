@@ -351,8 +351,8 @@ public final class Webhooks {
    * Verifies an alert webhook delivery, reading headers through a function such as {@code
    * request::getHeader}.
    *
-   * <p>In order: the secret must not be empty; {@code X-Timestamp}, as received and untrimmed,
-   * must be 1 to 20 ASCII digits ({@code missing_timestamp}) within the tolerance of now ({@code
+   * <p>In order: the secret must not be empty; {@code X-Timestamp}, as received and untrimmed, must
+   * be 1 to 20 ASCII digits ({@code missing_timestamp}) within the tolerance of now ({@code
    * timestamp_out_of_tolerance}); {@code X-Signature-V2} must be present and not empty ({@code
    * missing_signature}), 64 lowercase hex characters as received, and match in constant time
    * ({@code invalid_signature}). Only then is the body parsed ({@code invalid_payload}), from the

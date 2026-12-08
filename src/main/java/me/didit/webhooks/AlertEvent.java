@@ -13,10 +13,10 @@ import me.didit.errors.UnexpectedResponseException;
  * UnknownAlertEvent}.
  *
  * <p>Alerts are not verification webhooks: get them from {@link Webhooks#verifyAlert}, never from
- * {@link Webhooks#verify}. Every getter is lenient: a field that is absent, null or of another
- * JSON type is empty (a text getter reads only JSON strings, a number getter only integers, a flag
- * only {@code true} or {@code false}), and {@link #_json()} returns the whole payload, so new alert types and {@code data} keys
- * never break a receiver.
+ * {@link Webhooks#verify}. Every getter is lenient: a field that is absent, null or of another JSON
+ * type is empty (a text getter reads only JSON strings, a number getter only integers, a flag only
+ * {@code true} or {@code false}), and {@link #_json()} returns the whole payload, so new alert
+ * types and {@code data} keys never break a receiver.
  */
 public abstract class AlertEvent {
   /** The payload, owned by this event. */

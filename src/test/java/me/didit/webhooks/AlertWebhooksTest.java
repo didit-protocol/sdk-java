@@ -207,9 +207,7 @@ final class AlertWebhooksTest {
     String signature = "eabd9c5f20bfde457bbdc509e0785a42e3719c6940d78b2d77fb9e248344a338";
     AlertEvent alert =
         Webhooks.verifyAlert(
-            bytes(body),
-            headers("1795594511", signature),
-            options(1795594511L, secret).build());
+            bytes(body), headers("1795594511", signature), options(1795594511L, secret).build());
     assertInstanceOf(TestAlertEvent.class, alert);
     assertEquals(Optional.of("alt_000000000000000c"), alert.alertId());
   }
@@ -495,8 +493,7 @@ final class AlertWebhooksTest {
     assertEquals("", aliased.webhookType());
     AlertEvent notText =
         Webhooks.parseAlert(
-            TestJson.parse(
-                "{\"webhook_type\":[\"alert.test\"],\"event_type\":\"alert.test\"}"));
+            TestJson.parse("{\"webhook_type\":[\"alert.test\"],\"event_type\":\"alert.test\"}"));
     assertInstanceOf(UnknownAlertEvent.class, notText);
     assertEquals("", notText.webhookType());
   }
