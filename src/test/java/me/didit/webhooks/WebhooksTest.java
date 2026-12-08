@@ -439,9 +439,7 @@ final class WebhooksTest {
     assertEquals(
         WebhookVerificationException.Reason.INVALID_PAYLOAD,
         reject(
-            loneSurrogateBody,
-            Map.of("X-Signature-V2", "not-valid-hex"),
-            options(SECRET).build()));
+            loneSurrogateBody, Map.of("X-Signature-V2", "not-valid-hex"), options(SECRET).build()));
     assertEquals(
         WebhookVerificationException.Reason.INVALID_PAYLOAD,
         reject(
