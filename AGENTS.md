@@ -1,6 +1,6 @@
 # Didit Java / Kotlin SDK (`sdk-java`)
 
-Official server-side library (`me.didit:didit-java`). Shared contract: `docs/DESIGN.md` (byte-identical across all 7 server SDKs; enforced by `DesignContractTest`, `ContractTest`, `AuthenticationContractTest`, and jqwik invariants).
+Official server SDK (`me.didit:didit-java`). Contract: `docs/DESIGN.md` (identical across all 7 server SDKs; enforced by `DesignContractTest`, `ContractTest`, `AuthenticationContractTest`, and jqwik invariants).
 
 ## Toolchain
 
@@ -8,14 +8,13 @@ JDK 21 (Java 11 bytecode), Gradle Kotlin DSL, Python 3.10+ stdlib (`codegen/`), 
 
 ## Boundaries
 
-- **Generated (never edit):** `src/main/java/me/didit/{resources,types}`, `src/test/java/me/didit/resources`. Edit `codegen/` or `openapi/overlay.json`, then regenerate.
+- **Generated (never edit):** `src/main/java/me/didit/{resources,types}`, `src/test/java/me/didit/resources`. Change `codegen/` or `openapi/overlay.json`, then regenerate.
 - **Upstream specs (never edit):** `openapi/{verification,account,authentication,webhook-vectors,breaking-vectors}.json`, `codegen/tests/pinned/`.
 - **Hand-written core:** `src/main/java/me/didit/{Didit.java,core,errors,webhooks,authentication}`, `examples/`.
 
 ## Commands
 
-- Generate / check: `python3 codegen/generate.py` (`--check`)
-- Codegen tests: `python3 -m unittest discover -s codegen/tests -t codegen`
+- Generate: `python3 codegen/generate.py` (`--check`) · `python3 -m unittest discover -s codegen/tests -t codegen`
 - Test / build: `./gradlew test` (`-PtestJavaVersion=11`) · `./gradlew build`
 - Lint / compile: `./gradlew spotlessCheck` (`spotlessApply`) · `./gradlew compileJava compileTestJava`
 - Examples: `./gradlew :examples:build` · `./gradlew :examples:quickstartDemo`
