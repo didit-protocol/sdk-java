@@ -1,0 +1,67 @@
+{
+  "_comment": "The 12 alert examples published under x-webhooks in openapi-25.json (mintlify-docs #942). Bodies are compact JSON with sorted keys, as Didit sends them; signatures computed with Python hmac over X-Timestamp + '.' + body. Synthetic secret.",
+  "secret": "whsec_test_alert_0123456789abcdef",
+  "timestamp": 1795593602,
+  "examples": [
+    {
+      "webhook_type": "alert.verification.in_review",
+      "body": "{\"alert_id\":\"alt_0000000000000001\",\"created_at\":1795594500,\"data\":{\"event\":\"session_in_review\",\"label\":\"Session\",\"value\":\"#1042\"},\"organization\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"\"},\"severity\":\"warning\",\"subtitle\":\"A KYC or KYB verification was completed and flagged for manual review.\",\"title\":\"Verification in review\",\"url\":\"https://business.didit.me/console/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002/verifications?session-id=00000000-0000-4000-8000-000000000003\",\"webhook_type\":\"alert.verification.in_review\"}",
+      "signature_v2": "9baba10388fbd4cbf6cbcd878ffa0a3a1972ab4d4594878aeb58b76e0b16c476"
+    },
+    {
+      "webhook_type": "alert.business_verification.in_review",
+      "body": "{\"alert_id\":\"alt_0000000000000002\",\"created_at\":1795594501,\"data\":{\"event\":\"business_session_in_review\",\"label\":\"Business session\",\"value\":\"#1042\"},\"organization\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"\"},\"severity\":\"warning\",\"subtitle\":\"A company verification lands in In review.\",\"title\":\"Business verification in review\",\"url\":\"https://business.didit.me/console/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002/kyb/verifications?session-id=00000000-0000-4000-8000-000000000003\",\"webhook_type\":\"alert.business_verification.in_review\"}",
+      "signature_v2": "b88eb4d81868fd699cf6dd3eeb9c3cbee3a7dd90da175b077778c0193e8e52ed"
+    },
+    {
+      "webhook_type": "alert.transaction.held",
+      "body": "{\"alert_id\":\"alt_0000000000000003\",\"created_at\":1795594502,\"data\":{\"event\":\"transaction_in_review\",\"label\":\"Transaction\",\"value\":\"#1042\"},\"organization\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"\"},\"severity\":\"warning\",\"subtitle\":\"A monitored transaction was flagged by your rules and needs review.\",\"title\":\"Transaction in review\",\"url\":\"https://business.didit.me/console/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002/transactions?transaction-id=00000000-0000-4000-8000-000000000004\",\"webhook_type\":\"alert.transaction.held\"}",
+      "signature_v2": "b484e9d216f276671670a634f74319c4d81ea59c3c5ef6c413e815400405881c"
+    },
+    {
+      "webhook_type": "alert.aml.monitoring_hit",
+      "body": "{\"alert_id\":\"alt_0000000000000004\",\"created_at\":1795594503,\"data\":{\"event\":\"aml_ongoing_hit\",\"label\":\"Session\",\"value\":\"#1042\"},\"organization\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"\"},\"severity\":\"warning\",\"subtitle\":\"Ongoing AML monitoring found a new sanctions/PEP hit or adverse-media match.\",\"title\":\"New AML ongoing monitoring hit\",\"url\":\"https://business.didit.me/console/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002/verifications?session-id=00000000-0000-4000-8000-000000000003\",\"webhook_type\":\"alert.aml.monitoring_hit\"}",
+      "signature_v2": "3f75dfa28893082da557c2bb65657580e14d6fe0a6db18f40daf70780aae9b31"
+    },
+    {
+      "webhook_type": "alert.billing.low_balance",
+      "body": "{\"alert_id\":\"alt_0000000000000005\",\"created_at\":1795594504,\"data\":{\"event\":\"low_balance\",\"label\":\"Balance\",\"value\":\"$12.00\"},\"organization\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"\"},\"severity\":\"warning\",\"subtitle\":\"Your organization's balance dropped below your configured threshold of $25.00.\",\"title\":\"Low balance\",\"url\":\"https://business.didit.me/console/00000000-0000-4000-8000-000000000001/billing\",\"webhook_type\":\"alert.billing.low_balance\"}",
+      "signature_v2": "032e7f69f42987a52f410fc6cc93c913208576f6daa40d38fcfe110b0846e288"
+    },
+    {
+      "webhook_type": "alert.billing.bank_connections_ending",
+      "body": "{\"alert_id\":\"alt_0000000000000006\",\"created_at\":1795982400,\"data\":{\"event\":\"bank_connections_ending\",\"label\":\"Deadline\",\"value\":\"Nov 30, 2026 at 20:00 UTC\"},\"organization\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"\"},\"severity\":\"critical\",\"subtitle\":\"Your balance cannot pay December 2026 for your ongoing bank connections. To keep them, top up before Nov 30, 2026 at 20:00 UTC. Any connection still unpaid at that time ends, and nothing more is charged for it.\",\"title\":\"Last day to keep your bank connections\",\"url\":\"https://business.didit.me/console/00000000-0000-4000-8000-000000000001/billing\",\"webhook_type\":\"alert.billing.bank_connections_ending\"}",
+      "signature_v2": "323d75659f78b40f8671945525dbfd2fdb50343f4ed9597b77998950fac6a3fb"
+    },
+    {
+      "webhook_type": "alert.billing.autorefill_failed",
+      "body": "{\"alert_id\":\"alt_0000000000000007\",\"created_at\":1795594506,\"data\":{\"event\":\"auto_refill_failed\",\"label\":\"Top-up\",\"paused\":true,\"value\":\"$50.00\"},\"organization\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"\"},\"severity\":\"critical\",\"subtitle\":\"Your card was declined when Didit tried to top up your balance automatically.\",\"title\":\"Auto-refill paused\",\"url\":\"https://business.didit.me/console/00000000-0000-4000-8000-000000000001/billing\",\"webhook_type\":\"alert.billing.autorefill_failed\"}",
+      "signature_v2": "2f43807e2ff3933e2b797bf6657c3a756202dfd49f5be4b5b7ecc5be59bf617a"
+    },
+    {
+      "webhook_type": "alert.billing.backup_card_charged",
+      "body": "{\"alert_id\":\"alt_0000000000000008\",\"created_at\":1795594507,\"data\":{\"event\":\"backup_card_charged\",\"label\":\"Amount\",\"value\":\"$50.00\"},\"organization\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"\"},\"severity\":\"warning\",\"subtitle\":\"Card ending 1111 was declined on Nov 25, so we charged your auto top-up, $50.00, to your next card, Card ending 2222, right away. Live checks keep running, and $50.00 is added to your balance.\\n\\nUpdate Card ending 1111, or make Card ending 2222 your primary card, so the next charge goes through on the first try.\",\"title\":\"Your backup card paid your auto top-up\",\"url\":\"https://business.didit.me/console/00000000-0000-4000-8000-000000000001/billing\",\"webhook_type\":\"alert.billing.backup_card_charged\"}",
+      "signature_v2": "13455d266827789f6169fcbf02a6b765cde1674f78984ca71efd2e2dab6af292"
+    },
+    {
+      "webhook_type": "alert.webhook.delivery_failing",
+      "body": "{\"alert_id\":\"alt_0000000000000009\",\"created_at\":1795594508,\"data\":{\"event\":\"webhook_delivery_failure\",\"label\":\"Endpoint\",\"value\":\"Verification results\"},\"organization\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"\"},\"severity\":\"warning\",\"subtitle\":\"A webhook endpoint failed to respond after 3 delivery attempts.\",\"title\":\"Webhook delivery failed\",\"url\":\"https://business.didit.me/console/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002/developers/webhooks\",\"webhook_type\":\"alert.webhook.delivery_failing\"}",
+      "signature_v2": "784a046509065ef30b00d136deabab434cfffbf541399c2033ff5c627773d222"
+    },
+    {
+      "webhook_type": "alert.service.degraded",
+      "body": "{\"alert_id\":\"alt_000000000000000a\",\"created_at\":1795593600,\"data\":{\"affected\":\"\",\"body\":\"AML screening checks may be slow or fail since 08:00 UTC.\",\"country_name\":\"\",\"duration_minutes\":null,\"event\":\"service_status_down\",\"incident_id\":\"00000000-0000-4000-8000-000000000005\",\"label\":\"Service\",\"resolved_at\":null,\"service\":\"service_aml_screening\",\"service_name\":\"AML screening\",\"started_at\":\"2026-11-25T08:00:00+00:00\",\"state\":\"degraded\",\"status\":\"degraded\",\"title\":\"AML screening is degraded.\",\"value\":\"AML screening\"},\"organization\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"\"},\"severity\":\"critical\",\"subtitle\":\"\",\"title\":\"Service degraded\",\"url\":\"https://business.didit.me/console/00000000-0000-4000-8000-000000000001\",\"webhook_type\":\"alert.service.degraded\"}",
+      "signature_v2": "9b77ef443786e94760872129c06b69ea1b9b4547140808add34e0733a4b44a67"
+    },
+    {
+      "webhook_type": "alert.service.recovered",
+      "body": "{\"alert_id\":\"alt_000000000000000b\",\"created_at\":1795594510,\"data\":{\"affected\":\"\",\"body\":\"Recovered at 08:15 UTC after 15 minutes.\",\"country_name\":\"\",\"duration_minutes\":15,\"event\":\"service_status_recovered\",\"incident_id\":\"00000000-0000-4000-8000-000000000005\",\"label\":\"Service\",\"resolved_at\":\"2026-11-25T08:15:00+00:00\",\"service\":\"service_aml_screening\",\"service_name\":\"AML screening\",\"started_at\":\"2026-11-25T08:00:00+00:00\",\"state\":\"degraded\",\"status\":\"recovered\",\"title\":\"AML screening is back to normal.\",\"value\":\"AML screening\"},\"organization\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"\"},\"severity\":\"info\",\"subtitle\":\"\",\"title\":\"Service back to normal\",\"url\":\"https://business.didit.me/console/00000000-0000-4000-8000-000000000001\",\"webhook_type\":\"alert.service.recovered\"}",
+      "signature_v2": "225c6f6a8899f9a43ee15d0ee18eb60816adee7cc1a3363f7d5ddd9abd018448"
+    },
+    {
+      "webhook_type": "alert.test",
+      "body": "{\"alert_id\":\"alt_000000000000000c\",\"created_at\":1795594511,\"data\":{\"event\":\"test\",\"label\":\"Destination\",\"value\":\"Team alerts\"},\"organization\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"\"},\"severity\":\"info\",\"subtitle\":\"An admin sent this from Team notifications to check that alerts arrive here.\",\"title\":\"Test alert from Didit\",\"url\":\"https://business.didit.me/console/00000000-0000-4000-8000-000000000001/settings/notifications\",\"webhook_type\":\"alert.test\"}",
+      "signature_v2": "630a6e502a820f54535eb5d0c7a6f449366e3ab9c2ca6198e28563bf2bcbf807"
+    }
+  ]
+}
