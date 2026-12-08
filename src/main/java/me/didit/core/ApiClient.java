@@ -650,52 +650,60 @@ public final class ApiClient {
   }
 
   private static JsonNode redactJson(JsonNode node, List<String> secrets) {
-    if (secrets.isEmpty()) {
+    if (secrets.isEmpty() || !containsSecret(node, secrets)) {
       return node;
     }
+    return redactJsonCopy(node, secrets);
+  }
+
+  private static boolean containsSecret(JsonNode node, List<String> secrets) {
     if (node.isTextual()) {
-      String value = node.asText();
-      String clean = redactText(value, secrets);
-      return clean.equals(value) ? node : Json.nodes().textNode(clean);
+      return hasSecret(node.asText(), secrets);
     }
     if (node.isObject()) {
-      ObjectNode out = null;
       for (Map.Entry<String, JsonNode> entry : node.properties()) {
-        String key = entry.getKey();
-        String cleanKey = redactText(key, secrets);
-        JsonNode child = entry.getValue();
-        JsonNode cleanChild = redactJson(child, secrets);
-        if (out != null || !cleanKey.equals(key) || cleanChild != child) {
-          if (out == null) {
-            out = Json.nodes().objectNode();
-            for (Map.Entry<String, JsonNode> prev : node.properties()) {
-              if (prev.getKey().equals(key)) {
-                break;
-              }
-              out.set(prev.getKey(), prev.getValue());
-            }
-          }
-          out.set(cleanKey, cleanChild);
+        if (hasSecret(entry.getKey(), secrets) || containsSecret(entry.getValue(), secrets)) {
+          return true;
         }
       }
-      return out == null ? node : out;
+      return false;
     }
     if (node.isArray()) {
-      com.fasterxml.jackson.databind.node.ArrayNode out = null;
-      for (int i = 0; i < node.size(); i++) {
-        JsonNode child = node.get(i);
-        JsonNode cleanChild = redactJson(child, secrets);
-        if (out != null || cleanChild != child) {
-          if (out == null) {
-            out = Json.nodes().arrayNode();
-            for (int j = 0; j < i; j++) {
-              out.add(node.get(j));
-            }
-          }
-          out.add(cleanChild);
+      for (JsonNode child : node) {
+        if (containsSecret(child, secrets)) {
+          return true;
         }
       }
-      return out == null ? node : out;
+    }
+    return false;
+  }
+
+  private static boolean hasSecret(String text, List<String> secrets) {
+    for (String secret : secrets) {
+      if (!secret.isEmpty() && text.contains(secret)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static JsonNode redactJsonCopy(JsonNode node, List<String> secrets) {
+    if (node.isTextual()) {
+      return Json.nodes().textNode(redactText(node.asText(), secrets));
+    }
+    if (node.isObject()) {
+      ObjectNode out = Json.nodes().objectNode();
+      for (Map.Entry<String, JsonNode> entry : node.properties()) {
+        out.set(redactText(entry.getKey(), secrets), redactJsonCopy(entry.getValue(), secrets));
+      }
+      return out;
+    }
+    if (node.isArray()) {
+      com.fasterxml.jackson.databind.node.ArrayNode out = Json.nodes().arrayNode();
+      for (JsonNode child : node) {
+        out.add(redactJsonCopy(child, secrets));
+      }
+      return out;
     }
     return node;
   }
@@ -706,12 +714,12 @@ public final class ApiClient {
     }
     boolean needsRedaction = false;
     for (Map.Entry<String, List<String>> entry : headers.map().entrySet()) {
-      if (!redactText(entry.getKey(), secrets).equals(entry.getKey())) {
+      if (hasSecret(entry.getKey(), secrets)) {
         needsRedaction = true;
         break;
       }
       for (String value : entry.getValue()) {
-        if (!redactText(value, secrets).equals(value)) {
+        if (hasSecret(value, secrets)) {
           needsRedaction = true;
           break;
         }
