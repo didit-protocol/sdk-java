@@ -8,8 +8,8 @@ JDK 21 (Java 11 bytecode), Gradle Kotlin DSL, Python 3.10+ (`codegen/`), JUnit 5
 
 ## Boundaries
 
-- **Generated (do not edit):** `src/main/java/me/didit/{resources,types}`, `src/test/java/me/didit/resources`. Change `codegen/` or `openapi/overlay.json`, then regenerate.
-- **Upstream specs (do not edit):** `openapi/{verification,account,authentication,webhook-vectors,breaking-vectors}.json`, `codegen/tests/pinned/`.
+- **Generated (do not edit):** `src/main/java/me/didit/{resources,types}`, `src/test/java/me/didit/resources`. Edit `codegen/` or `openapi/overlay.json`, then regenerate.
+- **Upstream specs (do not edit):** `openapi/*.json` (except `overlay.json`), `codegen/tests/pinned/`.
 - **Hand-written core:** `src/main/java/me/didit/{Didit.java,core,errors,webhooks,authentication}`, `examples/`.
 
 ## Commands
