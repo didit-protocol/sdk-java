@@ -121,8 +121,14 @@ final class ModelTest {
     }
     FileUpload stream =
         FileUpload.of(new ByteArrayInputStream(new byte[] {1, 2, 3}), "doc.pdf", null);
-    assertEquals(3, stream.read().length);
-    assertEquals(3, stream.read().length, "a stream is read once and reused for retries");
+    byte[] streamFirst = stream.read();
+    assertEquals(3, streamFirst.length);
+    streamFirst[0] = 99;
+    assertEquals(1, stream.read()[0], "stream upload returns a defensive copy on read");
+    FileUpload inMemory = FileUpload.of(new byte[] {4, 5}, "mem.bin");
+    byte[] memFirst = inMemory.read();
+    memFirst[0] = 99;
+    assertEquals(4, inMemory.read()[0], "in-memory upload returns a defensive copy on read");
     assertEquals("application/pdf", stream.contentType());
     assertEquals("text/plain", stream.withContentType("text/plain").contentType());
     assertEquals("x.csv", stream.withFileName("x.csv").fileName());
