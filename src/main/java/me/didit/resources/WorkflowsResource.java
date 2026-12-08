@@ -268,7 +268,7 @@ public final class WorkflowsResource {
   /**
    * Delete workflow
    *
-   * <p>Permanently delete one workflow version (no undo). Existing sessions keep their verification results but their workflow reference is cleared; other versions in the same <code>workflow_id</code> group are not deleted.
+   * <p>Permanently delete one unused workflow version (no undo). A version that an import job, a bulk session creation job or a verification session uses cannot be deleted: the request returns <code>409</code> with code <code>workflow_in_use</code>, nothing changes, and you archive the workflow in the Business Console instead. Other versions in the same <code>workflow_id</code> group are not deleted.
    *
    * <p>{@code DELETE /v3/workflows/{settings_uuid}/}
    * <p>Accepts an {@code Idempotency-Key}: set it with {@link RequestOptions.Builder#idempotencyKey(String)}.
