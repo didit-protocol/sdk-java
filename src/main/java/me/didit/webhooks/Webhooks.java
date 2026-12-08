@@ -70,6 +70,7 @@ public final class Webhooks {
           SIGNATURE_SIMPLE_PREVIOUS);
   private static final Pattern HEX64 = Pattern.compile("[0-9a-f]{64}");
   private static final Pattern DIGITS = Pattern.compile("[0-9]{1,20}");
+  private static final Pattern ALERT_DIGITS = Pattern.compile("[0-9]+");
 
   private static final ObjectMapper STRICT =
       JsonMapper.builder()
@@ -355,7 +356,8 @@ public final class Webhooks {
    * request::getHeader}.
    *
    * <p>In order: the secret must not be empty; {@code X-Timestamp}, as received and untrimmed, must
-   * be 1 to 20 ASCII digits ({@code missing_timestamp}) within the tolerance of now ({@code
+   * be ASCII digits ({@code missing_timestamp}), at most 20 of them ({@code
+   * timestamp_out_of_tolerance} beyond that), within the tolerance of now ({@code
    * timestamp_out_of_tolerance}); {@code X-Signature-V2} must be present and not empty ({@code
    * missing_signature}), 64 lowercase hex characters as received, and match in constant time
    * ({@code invalid_signature}). Only then is the body parsed: not a JSON object, or no string
@@ -379,15 +381,19 @@ public final class Webhooks {
    * The alert checks. {@code rawBody} is called once, only after both headers are well formed and
    * the timestamp is fresh, and must return a private copy of the body bytes.
    */
-  private static AlertEvent verifyAlert(
+  static AlertEvent verifyAlert(
       Supplier<byte[]> rawBody, Function<String, @Nullable String> headers, VerifyOptions options) {
     List<String> secrets = secrets(options);
     // Both headers are checked exactly as received: no trimming, and nothing is copied or hashed
     // before they are well formed.
     String timestamp = headers.apply(TIMESTAMP);
-    if (timestamp == null || !DIGITS.matcher(timestamp).matches()) {
+    if (timestamp == null || !ALERT_DIGITS.matcher(timestamp).matches()) {
       throw new WebhookVerificationException(
-          Reason.MISSING_TIMESTAMP, "The alert has no X-Timestamp of 1 to 20 ASCII digits");
+          Reason.MISSING_TIMESTAMP, "The alert has no X-Timestamp of ASCII digits");
+    }
+    if (timestamp.length() > 20) {
+      throw new WebhookVerificationException(
+          Reason.TIMESTAMP_OUT_OF_TOLERANCE, "The alert timestamp is out of range");
     }
     BigInteger now = BigInteger.valueOf(options.clock().instant().getEpochSecond());
     BigInteger tolerance = BigInteger.valueOf(options.tolerance().toSeconds());
@@ -490,17 +496,23 @@ public final class Webhooks {
   }
 
   static ObjectNode parse(byte[] rawBody) {
+    String text;
     try {
-      StandardCharsets.UTF_8
-          .newDecoder()
-          .onMalformedInput(CodingErrorAction.REPORT)
-          .onUnmappableCharacter(CodingErrorAction.REPORT)
-          .decode(ByteBuffer.wrap(rawBody));
+      text =
+          StandardCharsets.UTF_8
+              .newDecoder()
+              .onMalformedInput(CodingErrorAction.REPORT)
+              .onUnmappableCharacter(CodingErrorAction.REPORT)
+              .decode(ByteBuffer.wrap(rawBody))
+              .toString();
     } catch (CharacterCodingException e) {
       throw new WebhookVerificationException(Reason.INVALID_PAYLOAD, "The body is not UTF-8");
     }
+    if (!text.isEmpty() && text.charAt(0) == '\uFEFF') {
+      text = text.substring(1);
+    }
     JsonNode node;
-    try (JsonParser parser = STRICT.createParser(rawBody)) {
+    try (JsonParser parser = STRICT.createParser(text)) {
       node = STRICT.readTree(parser);
       if (parser.nextToken() != null) {
         throw new WebhookVerificationException(Reason.INVALID_PAYLOAD, "Trailing data after JSON");

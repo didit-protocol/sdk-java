@@ -376,7 +376,7 @@ final class WebhooksTest {
         ConfigurationException.class,
         () -> Webhooks.verify(body, Map.of(), VerifyOptions.builder().build()));
     assertThrows(
-        IllegalArgumentException.class,
+        ConfigurationException.class,
         () -> VerifyOptions.builder().tolerance(Duration.ofSeconds(-1)));
     assertTrue(VerifyOptions.of(SECRET).toString().contains("secrets=1"));
     assertFalse(VerifyOptions.of(SECRET).toString().contains(SECRET));

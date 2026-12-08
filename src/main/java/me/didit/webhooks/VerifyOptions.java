@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import me.didit.errors.ConfigurationException;
 
 /**
  * Options of {@link Webhooks#verify}: the secrets, the timestamp tolerance and whether the
@@ -95,7 +96,10 @@ public final class VerifyOptions {
      * @return this builder
      */
     public Builder secret(String secret) {
-      secrets.add(Objects.requireNonNull(secret, "secret"));
+      if (secret == null) {
+        throw new ConfigurationException("A webhook secret must not be null");
+      }
+      secrets.add(secret);
       return this;
     }
 
@@ -120,9 +124,8 @@ public final class VerifyOptions {
      * @return this builder
      */
     public Builder tolerance(Duration tolerance) {
-      Objects.requireNonNull(tolerance, "tolerance");
-      if (tolerance.isNegative()) {
-        throw new IllegalArgumentException("tolerance must not be negative");
+      if (tolerance == null || tolerance.isNegative()) {
+        throw new ConfigurationException("The tolerance must not be null or negative");
       }
       this.tolerance = tolerance;
       return this;
