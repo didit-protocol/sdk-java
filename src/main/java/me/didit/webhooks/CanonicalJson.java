@@ -8,6 +8,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The canonical JSON that {@code X-Signature-V2} signs (DESIGN 9.2): Python's {@code
@@ -207,7 +208,7 @@ final class CanonicalJson {
     return formatPythonFloat(sign, digits, 0, len, pointPosition);
   }
 
-  private static org.jspecify.annotations.@Nullable String tryFastPythonRepr(double d) {
+  private static @Nullable String tryFastPythonRepr(double d) {
     String s = Double.toString(d);
     boolean neg = s.charAt(0) == '-';
     int start = neg ? 1 : 0;
