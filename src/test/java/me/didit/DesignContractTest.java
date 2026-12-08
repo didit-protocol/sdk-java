@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import me.didit.core.ApiClient;
 import me.didit.core.ApiRequest;
@@ -118,7 +119,8 @@ final class DesignContractTest {
     int generatedCount = 0;
     for (Path dir : generatedDirs) {
       try (Stream<Path> walk = Files.walk(dir)) {
-        for (Path file : walk.filter(p -> p.toString().endsWith(".java")).toList()) {
+        for (Path file :
+            walk.filter(p -> p.toString().endsWith(".java")).collect(Collectors.toList())) {
           generatedCount++;
           String firstLine =
               Files.readAllLines(file, StandardCharsets.UTF_8).stream().findFirst().orElse("");
@@ -140,7 +142,8 @@ final class DesignContractTest {
             root.resolve("src/main/java/me/didit/authentication"));
     for (Path p : handwrittenPaths) {
       try (Stream<Path> walk = Files.walk(p)) {
-        for (Path file : walk.filter(f -> f.toString().endsWith(".java")).toList()) {
+        for (Path file :
+            walk.filter(f -> f.toString().endsWith(".java")).collect(Collectors.toList())) {
           String firstLine =
               Files.readAllLines(file, StandardCharsets.UTF_8).stream().findFirst().orElse("");
           assertFalse(
