@@ -34,7 +34,8 @@ public abstract class JsonModel {
    */
   protected JsonModel(ObjectNode json, Map<String, List<FileUpload>> files) {
     this.json = json;
-    this.files = files.isEmpty() ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(files));
+    this.files =
+        files.isEmpty() ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(files));
   }
 
   /**

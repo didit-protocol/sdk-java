@@ -66,6 +66,8 @@ public final class JdkHttpTransport implements HttpTransport {
     return client
         .sendAsync(httpRequest, HttpResponse.BodyHandlers.ofByteArray())
         .thenApply(
-            r -> new TransportResponse(r.statusCode(), Headers.of(r.headers().map()), r.body(), true));
+            r ->
+                new TransportResponse(
+                    r.statusCode(), Headers.of(r.headers().map()), r.body(), true));
   }
 }

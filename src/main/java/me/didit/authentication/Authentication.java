@@ -1350,7 +1350,10 @@ public final class Authentication {
           + System.getProperty("os.name", "unknown")
           + ")";
 
-  /** Shared thread-safe default transport so repeated default Authentication builds reuse one HttpClient. */
+  /**
+   * Shared thread-safe default transport so repeated default Authentication builds reuse one
+   * HttpClient.
+   */
   private static final class DefaultTransport {
     static final JdkHttpTransport INSTANCE = JdkHttpTransport.create(DEFAULT_TIMEOUT);
   }

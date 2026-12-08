@@ -34,7 +34,8 @@ import net.jqwik.api.constraints.LongRange;
  * 7).
  */
 final class RetryAndIdempotencyInvariantsTest {
-  private static final ZonedDateTime FIXED_NOW = ZonedDateTime.of(2026, 12, 8, 12, 0, 0, 0, ZoneOffset.UTC);
+  private static final ZonedDateTime FIXED_NOW =
+      ZonedDateTime.of(2026, 12, 8, 12, 0, 0, 0, ZoneOffset.UTC);
 
   @Provide
   Arbitrary<String> retryAfterHeaders() {
@@ -69,8 +70,7 @@ final class RetryAndIdempotencyInvariantsTest {
     Duration d = ApiClient.RetryPolicy.delay(retry, Optional.empty(), jitter, FIXED_NOW);
     assertFalse(d.isNegative(), "Delay must never be negative: " + d);
     assertTrue(
-        d.compareTo(ApiClient.MAX_BACKOFF) <= 0,
-        "Delay must never exceed MAX_BACKOFF (8s): " + d);
+        d.compareTo(ApiClient.MAX_BACKOFF) <= 0, "Delay must never exceed MAX_BACKOFF (8s): " + d);
 
     // Exact ceiling at jitter = 1.0 is monotonically non-decreasing in retry and capped at 8s.
     Duration ceilingNow = ApiClient.RetryPolicy.delay(retry, Optional.empty(), 1.0, FIXED_NOW);
@@ -159,9 +159,13 @@ final class RetryAndIdempotencyInvariantsTest {
     }
     for (String method : nonIdempotentMethods) {
       assertEquals(
-          1, countAttempts(method, 500, "{}", 2, null), "Unkeyed " + method + " 500 must not retry");
+          1,
+          countAttempts(method, 500, "{}", 2, null),
+          "Unkeyed " + method + " 500 must not retry");
       assertEquals(
-          1, countAttempts(method, 408, "{}", 2, null), "Unkeyed " + method + " 408 must not retry");
+          1,
+          countAttempts(method, 408, "{}", 2, null),
+          "Unkeyed " + method + " 408 must not retry");
       assertEquals(
           3, countAttempts(method, 429, "{}", 2, null), "Unkeyed " + method + " 429 must retry");
       assertEquals(
@@ -210,7 +214,9 @@ final class RetryAndIdempotencyInvariantsTest {
             : RequestOptions.builder().idempotencyKey(idempotencyKey).build();
     assertThrows(
         ApiStatusException.class,
-        () -> client.execute(ApiRequest.builder(method, "/v3/test/").build(), ro, Responses.jsonNode()));
+        () ->
+            client.execute(
+                ApiRequest.builder(method, "/v3/test/").build(), ro, Responses.jsonNode()));
     return calls.get();
   }
 
@@ -252,8 +258,7 @@ final class RetryAndIdempotencyInvariantsTest {
       assertEquals(Optional.of(candidate), ro.idempotencyKey());
     } else {
       assertThrows(
-          ConfigurationException.class,
-          () -> RequestOptions.builder().idempotencyKey(candidate));
+          ConfigurationException.class, () -> RequestOptions.builder().idempotencyKey(candidate));
     }
   }
 
@@ -288,10 +293,7 @@ final class RetryAndIdempotencyInvariantsTest {
 
   @Provide
   Arbitrary<String> validKeys() {
-    return Arbitraries.strings()
-        .withCharRange('!', '~')
-        .ofMinLength(1)
-        .ofMaxLength(255);
+    return Arbitraries.strings().withCharRange('!', '~').ofMinLength(1).ofMaxLength(255);
   }
 
   @Provide

@@ -244,8 +244,7 @@ final class DesignContractTest {
           DiditException.class.isAssignableFrom(cls),
           cls.getSimpleName() + " must extend DiditException");
       assertTrue(
-          RuntimeException.class.isAssignableFrom(cls),
-          cls.getSimpleName() + " must be unchecked");
+          RuntimeException.class.isAssignableFrom(cls), cls.getSimpleName() + " must be unchecked");
     }
   }
 
@@ -304,7 +303,9 @@ final class DesignContractTest {
     for (String type : knownTypes) {
       WebhookEvent event = Webhooks.parseEvent(Json.parse("{\"webhook_type\":\"" + type + "\"}"));
       assertNotEquals(
-          UnknownEvent.class, event.getClass(), "Known webhook type mapped to UnknownEvent: " + type);
+          UnknownEvent.class,
+          event.getClass(),
+          "Known webhook type mapped to UnknownEvent: " + type);
       assertTrue(
           seenClasses.add(event.getClass()),
           "Duplicate event class for type " + type + ": " + event.getClass().getSimpleName());

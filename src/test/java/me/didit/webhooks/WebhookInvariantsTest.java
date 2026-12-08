@@ -126,7 +126,8 @@ final class WebhookInvariantsTest {
 
   @Provide
   Arbitrary<byte[]> arbitraryBytes() {
-    Arbitrary<byte[]> randomBytes = Arbitraries.bytes().array(byte[].class).ofMinSize(0).ofMaxSize(64);
+    Arbitrary<byte[]> randomBytes =
+        Arbitraries.bytes().array(byte[].class).ofMinSize(0).ofMaxSize(64);
     Arbitrary<byte[]> validUtf8 = utf8Text().map(s -> s.getBytes(StandardCharsets.UTF_8));
     Arbitrary<byte[]> edgeUtf8 =
         Arbitraries.of(
@@ -227,8 +228,7 @@ final class WebhookInvariantsTest {
     VerifyOptions opts = fixedOptions(secret, BASE_NOW, 300);
 
     WebhookEvent v1 =
-        Webhooks.verify(
-            raw, Map.of("X-Signature", sigV1, "X-Timestamp", Long.toString(ts)), opts);
+        Webhooks.verify(raw, Map.of("X-Signature", sigV1, "X-Timestamp", Long.toString(ts)), opts);
     assertEquals(VerifiedBy.SIGNATURE, v1.verifiedBy());
     assertTrue(v1.isBodyAuthenticated());
 
@@ -454,9 +454,7 @@ final class WebhookInvariantsTest {
               WebhookVerificationException.class,
               () ->
                   Webhooks.verify(
-                      validRaw,
-                      Map.of("X-Signature", validSig, "X-Timestamp", badHeader),
-                      opts),
+                      validRaw, Map.of("X-Signature", validSig, "X-Timestamp", badHeader), opts),
               "Bad X-Timestamp header: " + badHeader);
       assertEquals(Reason.TIMESTAMP_MISMATCH, ex.reason());
     }

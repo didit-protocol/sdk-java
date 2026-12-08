@@ -501,7 +501,9 @@ public final class ClientOptions {
 
   private static final Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(30);
 
-  /** Shared thread-safe default transport so repeated default client builds reuse one HttpClient. */
+  /**
+   * Shared thread-safe default transport so repeated default client builds reuse one HttpClient.
+   */
   private static final class DefaultTransport {
     static final JdkHttpTransport INSTANCE = JdkHttpTransport.create(DEFAULT_CONNECT_TIMEOUT);
   }

@@ -57,8 +57,7 @@ public final class Webhooks {
 
   private static final char[] HEX_LOWER = "0123456789abcdef".toCharArray();
 
-  private static final ThreadLocal<CachedMac> HMAC_SHA256 =
-      ThreadLocal.withInitial(CachedMac::new);
+  private static final ThreadLocal<CachedMac> HMAC_SHA256 = ThreadLocal.withInitial(CachedMac::new);
 
   private static final class CachedMac {
     final Mac mac;

@@ -143,9 +143,7 @@ final class CanonicalJson {
           break;
         default:
           if (c < 0x20) {
-            out.append("\\u00")
-                .append(HEX_LOWER[(c >>> 4) & 0x0f])
-                .append(HEX_LOWER[c & 0x0f]);
+            out.append("\\u00").append(HEX_LOWER[(c >>> 4) & 0x0f]).append(HEX_LOWER[c & 0x0f]);
           } else {
             out.append(c);
           }
@@ -239,7 +237,8 @@ final class CanonicalJson {
     }
     int baseExp = eIdx >= 0 ? Integer.parseInt(s, eIdx + 1, s.length(), 10) : 0;
     int pointPosition = baseExp + dotPos - lead;
-    return formatPythonFloat(neg ? "-" : "", new String(buf, lead, sigDigits), 0, sigDigits, pointPosition);
+    return formatPythonFloat(
+        neg ? "-" : "", new String(buf, lead, sigDigits), 0, sigDigits, pointPosition);
   }
 
   private static String formatPythonFloat(
