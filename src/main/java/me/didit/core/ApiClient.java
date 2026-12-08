@@ -212,44 +212,63 @@ public final class ApiClient {
     }
 
     String path = Paths.expand(request, ro, options);
-    ObjectNode fields =
-        request.params == null ? Json.MAPPER.createObjectNode() : request.params.json.deepCopy();
+    boolean hasHeaderOrQueryFields =
+        !request.headerFields.isEmpty() || !request.queryFields.isEmpty();
+    ObjectNode fields;
+    if (request.params == null) {
+      fields =
+          request.bodyEncoding == ApiRequest.BodyEncoding.NONE
+              ? null
+              : Json.MAPPER.createObjectNode();
+    } else {
+      // Only deep-copy when header/query extraction mutates the node; otherwise serialize in place.
+      fields = hasHeaderOrQueryFields ? request.params.json.deepCopy() : request.params.json;
+    }
     Map<String, List<FileUpload>> files =
         request.params == null ? Map.of() : request.params._files();
 
-    for (Map.Entry<String, String> header : request.headerFields.entrySet()) {
-      JsonNode value = fields.remove(header.getValue());
-      if (value != null && !value.isNull()) {
-        put(headers, header.getKey(), value.isTextual() ? value.asText() : value.toString());
+    if (fields != null) {
+      for (Map.Entry<String, String> header : request.headerFields.entrySet()) {
+        JsonNode value = fields.remove(header.getValue());
+        if (value != null && !value.isNull()) {
+          put(headers, header.getKey(), value.isTextual() ? value.asText() : value.toString());
+        }
       }
     }
-    List<String[]> query = new ArrayList<>();
-    for (Map.Entry<String, String> queryField : request.queryFields.entrySet()) {
-      JsonNode value = fields.remove(queryField.getValue());
-      if (value != null && !value.isNull()) {
-        addQuery(query, queryField.getKey(), value);
+    List<String[]> query = null;
+    if ((fields != null && !request.queryFields.isEmpty()) || !ro.queryParams().isEmpty()) {
+      query = new ArrayList<>();
+      if (fields != null) {
+        for (Map.Entry<String, String> queryField : request.queryFields.entrySet()) {
+          JsonNode value = fields.remove(queryField.getValue());
+          if (value != null && !value.isNull()) {
+            addQuery(query, queryField.getKey(), value);
+          }
+        }
       }
-    }
-    for (Map.Entry<String, String> extra : ro.queryParams().entrySet()) {
-      query.add(new String[] {extra.getKey(), extra.getValue()});
+      for (Map.Entry<String, String> extra : ro.queryParams().entrySet()) {
+        query.add(new String[] {extra.getKey(), extra.getValue()});
+      }
     }
 
     URI uri;
     if (target != null) {
       uri = Paths.sameOrigin(base, target);
+    } else if (query == null || query.isEmpty()) {
+      uri = URI.create(base.toString() + path);
     } else {
       uri = URI.create(base.toString() + path + Paths.queryString(query));
     }
 
-    byte[] body = new byte[0];
+    byte[] body = EMPTY_BODY;
     ApiRequest.BodyEncoding encoding = request.bodyEncoding;
     if (encoding == ApiRequest.BodyEncoding.JSON_OR_MULTIPART) {
       encoding = files.isEmpty() ? ApiRequest.BodyEncoding.JSON : ApiRequest.BodyEncoding.MULTIPART;
     }
-    if (encoding == ApiRequest.BodyEncoding.JSON) {
+    if (encoding == ApiRequest.BodyEncoding.JSON && fields != null) {
       body = Json.writeBytes(fields);
       put(headers, "Content-Type", "application/json");
-    } else if (encoding == ApiRequest.BodyEncoding.MULTIPART) {
+    } else if (encoding == ApiRequest.BodyEncoding.MULTIPART && fields != null) {
       Multipart multipart = Multipart.encode(fields, files);
       body = multipart.body();
       put(headers, "Content-Type", multipart.contentType());
@@ -268,7 +287,7 @@ public final class ApiClient {
     return new Prepared(
         request.method,
         uri,
-        headers,
+        Collections.unmodifiableMap(headers),
         body,
         ro.timeout().orElse(options.timeout()),
         ro.maxRetries().orElse(options.maxRetries()),
@@ -330,7 +349,17 @@ public final class ApiClient {
   }
 
   private static void put(Map<String, List<String>> headers, String name, String value) {
-    headers.computeIfAbsent(name, k -> new ArrayList<>()).add(value);
+    List<String> existing = headers.get(name);
+    if (existing == null) {
+      headers.put(name, List.of(value));
+    } else if (existing instanceof ArrayList) {
+      existing.add(value);
+    } else {
+      List<String> mutable = new ArrayList<>(existing.size() + 1);
+      mutable.addAll(existing);
+      mutable.add(value);
+      headers.put(name, mutable);
+    }
   }
 
   private static void replace(Map<String, List<String>> headers, String name, String value) {
@@ -358,7 +387,8 @@ public final class ApiClient {
             prepared.headers,
             prepared.body,
             prepared.timeout,
-            prepared.streaming);
+            prepared.streaming,
+            false);
     CompletableFuture<TransportResponse> sent;
     try {
       sent = options.transport().send(transportRequest);
@@ -699,20 +729,37 @@ public final class ApiClient {
       return encode(value);
     }
 
+    private static final char[] HEX_UPPER = "0123456789ABCDEF".toCharArray();
+
+    private static boolean isUnreserved(int c) {
+      return (c >= 'a' && c <= 'z')
+          || (c >= 'A' && c <= 'Z')
+          || (c >= '0' && c <= '9')
+          || c == '-'
+          || c == '.'
+          || c == '_'
+          || c == '~';
+    }
+
     static String encode(String value) {
-      StringBuilder out = new StringBuilder();
-      for (byte b : value.getBytes(StandardCharsets.UTF_8)) {
+      boolean allUnreserved = true;
+      for (int i = 0; i < value.length(); i++) {
+        if (!isUnreserved(value.charAt(i))) {
+          allUnreserved = false;
+          break;
+        }
+      }
+      if (allUnreserved) {
+        return value;
+      }
+      byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+      StringBuilder out = new StringBuilder(bytes.length + 12);
+      for (byte b : bytes) {
         int c = b & 0xff;
-        if ((c >= 'a' && c <= 'z')
-            || (c >= 'A' && c <= 'Z')
-            || (c >= '0' && c <= '9')
-            || c == '-'
-            || c == '.'
-            || c == '_'
-            || c == '~') {
+        if (isUnreserved(c)) {
           out.append((char) c);
         } else {
-          out.append('%').append(String.format(Locale.ROOT, "%02X", c));
+          out.append('%').append(HEX_UPPER[(c >>> 4) & 0x0f]).append(HEX_UPPER[c & 0x0f]);
         }
       }
       return out.toString();

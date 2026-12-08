@@ -120,10 +120,13 @@ public final class Authentication {
     this.clock = b.clock;
     HttpTransport t = b.transport;
     if (t == null) {
-      t =
-          b.httpClient != null
-              ? new JdkHttpTransport(b.httpClient)
-              : JdkHttpTransport.create(timeout);
+      if (b.httpClient != null) {
+        t = new JdkHttpTransport(b.httpClient);
+      } else if (timeout.equals(DEFAULT_TIMEOUT)) {
+        t = DefaultTransport.INSTANCE;
+      } else {
+        t = JdkHttpTransport.create(timeout);
+      }
     }
     this.transport = t;
   }
