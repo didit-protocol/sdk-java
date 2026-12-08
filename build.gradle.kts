@@ -1,5 +1,6 @@
 import net.ltgt.gradle.errorprone.CheckSeverity
 import net.ltgt.gradle.errorprone.errorprone
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 plugins {
   `java-library`
@@ -70,6 +71,25 @@ tasks.withType<Javadoc>().configureEach {
   maxMemory = "2g"
 }
 
+class RuntimeDependenciesArgProvider(@get:Input val dependencies: Provider<String>) :
+  CommandLineArgumentProvider {
+  override fun asArguments(): Iterable<String> =
+    listOf("-Ddidit.runtimeDependencies=${dependencies.get()}")
+}
+
+val coreRuntimeDependencies: Provider<String> =
+  configurations.runtimeClasspath
+    .flatMap { it.incoming.artifacts.resolvedArtifacts }
+    .map { artifacts ->
+      artifacts
+        .map { it.id.componentIdentifier }
+        .filterIsInstance<ModuleComponentIdentifier>()
+        .map { "${it.group}:${it.module}" }
+        .distinct()
+        .sorted()
+        .joinToString(",")
+    }
+
 tasks.test {
   useJUnitPlatform { excludeTags("live") }
   javaLauncher = javaToolchains.launcherFor {
@@ -78,9 +98,23 @@ tasks.test {
   maxHeapSize = "768m"
   maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
   systemProperty("didit.repoRoot", rootDir.absolutePath)
-  // The contract tests read openapi/ directly: a sync that changes only a document (such as
-  // authentication.json, which generates no code) must still rerun them instead of using the cache.
+  // Contract tests read repo docs, manifests, specs, and source files directly: declare them as
+  // relative-path inputs so editing any of them invalidates :test instead of reusing a cached run.
   inputs.dir("openapi").withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir("src/main/java").withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir("src/test/java/me/didit/resources").withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs
+    .files(
+      "AGENTS.md",
+      "CLAUDE.md",
+      "CONTRIBUTING.md",
+      "README.md",
+      "docs/DESIGN.md",
+      "gradle.properties",
+      ".release-please-manifest.json",
+    )
+    .withPathSensitivity(PathSensitivity.RELATIVE)
+  jvmArgumentProviders.add(RuntimeDependenciesArgProvider(coreRuntimeDependencies))
   testLogging {
     events("failed", "skipped")
     exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
