@@ -173,7 +173,7 @@ public final class SessionsListParams extends JsonModel {
   }
 
   /**
-   * Comma-separated country filter. For KYC rows: ISO 3166-1 alpha-3 codes of the ID document's issuing state (e.g. <code>ESP,USA</code>), which may differ from nationality. For KYB rows: the registry company's country code.
+   * Comma-separated country filter. For KYC rows: ISO 3166-1 alpha-3 codes (e.g. <code>ESP,USA</code>) matched against the ID document's issuing state, the database-validation issuing state and, for a standalone AML screening, the screened nationality. It does not match the proof-of-address, expected-details or phone country that a row's <code>country</code> can show, and an issuing state may differ from nationality. For KYB rows: the registry company's country code.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -426,7 +426,7 @@ public final class SessionsListParams extends JsonModel {
     }
 
     /**
-     * Comma-separated country filter. For KYC rows: ISO 3166-1 alpha-3 codes of the ID document's issuing state (e.g. <code>ESP,USA</code>), which may differ from nationality. For KYB rows: the registry company's country code.
+     * Comma-separated country filter. For KYC rows: ISO 3166-1 alpha-3 codes (e.g. <code>ESP,USA</code>) matched against the ID document's issuing state, the database-validation issuing state and, for a standalone AML screening, the screened nationality. It does not match the proof-of-address, expected-details or phone country that a row's <code>country</code> can show, and an issuing state may differ from nationality. For KYB rows: the registry company's country code.
      *
      * @param country the value
      * @return this builder

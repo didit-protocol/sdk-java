@@ -227,7 +227,7 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
     }
 
     /**
-     * Country the document was issued in, as extracted from the document — usually ISO 3166-1 alpha-3 (e.g. <code>ARG</code>).
+     * Country that issued the document, ISO 3166-1 alpha-3 (e.g. <code>ARG</code>). For a government-issued document whose issuer names a single country's government, this is that country, even when the holder's address is abroad (a Turkish residence certificate for a holder living in Georgia returns <code>TUR</code>). Otherwise, including when the issuer names no single country or its country cannot be determined, it is the country of the address on the document, or the country of a known issuer when the address country cannot be read. The holder's country of residence is <code>poa_parsed_address.country</code>.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -420,7 +420,7 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
       }
 
       /**
-       * Country the document was issued in, as extracted from the document — usually ISO 3166-1 alpha-3 (e.g. <code>ARG</code>).
+       * Country that issued the document, ISO 3166-1 alpha-3 (e.g. <code>ARG</code>). For a government-issued document whose issuer names a single country's government, this is that country, even when the holder's address is abroad (a Turkish residence certificate for a holder living in Georgia returns <code>TUR</code>). Otherwise, including when the issuer names no single country or its country cannot be determined, it is the country of the address on the document, or the country of a known issuer when the address country cannot be read. The holder's country of residence is <code>poa_parsed_address.country</code>.
        *
        * @param issuingState the value, or {@code null} to send JSON null
        * @return this builder

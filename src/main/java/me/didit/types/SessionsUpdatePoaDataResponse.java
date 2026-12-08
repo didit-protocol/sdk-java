@@ -52,7 +52,7 @@ public final class SessionsUpdatePoaDataResponse extends JsonModel {
   }
 
   /**
-   * Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return <code>400</code>.
+   * Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return <code>400</code>. Correcting only the issuing state keeps the holder's address country (<code>poa_parsed_address.country</code>) unchanged.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -165,7 +165,7 @@ public final class SessionsUpdatePoaDataResponse extends JsonModel {
     }
 
     /**
-     * Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return <code>400</code>.
+     * Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive (normalized to uppercase); invalid codes return <code>400</code>. Correcting only the issuing state keeps the holder's address country (<code>poa_parsed_address.country</code>) unchanged.
      *
      * @param issuingState the value, or {@code null} to send JSON null
      * @return this builder
