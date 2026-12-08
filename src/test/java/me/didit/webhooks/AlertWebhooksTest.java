@@ -410,8 +410,7 @@ final class AlertWebhooksTest {
           assertThrows(
                   WebhookVerificationException.class,
                   () ->
-                      Webhooks.verifyAlert(
-                          counting, Webhooks.lookup(in), VerifyOptions.of(SECRET)))
+                      Webhooks.verifyAlert(counting, Webhooks.lookup(in), VerifyOptions.of(SECRET)))
               .reason(),
           c.getKey());
       assertEquals(0, reads.get(), c.getKey());
@@ -453,6 +452,10 @@ final class AlertWebhooksTest {
     String body = example(TestAlertEvent.TYPE).get("body").textValue();
     Map<String, String> h = sign(body, TIMESTAMP, SECRET);
     assertThrows(ConfigurationException.class, () -> Webhooks.verifyAlert(bytes(body), h, " "));
+    // An unset DIDIT_ALERT_SECRET reaches either overload as null.
+    assertThrows(
+        ConfigurationException.class, () -> Webhooks.verifyAlert(bytes(body), h, (String) null));
+    assertThrows(ConfigurationException.class, () -> Webhooks.verifyAlert(body, h, (String) null));
     assertThrows(
         ConfigurationException.class,
         () -> Webhooks.verifyAlert(bytes(body), h, options(TIMESTAMP).build()));
