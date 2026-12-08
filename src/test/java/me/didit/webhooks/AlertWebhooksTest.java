@@ -382,7 +382,8 @@ final class AlertWebhooksTest {
     String body = example(TestAlertEvent.TYPE).get("body").textValue();
     long now = Instant.now().getEpochSecond();
     Map<String, String> h = sign(body, now, SECRET);
-    java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
+    java.util.concurrent.atomic.AtomicInteger reads =
+        new java.util.concurrent.atomic.AtomicInteger();
     java.util.function.Supplier<byte[]> counting =
         () -> {
           reads.incrementAndGet();
