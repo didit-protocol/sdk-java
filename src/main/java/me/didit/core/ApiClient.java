@@ -543,14 +543,17 @@ public final class ApiClient {
     JsonNode body = null;
     if (bytes.length > 0) {
       try {
-        body = Json.parse(bytes);
+        body = redactJson(Json.parse(bytes), prepared.secrets);
       } catch (UnexpectedResponseException e) {
-        body = Json.nodes().textNode(new String(bytes, StandardCharsets.UTF_8));
+        body =
+            Json.nodes()
+                .textNode(redactText(new String(bytes, StandardCharsets.UTF_8), prepared.secrets));
       }
     }
-    log(prepared, retry, started, Integer.toString(status), headers.requestId());
+    Headers cleanHeaders = redactHeaders(headers, prepared.secrets);
+    log(prepared, retry, started, Integer.toString(status), cleanHeaders.requestId());
     result.completeExceptionally(
-        ApiStatusException.create(status, body, headers, prepared.logPath));
+        ApiStatusException.create(status, body, cleanHeaders, prepared.logPath));
   }
 
   private static byte[] readBodyQuietly(TransportResponse response) {
@@ -634,6 +637,105 @@ public final class ApiClient {
   private static String describe(Throwable cause) {
     String message = cause.getMessage();
     return cause.getClass().getSimpleName() + (message == null ? "" : " (" + message + ")");
+  }
+
+  private static String redactText(String text, List<String> secrets) {
+    String result = text;
+    for (String secret : secrets) {
+      if (!secret.isEmpty() && result.contains(secret)) {
+        result = result.replace(secret, REDACTED);
+      }
+    }
+    return result;
+  }
+
+  private static JsonNode redactJson(JsonNode node, List<String> secrets) {
+    if (secrets.isEmpty()) {
+      return node;
+    }
+    if (node.isTextual()) {
+      String value = node.asText();
+      String clean = redactText(value, secrets);
+      return clean.equals(value) ? node : Json.nodes().textNode(clean);
+    }
+    if (node.isObject()) {
+      ObjectNode out = null;
+      for (Map.Entry<String, JsonNode> entry : node.properties()) {
+        String key = entry.getKey();
+        String cleanKey = redactText(key, secrets);
+        JsonNode child = entry.getValue();
+        JsonNode cleanChild = redactJson(child, secrets);
+        if (out != null || !cleanKey.equals(key) || cleanChild != child) {
+          if (out == null) {
+            out = Json.nodes().objectNode();
+            for (Map.Entry<String, JsonNode> prev : node.properties()) {
+              if (prev.getKey().equals(key)) {
+                break;
+              }
+              out.set(prev.getKey(), prev.getValue());
+            }
+          }
+          out.set(cleanKey, cleanChild);
+        }
+      }
+      return out == null ? node : out;
+    }
+    if (node.isArray()) {
+      com.fasterxml.jackson.databind.node.ArrayNode out = null;
+      for (int i = 0; i < node.size(); i++) {
+        JsonNode child = node.get(i);
+        JsonNode cleanChild = redactJson(child, secrets);
+        if (out != null || cleanChild != child) {
+          if (out == null) {
+            out = Json.nodes().arrayNode();
+            for (int j = 0; j < i; j++) {
+              out.add(node.get(j));
+            }
+          }
+          out.add(cleanChild);
+        }
+      }
+      return out == null ? node : out;
+    }
+    return node;
+  }
+
+  private static Headers redactHeaders(Headers headers, List<String> secrets) {
+    if (secrets.isEmpty()) {
+      return headers;
+    }
+    boolean needsRedaction = false;
+    for (Map.Entry<String, List<String>> entry : headers.map().entrySet()) {
+      if (!redactText(entry.getKey(), secrets).equals(entry.getKey())) {
+        needsRedaction = true;
+        break;
+      }
+      for (String value : entry.getValue()) {
+        if (!redactText(value, secrets).equals(value)) {
+          needsRedaction = true;
+          break;
+        }
+      }
+      if (needsRedaction) {
+        break;
+      }
+    }
+    if (!needsRedaction) {
+      return headers;
+    }
+    Map<String, List<String>> clean = new LinkedHashMap<>();
+    headers
+        .map()
+        .forEach(
+            (name, values) -> {
+              String cleanName = redactText(name, secrets);
+              List<String> cleanValues = new ArrayList<>(values.size());
+              for (String value : values) {
+                cleanValues.add(redactText(value, secrets));
+              }
+              clean.put(cleanName, cleanValues);
+            });
+    return Headers.of(clean);
   }
 
   /** Retry decisions (DESIGN 7). */
