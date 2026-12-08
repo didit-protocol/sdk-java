@@ -95,7 +95,9 @@ public final class Webhooks {
    */
   public static WebhookEvent verify(String rawBody, Map<String, ?> headers, String secret) {
     return verify(
-        rawBody.getBytes(StandardCharsets.UTF_8), lookup(headers), VerifyOptions.of(secret));
+        rawBody.getBytes(StandardCharsets.UTF_8),
+        WebhookHeaders.fromMap(headers),
+        VerifyOptions.of(secret));
   }
 
   /**
@@ -109,7 +111,7 @@ public final class Webhooks {
    * @throws ConfigurationException when the secret is empty
    */
   public static WebhookEvent verify(byte[] rawBody, Map<String, ?> headers, String secret) {
-    return verify(rawBody, lookup(headers), VerifyOptions.of(secret));
+    return verify(rawBody, WebhookHeaders.fromMap(headers), VerifyOptions.of(secret));
   }
 
   /**
@@ -123,7 +125,8 @@ public final class Webhooks {
    * @throws ConfigurationException when no secret or an empty one is given
    */
   public static WebhookEvent verify(String rawBody, Map<String, ?> headers, VerifyOptions options) {
-    return verify(rawBody.getBytes(StandardCharsets.UTF_8), lookup(headers), options);
+    return verify(
+        rawBody.getBytes(StandardCharsets.UTF_8), WebhookHeaders.fromMap(headers), options);
   }
 
   /**
@@ -137,7 +140,7 @@ public final class Webhooks {
    * @throws ConfigurationException when no secret or an empty one is given
    */
   public static WebhookEvent verify(byte[] rawBody, Map<String, ?> headers, VerifyOptions options) {
-    return verify(rawBody, lookup(headers), options);
+    return verify(rawBody, WebhookHeaders.fromMap(headers), options);
   }
 
   /**
@@ -168,14 +171,24 @@ public final class Webhooks {
    */
   public static WebhookEvent verify(
       byte[] rawBody, Function<String, @Nullable String> headers, VerifyOptions options) {
+    return verify(rawBody, WebhookHeaders.fromLookup(headers), options);
+  }
+
+  private static WebhookEvent verify(
+      byte[] rawBody, WebhookHeaders headers, VerifyOptions options) {
     List<String> secrets = secrets(options);
     ObjectNode payload = parse(rawBody);
-    checkTimestamp(payload, headers, options);
+    checkTimestamp(payload, headers.timestamp, options);
     requireAnySignature(headers);
-    for (String secret : secrets) {
-      String expected = hmac(secret, rawBody);
-      if (matches(expected, headers, SIGNATURE) || matches(expected, headers, SIGNATURE_PREVIOUS)) {
-        return WebhookEvent.of(payload, VerifiedBy.SIGNATURE);
+    byte[] sig = decodeHex64(headers.sig);
+    byte[] sigPrev = decodeHex64(headers.sigPrev);
+    if (sig != null || sigPrev != null) {
+      for (String secret : secrets) {
+        byte[] expected = hmacBytes(secret, rawBody);
+        if ((sig != null && MessageDigest.isEqual(expected, sig))
+            || (sigPrev != null && MessageDigest.isEqual(expected, sigPrev))) {
+          return WebhookEvent.of(payload, VerifiedBy.SIGNATURE);
+        }
       }
     }
     return verifyCanonicalOrSimple(payload, headers, secrets, options.allowSimple());
@@ -193,7 +206,7 @@ public final class Webhooks {
    * @throws ConfigurationException when the secret is empty
    */
   public static WebhookEvent verifyParsed(JsonNode payload, Map<String, ?> headers, String secret) {
-    return verifyParsed(payload, lookup(headers), VerifyOptions.of(secret));
+    return verifyParsed(payload, WebhookHeaders.fromMap(headers), VerifyOptions.of(secret));
   }
 
   /**
@@ -209,7 +222,8 @@ public final class Webhooks {
    */
   public static WebhookEvent verifyParsed(
       Map<String, ?> payload, Map<String, ?> headers, String secret) {
-    return verifyParsed(Json.toNode(payload), lookup(headers), VerifyOptions.of(secret));
+    return verifyParsed(
+        Json.toNode(payload), WebhookHeaders.fromMap(headers), VerifyOptions.of(secret));
   }
 
   /**
@@ -225,7 +239,7 @@ public final class Webhooks {
    */
   public static WebhookEvent verifyParsed(
       JsonNode payload, Map<String, ?> headers, VerifyOptions options) {
-    return verifyParsed(payload, lookup(headers), options);
+    return verifyParsed(payload, WebhookHeaders.fromMap(headers), options);
   }
 
   /**
@@ -242,13 +256,18 @@ public final class Webhooks {
    */
   public static WebhookEvent verifyParsed(
       JsonNode payload, Function<String, @Nullable String> headers, VerifyOptions options) {
+    return verifyParsed(payload, WebhookHeaders.fromLookup(headers), options);
+  }
+
+  private static WebhookEvent verifyParsed(
+      JsonNode payload, WebhookHeaders headers, VerifyOptions options) {
     List<String> secrets = secrets(options);
     if (!payload.isObject()) {
       throw new WebhookVerificationException(
           Reason.INVALID_PAYLOAD, "The body is not a JSON object");
     }
     ObjectNode object = ((ObjectNode) payload).deepCopy();
-    checkTimestamp(object, headers, options);
+    checkTimestamp(object, headers.timestamp, options);
     requireAnySignature(headers);
     return verifyCanonicalOrSimple(object, headers, secrets, false);
   }
