@@ -61,7 +61,10 @@ public final class ClientOptions {
     this.accountBaseUrl = baseUrl(b.accountBaseUrl, "accountBaseUrl");
     this.timeout = b.timeout;
     this.maxRetries = b.maxRetries;
-    this.defaultHeaders = Collections.unmodifiableMap(new LinkedHashMap<>(b.defaultHeaders));
+    this.defaultHeaders =
+        b.defaultHeaders.isEmpty()
+            ? Map.of()
+            : Collections.unmodifiableMap(new LinkedHashMap<>(b.defaultHeaders));
     this.transport = transport;
     String log = env.apply("DIDIT_LOG");
     this.debugLogging =
@@ -484,15 +487,24 @@ public final class ClientOptions {
     public ClientOptions build() {
       HttpTransport chosen = transport;
       if (chosen == null) {
-        chosen =
-            httpClient != null
-                ? new JdkHttpTransport(httpClient)
-                : JdkHttpTransport.create(
-                    timeout.compareTo(Duration.ofSeconds(30)) < 0
-                        ? timeout
-                        : Duration.ofSeconds(30));
+        if (httpClient != null) {
+          chosen = new JdkHttpTransport(httpClient);
+        } else if (timeout.compareTo(DEFAULT_CONNECT_TIMEOUT) >= 0) {
+          chosen = DefaultTransport.INSTANCE;
+        } else {
+          chosen = JdkHttpTransport.create(timeout);
+        }
       }
       return new ClientOptions(this, chosen);
     }
+  }
+
+  private static final Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(30);
+
+  /**
+   * Shared thread-safe default transport so repeated default client builds reuse one HttpClient.
+   */
+  private static final class DefaultTransport {
+    static final JdkHttpTransport INSTANCE = JdkHttpTransport.create(DEFAULT_CONNECT_TIMEOUT);
   }
 }

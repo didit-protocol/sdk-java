@@ -75,7 +75,7 @@ public final class SessionsBatchDeleteParams extends JsonModel {
   }
 
   /**
-   * Override the application's <code>face_retention_policy</code> for this deletion. <code>true</code> keeps one image-free face biometric template anchored to the session's User after the session is deleted; <code>false</code> deletes the face embedding with the session; omit or <code>null</code> to follow the application policy. Ignored for KYB sessions and for sessions without a face embedding.
+   * Override the application's <code>face_retention_policy</code> for this deletion. <code>true</code> keeps one image-free face biometric template anchored to the session's User after the session is deleted; <code>false</code> deletes the face embedding with the session; omit or <code>null</code> to follow the application policy. Ignored for KYB sessions. Retention is requested when this is <code>true</code>, or when it is omitted or <code>null</code> and the application policy is <code>retain_until_user_deleted</code>. A KYC session that US state biometric rules cover and whose <code>biometric_retention.deletes_at</code> has already passed never keeps a template: it reports <code>deleted</code> if it had a face record and <code>none</code> if it had none, even without a linked User. Otherwise, when retention is requested for a KYC session with no linked User the outcome is <code>ineligible_no_vendor_user</code>, even if no face was indexed; when retention is not requested a KYC session reports <code>deleted</code> if it had a face record and <code>none</code> if it had none. With a linked User and no indexed face the outcome is <code>none</code> and nothing is retained.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -85,7 +85,7 @@ public final class SessionsBatchDeleteParams extends JsonModel {
   }
 
   /**
-   * Finite retention duration, in days, for a retained template. Required when a template is retained unless the application already sets <code>face_retention_days</code>. The template's <code>expires_at</code> is the earliest of this duration, the application's general data-retention window, and <code>face_retention_deadline</code>.
+   * Finite retention duration, in days, for a retained template. Required when a template is retained unless the application already sets <code>face_retention_days</code>. The template's <code>expires_at</code> is the earliest of this duration, the application's general data-retention window, <code>face_retention_deadline</code>, and the session's <code>biometric_retention.deletes_at</code> when US state biometric rules cover the session.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -95,7 +95,7 @@ public final class SessionsBatchDeleteParams extends JsonModel {
   }
 
   /**
-   * Optional hard expiry for a retained template. Must be in the future.
+   * Optional hard expiry for a retained template. Must be in the future. The template expires at the earliest of <code>face_retention_days</code>, the application's data-retention window, this deadline, and the session's <code>biometric_retention.deletes_at</code> when US state biometric rules cover the session.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -338,7 +338,7 @@ public final class SessionsBatchDeleteParams extends JsonModel {
     }
 
     /**
-     * Override the application's <code>face_retention_policy</code> for this deletion. <code>true</code> keeps one image-free face biometric template anchored to the session's User after the session is deleted; <code>false</code> deletes the face embedding with the session; omit or <code>null</code> to follow the application policy. Ignored for KYB sessions and for sessions without a face embedding.
+     * Override the application's <code>face_retention_policy</code> for this deletion. <code>true</code> keeps one image-free face biometric template anchored to the session's User after the session is deleted; <code>false</code> deletes the face embedding with the session; omit or <code>null</code> to follow the application policy. Ignored for KYB sessions. Retention is requested when this is <code>true</code>, or when it is omitted or <code>null</code> and the application policy is <code>retain_until_user_deleted</code>. A KYC session that US state biometric rules cover and whose <code>biometric_retention.deletes_at</code> has already passed never keeps a template: it reports <code>deleted</code> if it had a face record and <code>none</code> if it had none, even without a linked User. Otherwise, when retention is requested for a KYC session with no linked User the outcome is <code>ineligible_no_vendor_user</code>, even if no face was indexed; when retention is not requested a KYC session reports <code>deleted</code> if it had a face record and <code>none</code> if it had none. With a linked User and no indexed face the outcome is <code>none</code> and nothing is retained.
      *
      * @param retainFaceEmbeddings the value, or {@code null} to send JSON null
      * @return this builder
@@ -348,7 +348,7 @@ public final class SessionsBatchDeleteParams extends JsonModel {
     }
 
     /**
-     * Finite retention duration, in days, for a retained template. Required when a template is retained unless the application already sets <code>face_retention_days</code>. The template's <code>expires_at</code> is the earliest of this duration, the application's general data-retention window, and <code>face_retention_deadline</code>.
+     * Finite retention duration, in days, for a retained template. Required when a template is retained unless the application already sets <code>face_retention_days</code>. The template's <code>expires_at</code> is the earliest of this duration, the application's general data-retention window, <code>face_retention_deadline</code>, and the session's <code>biometric_retention.deletes_at</code> when US state biometric rules cover the session.
      *
      * @param faceRetentionDays the value
      * @return this builder
@@ -358,7 +358,7 @@ public final class SessionsBatchDeleteParams extends JsonModel {
     }
 
     /**
-     * Optional hard expiry for a retained template. Must be in the future.
+     * Optional hard expiry for a retained template. Must be in the future. The template expires at the earliest of <code>face_retention_days</code>, the application's data-retention window, this deadline, and the session's <code>biometric_retention.deletes_at</code> when US state biometric rules cover the session.
      *
      * @param faceRetentionDeadline the value
      * @return this builder

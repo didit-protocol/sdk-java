@@ -81,7 +81,7 @@ public final class ProofOfAddressVerifyParams extends JsonModel {
   }
 
   /**
-   * Country to verify against the document (ISO 3166-1 code, e.g. <code>ARG</code> or <code>AR</code>). A mismatch with the document's country adds <code>POA_COUNTRY_MISMATCH_WITH_PROVIDED</code>, governed by <code>poa_address_mismatch_action</code>.
+   * Country of the holder's address to verify against the document (ISO 3166-1 code, e.g. <code>ARG</code> or <code>AR</code>). It is compared with the country of the address printed on the document (<code>poa_parsed_address.country</code>), not with <code>issuing_state</code>: a different readable address country adds <code>POA_COUNTRY_MISMATCH_WITH_PROVIDED</code>, governed by <code>poa_address_mismatch_action</code>. When the address country cannot be read, no mismatch is raised.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -274,7 +274,7 @@ public final class ProofOfAddressVerifyParams extends JsonModel {
     }
 
     /**
-     * Country to verify against the document (ISO 3166-1 code, e.g. <code>ARG</code> or <code>AR</code>). A mismatch with the document's country adds <code>POA_COUNTRY_MISMATCH_WITH_PROVIDED</code>, governed by <code>poa_address_mismatch_action</code>.
+     * Country of the holder's address to verify against the document (ISO 3166-1 code, e.g. <code>ARG</code> or <code>AR</code>). It is compared with the country of the address printed on the document (<code>poa_parsed_address.country</code>), not with <code>issuing_state</code>: a different readable address country adds <code>POA_COUNTRY_MISMATCH_WITH_PROVIDED</code>, governed by <code>poa_address_mismatch_action</code>. When the address country cannot be read, no mismatch is raised.
      *
      * @param expectedCountry the value
      * @return this builder

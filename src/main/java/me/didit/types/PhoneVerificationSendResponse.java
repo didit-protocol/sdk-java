@@ -61,7 +61,7 @@ public final class PhoneVerificationSendResponse extends JsonModel {
   }
 
   /**
-   * <code>Success</code> — OTP sent to a new verification. <code>Retry</code> — OTP re-sent for the pending verification created by a previous send. <code>Blocked</code> — the anti-fraud layer refused to send; the verification is immediately finalized as <code>Declined</code> and nothing is billed.
+   * <code>Success</code> — OTP sent to a new verification. <code>Retry</code> — OTP re-sent for the pending verification created by a previous send. <code>Blocked</code> — the send was refused, by the anti-fraud layer or because the number is on your block list; the verification is immediately finalized as <code>Declined</code> and nothing is billed.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -81,7 +81,7 @@ public final class PhoneVerificationSendResponse extends JsonModel {
   }
 
   /**
-   * Why a send was <code>Blocked</code> (e.g., <code>repeated_attempts</code>, <code>suspicious</code>, <code>spam</code>). <code>null</code> on <code>Success</code> and <code>Retry</code>.
+   * Why a send was <code>Blocked</code> (e.g., <code>repeated_attempts</code>, <code>suspicious</code>, <code>spam</code>, <code>blocked_by_list</code>). <code>null</code> on <code>Success</code> and <code>Retry</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -164,7 +164,7 @@ public final class PhoneVerificationSendResponse extends JsonModel {
     }
 
     /**
-     * <code>Success</code> — OTP sent to a new verification. <code>Retry</code> — OTP re-sent for the pending verification created by a previous send. <code>Blocked</code> — the anti-fraud layer refused to send; the verification is immediately finalized as <code>Declined</code> and nothing is billed.
+     * <code>Success</code> — OTP sent to a new verification. <code>Retry</code> — OTP re-sent for the pending verification created by a previous send. <code>Blocked</code> — the send was refused, by the anti-fraud layer or because the number is on your block list; the verification is immediately finalized as <code>Declined</code> and nothing is billed.
      *
      * @param status the value
      * @return this builder
@@ -184,7 +184,7 @@ public final class PhoneVerificationSendResponse extends JsonModel {
     }
 
     /**
-     * Why a send was <code>Blocked</code> (e.g., <code>repeated_attempts</code>, <code>suspicious</code>, <code>spam</code>). <code>null</code> on <code>Success</code> and <code>Retry</code>.
+     * Why a send was <code>Blocked</code> (e.g., <code>repeated_attempts</code>, <code>suspicious</code>, <code>spam</code>, <code>blocked_by_list</code>). <code>null</code> on <code>Success</code> and <code>Retry</code>.
      *
      * @param reason the value, or {@code null} to send JSON null
      * @return this builder
@@ -259,7 +259,7 @@ public final class PhoneVerificationSendResponse extends JsonModel {
   }
 
   /**
-   * <code>Success</code> — OTP sent to a new verification. <code>Retry</code> — OTP re-sent for the pending verification created by a previous send. <code>Blocked</code> — the anti-fraud layer refused to send; the verification is immediately finalized as <code>Declined</code> and nothing is billed.
+   * <code>Success</code> — OTP sent to a new verification. <code>Retry</code> — OTP re-sent for the pending verification created by a previous send. <code>Blocked</code> — the send was refused, by the anti-fraud layer or because the number is on your block list; the verification is immediately finalized as <code>Declined</code> and nothing is billed.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */

@@ -3,12 +3,14 @@ package me.didit.core;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import org.jspecify.annotations.Nullable;
 
 /** One HTTP response as returned by an {@link HttpTransport}. Close it to release the body. */
 public final class TransportResponse implements AutoCloseable {
   private final int statusCode;
   private final Headers headers;
-  private final InputStream body;
+  private @Nullable InputStream body;
+  private final byte @Nullable [] bufferedBody;
 
   /**
    * Creates a response.
@@ -21,6 +23,7 @@ public final class TransportResponse implements AutoCloseable {
     this.statusCode = statusCode;
     this.headers = headers;
     this.body = body;
+    this.bufferedBody = null;
   }
 
   /**
@@ -31,7 +34,14 @@ public final class TransportResponse implements AutoCloseable {
    * @param body the response body
    */
   public TransportResponse(int statusCode, Headers headers, byte[] body) {
-    this(statusCode, headers, new ByteArrayInputStream(body.clone()));
+    this(statusCode, headers, body.length == 0 ? body : body.clone(), true);
+  }
+
+  TransportResponse(int statusCode, Headers headers, byte[] body, boolean owned) {
+    this.statusCode = statusCode;
+    this.headers = headers;
+    this.body = null;
+    this.bufferedBody = owned ? body : body.clone();
   }
 
   /**
@@ -58,19 +68,33 @@ public final class TransportResponse implements AutoCloseable {
    * @return the body stream
    */
   public InputStream body() {
-    return body;
+    InputStream current = body;
+    if (current != null) {
+      return current;
+    }
+    byte[] bytes = bufferedBody;
+    InputStream created = new ByteArrayInputStream(bytes == null ? new byte[0] : bytes);
+    body = created;
+    return created;
   }
 
   byte[] readBody() throws IOException {
-    try (InputStream in = body) {
+    if (bufferedBody != null && body == null) {
+      return bufferedBody;
+    }
+    try (InputStream in = body()) {
       return in.readAllBytes();
     }
   }
 
   @Override
   public void close() {
+    InputStream current = body;
+    if (current == null) {
+      return;
+    }
     try {
-      body.close();
+      current.close();
     } catch (IOException e) {
       // Nothing useful to do: the response is being discarded.
     }

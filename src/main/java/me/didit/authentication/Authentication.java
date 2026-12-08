@@ -120,10 +120,13 @@ public final class Authentication {
     this.clock = b.clock;
     HttpTransport t = b.transport;
     if (t == null) {
-      t =
-          b.httpClient != null
-              ? new JdkHttpTransport(b.httpClient)
-              : JdkHttpTransport.create(timeout);
+      if (b.httpClient != null) {
+        t = new JdkHttpTransport(b.httpClient);
+      } else if (timeout.equals(DEFAULT_TIMEOUT)) {
+        t = DefaultTransport.INSTANCE;
+      } else {
+        t = JdkHttpTransport.create(timeout);
+      }
     }
     this.transport = t;
   }
@@ -904,10 +907,7 @@ public final class Authentication {
     params.amount().ifPresent(a -> body.put("amount", a));
     params.currency().ifPresent(c -> body.put("currency", c));
     params.returnTo().ifPresent(r -> body.put("return_to", r));
-    Map<String, String> headers = new LinkedHashMap<>(bearer(accessToken));
-    headers.put("Content-Type", "application/json");
-    return send(
-            "POST", runtime("step-up/"), headers, Json.write(body).getBytes(StandardCharsets.UTF_8))
+    return send("POST", runtime("step-up/"), jsonHeaders(accessToken), jsonBody(body))
         .thenApply(response -> new StepUp(jsonObject(response, "the step-up")));
   }
 
@@ -1034,7 +1034,7 @@ public final class Authentication {
                             jsonObject(response, "the approval options", true))));
   }
 
-  private Map<String, String> jsonHeaders(String accessToken) {
+  private static Map<String, String> jsonHeaders(String accessToken) {
     Map<String, String> headers = new LinkedHashMap<>(bearer(accessToken));
     headers.put("Content-Type", "application/json");
     return headers;
@@ -1146,9 +1146,7 @@ public final class Authentication {
     String body = REDACTED;
     if (bytes.length > 0) {
       try {
-        body =
-            Json.write(
-                redactNode(Json.parseStrict(new String(bytes, StandardCharsets.UTF_8)), secrets));
+        body = Json.write(redactNode(Json.parseStrict(bytes), secrets));
       } catch (UnexpectedResponseException | StackOverflowError e) {
         // Not JSON, or nested past the parser's depth limit or the walk's stack: not JSON.
         body = REDACTED;
@@ -1343,14 +1341,25 @@ public final class Authentication {
     return (ObjectNode) node;
   }
 
+  private static final String USER_AGENT =
+      "didit-java/"
+          + Version.VERSION
+          + " (Java "
+          + System.getProperty("java.version", "unknown")
+          + "; "
+          + System.getProperty("os.name", "unknown")
+          + ")";
+
+  /**
+   * Shared thread-safe default transport so repeated default Authentication builds reuse one
+   * HttpClient.
+   */
+  private static final class DefaultTransport {
+    static final JdkHttpTransport INSTANCE = JdkHttpTransport.create(DEFAULT_TIMEOUT);
+  }
+
   private static String userAgent() {
-    return "didit-java/"
-        + Version.VERSION
-        + " (Java "
-        + System.getProperty("java.version", "unknown")
-        + "; "
-        + System.getProperty("os.name", "unknown")
-        + ")";
+    return USER_AGENT;
   }
 
   private static <T> T await(CompletableFuture<T> future) {

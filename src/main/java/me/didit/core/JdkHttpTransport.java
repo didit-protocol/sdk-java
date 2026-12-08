@@ -1,6 +1,5 @@
 package me.didit.core;
 
-import java.io.ByteArrayInputStream;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -43,7 +42,7 @@ public final class JdkHttpTransport implements HttpTransport {
 
   @Override
   public CompletableFuture<TransportResponse> send(TransportRequest request) {
-    byte[] body = request.body();
+    byte[] body = request.rawBody();
     HttpRequest.BodyPublisher publisher =
         body.length == 0
             ? HttpRequest.BodyPublishers.noBody()
@@ -69,8 +68,6 @@ public final class JdkHttpTransport implements HttpTransport {
         .thenApply(
             r ->
                 new TransportResponse(
-                    r.statusCode(),
-                    Headers.of(r.headers().map()),
-                    new ByteArrayInputStream(r.body())));
+                    r.statusCode(), Headers.of(r.headers().map()), r.body(), true));
   }
 }

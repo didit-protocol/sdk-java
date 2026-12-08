@@ -59,10 +59,19 @@ public final class ApiRequest {
     this.api = b.api;
     this.auth = b.auth;
     this.applicationScoped = b.applicationScoped;
-    this.pathParams = Collections.unmodifiableMap(new LinkedHashMap<>(b.pathParams));
+    this.pathParams =
+        b.pathParams.isEmpty()
+            ? Map.of()
+            : Collections.unmodifiableMap(new LinkedHashMap<>(b.pathParams));
     this.params = b.params;
-    this.queryFields = Collections.unmodifiableMap(new LinkedHashMap<>(b.queryFields));
-    this.headerFields = Collections.unmodifiableMap(new LinkedHashMap<>(b.headerFields));
+    this.queryFields =
+        b.queryFields.isEmpty()
+            ? Map.of()
+            : Collections.unmodifiableMap(new LinkedHashMap<>(b.queryFields));
+    this.headerFields =
+        b.headerFields.isEmpty()
+            ? Map.of()
+            : Collections.unmodifiableMap(new LinkedHashMap<>(b.headerFields));
     this.bodyEncoding = b.params == null ? BodyEncoding.NONE : b.bodyEncoding;
     this.accept = b.accept;
   }

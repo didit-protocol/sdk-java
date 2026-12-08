@@ -15,6 +15,7 @@ import java.util.Map;
  */
 final class Multipart {
   private static final SecureRandom RANDOM = new SecureRandom();
+  private static final char[] HEX_LOWER = "0123456789abcdef".toCharArray();
 
   private final String boundary;
   private final ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -26,9 +27,9 @@ final class Multipart {
   static Multipart encode(ObjectNode fields, Map<String, List<FileUpload>> files) {
     byte[] random = new byte[16];
     RANDOM.nextBytes(random);
-    StringBuilder boundary = new StringBuilder("didit-");
+    StringBuilder boundary = new StringBuilder(38).append("didit-");
     for (byte b : random) {
-      boundary.append(String.format(java.util.Locale.ROOT, "%02x", b & 0xff));
+      boundary.append(HEX_LOWER[(b >>> 4) & 0x0f]).append(HEX_LOWER[b & 0x0f]);
     }
     Multipart multipart = new Multipart(boundary.toString());
     for (Map.Entry<String, JsonNode> field : fields.properties()) {
@@ -86,7 +87,7 @@ final class Multipart {
             + quote(file.fileName())
             + "\"\r\n");
     write("Content-Type: " + file.contentType().replaceAll("[\\r\\n]", "") + "\r\n\r\n");
-    out.writeBytes(file.read());
+    out.writeBytes(file.rawBytes());
     write("\r\n");
   }
 
