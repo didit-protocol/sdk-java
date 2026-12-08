@@ -1416,6 +1416,7 @@ public final class Authentication {
       this.proxySelector = proxySelector;
     }
 
+    @SuppressWarnings("ReferenceEquality")
     boolean matches(SSLContext currentSsl, @Nullable ProxySelector currentProxy) {
       return sslContext == currentSsl && proxySelector == currentProxy;
     }
