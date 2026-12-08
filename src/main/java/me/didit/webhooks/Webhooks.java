@@ -57,15 +57,34 @@ public final class Webhooks {
 
   private static final char[] HEX_LOWER = "0123456789abcdef".toCharArray();
 
-  private static final ThreadLocal<Mac> HMAC_SHA256 =
-      ThreadLocal.withInitial(
-          () -> {
-            try {
-              return Mac.getInstance("HmacSHA256");
-            } catch (NoSuchAlgorithmException e) {
-              throw new IllegalStateException("HmacSHA256 is not available", e);
-            }
-          });
+  private static final ThreadLocal<CachedMac> HMAC_SHA256 =
+      ThreadLocal.withInitial(CachedMac::new);
+
+  private static final class CachedMac {
+    final Mac mac;
+    @Nullable String secret;
+
+    CachedMac() {
+      try {
+        this.mac = Mac.getInstance("HmacSHA256");
+      } catch (NoSuchAlgorithmException e) {
+        throw new IllegalStateException("HmacSHA256 is not available", e);
+      }
+    }
+
+    byte[] compute(String key, byte[] message) {
+      if (!key.equals(secret)) {
+        try {
+          mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+          secret = key;
+        } catch (InvalidKeyException e) {
+          secret = null;
+          throw new IllegalStateException("HmacSHA256 key initialization failed", e);
+        }
+      }
+      return mac.doFinal(message);
+    }
+  }
 
   private static final ObjectMapper STRICT =
       JsonMapper.builder()
@@ -603,13 +622,7 @@ public final class Webhooks {
   }
 
   static byte[] hmacBytes(String secret, byte[] message) {
-    try {
-      Mac mac = HMAC_SHA256.get();
-      mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-      return mac.doFinal(message);
-    } catch (InvalidKeyException e) {
-      throw new IllegalStateException("HmacSHA256 key initialization failed", e);
-    }
+    return HMAC_SHA256.get().compute(secret, message);
   }
 
   static String hmac(String secret, byte[] message) {

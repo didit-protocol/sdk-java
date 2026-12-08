@@ -124,7 +124,6 @@ final class ApiClientTest {
 
   @Test
   void configurationErrorsHappenBeforeSending() {
-    ApiClient noKey = new ApiClient(options().environment(n -> null).build().toBuilder().build());
     ClientOptions withoutKey =
         ClientOptions.builder().environment(name -> null).transport(transport).build();
     ConfigurationException e =

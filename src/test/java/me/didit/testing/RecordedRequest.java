@@ -75,10 +75,6 @@ public final class RecordedRequest {
     return request.body();
   }
 
-  public String bodyText() {
-    return new String(request.body(), StandardCharsets.UTF_8);
-  }
-
   /** Text fields of a multipart body, by name, in order. */
   public Map<String, List<String>> multipartFields() {
     Map<String, List<String>> out = new LinkedHashMap<>();
