@@ -47,6 +47,7 @@ public final class ApiClient {
   static final Duration MAX_BACKOFF = Duration.ofSeconds(8);
   static final Duration MAX_RETRY_AFTER = Duration.ofSeconds(60);
   private static final byte[] EMPTY_BODY = new byte[0];
+  private static final String REDACTED = "[REDACTED]";
   private static final System.Logger LOGGER = System.getLogger("me.didit");
 
   private final ClientOptions options;
@@ -149,6 +150,7 @@ public final class ApiClient {
     final boolean streaming;
     final String logPath;
     final boolean hasIdempotencyKey;
+    final List<String> secrets;
 
     Prepared(
         String method,
@@ -159,7 +161,8 @@ public final class ApiClient {
         int maxRetries,
         boolean streaming,
         String logPath,
-        boolean hasIdempotencyKey) {
+        boolean hasIdempotencyKey,
+        List<String> secrets) {
       this.method = method;
       this.uri = uri;
       this.headers = headers;
@@ -169,6 +172,7 @@ public final class ApiClient {
       this.streaming = streaming;
       this.logPath = logPath;
       this.hasIdempotencyKey = hasIdempotencyKey;
+      this.secrets = secrets;
     }
   }
 
@@ -293,7 +297,23 @@ public final class ApiClient {
         ro.maxRetries().orElse(options.maxRetries()),
         streaming,
         request.method + " " + uri.getRawPath(),
-        keyed);
+        keyed,
+        collectSecrets(ro, options));
+  }
+
+  private static List<String> collectSecrets(RequestOptions ro, ClientOptions options) {
+    String key = ro.apiKey().or(options::apiKey).orElse(null);
+    String tok = ro.accountToken().or(options::accountToken).orElse(null);
+    if (key != null && tok != null && !key.equals(tok)) {
+      return List.of(key, tok);
+    }
+    if (key != null) {
+      return List.of(key);
+    }
+    if (tok != null) {
+      return List.of(tok);
+    }
+    return List.of();
   }
 
   private static final String IDEMPOTENCY_KEY = "Idempotency-Key";
@@ -445,7 +465,11 @@ public final class ApiClient {
     } else if (cause instanceof IOException || cause instanceof TimeoutException) {
       failure =
           new ApiConnectionException(
-              "Connection error on " + prepared.logPath + ": " + describe(cause), cause);
+              "Connection error on "
+                  + prepared.logPath
+                  + ": "
+                  + redactText(describe(cause), prepared.secrets),
+              cause);
     } else if (cause instanceof DiditException) {
       failure = (DiditException) cause;
     } else {
