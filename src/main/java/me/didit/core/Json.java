@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.json.JsonReadFeature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
 import com.fasterxml.jackson.databind.cfg.JsonNodeFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
@@ -33,6 +34,9 @@ public final class Json {
           .disable(StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION)
           .disable(JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS)
           .build();
+
+  private static final ObjectReader STRICT_READER =
+      MAPPER.readerFor(JsonNode.class).with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
   private static final Pattern SECRET_KEY =
       Pattern.compile("(?i).*(api_key|apikey|secret|password|token|authorization).*");
@@ -73,10 +77,7 @@ public final class Json {
    */
   public static JsonNode parseStrict(String text) {
     try {
-      return MAPPER
-          .readerFor(JsonNode.class)
-          .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-          .readTree(text);
+      return STRICT_READER.readTree(text);
     } catch (JsonProcessingException e) {
       throw new UnexpectedResponseException("Invalid JSON: " + e.getOriginalMessage(), e);
     }
@@ -91,10 +92,7 @@ public final class Json {
    */
   public static JsonNode parseStrict(byte[] bytes) {
     try {
-      return MAPPER
-          .readerFor(JsonNode.class)
-          .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-          .readTree(bytes);
+      return STRICT_READER.readTree(bytes);
     } catch (IOException e) {
       throw new UnexpectedResponseException("Invalid JSON: " + e.getMessage(), e);
     }
