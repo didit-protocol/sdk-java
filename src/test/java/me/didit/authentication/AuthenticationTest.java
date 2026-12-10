@@ -1841,6 +1841,33 @@ final class AuthenticationTest {
           Authentication.create("https://acme.auth.didit.me").transport();
       org.junit.jupiter.api.Assertions.assertNotSame(
           afterProxy, afterSsl, "SSLContext change must build a new transport");
+
+      // When ProxySelector.getDefault() is disallowed by a SecurityManager, skip the cache and
+      // delegate to JdkHttpTransport.create without failing client construction.
+      me.didit.core.JdkHttpTransport fallback1 =
+          Authentication.sharedDefaultTransport(
+              () -> {
+                throw new SecurityException("getProxySelector denied");
+              });
+      me.didit.core.JdkHttpTransport fallback2 =
+          Authentication.sharedDefaultTransport(
+              () -> {
+                throw new SecurityException("getProxySelector denied");
+              });
+      org.junit.jupiter.api.Assertions.assertNotSame(afterSsl, fallback1);
+      org.junit.jupiter.api.Assertions.assertNotSame(fallback1, fallback2);
+      org.junit.jupiter.api.Assertions.assertSame(
+          afterSsl,
+          Authentication.sharedDefaultTransport(() -> customProxy),
+          "SecurityException fallback must not corrupt the cached transport");
+
+      // A legitimate null default ProxySelector is still cached.
+      java.net.ProxySelector.setDefault(null);
+      me.didit.core.HttpTransport noProxy1 =
+          Authentication.create("https://acme.auth.didit.me").transport();
+      me.didit.core.HttpTransport noProxy2 =
+          Authentication.create("https://acme.auth.didit.me").transport();
+      org.junit.jupiter.api.Assertions.assertSame(noProxy1, noProxy2);
     } finally {
       javax.net.ssl.SSLContext.setDefault(originalSsl);
       java.net.ProxySelector.setDefault(originalProxy);
