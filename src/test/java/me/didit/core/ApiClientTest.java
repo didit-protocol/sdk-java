@@ -996,9 +996,7 @@ final class ApiClientTest {
         transportTimeout.getMessage());
 
     transport.answer(
-        r ->
-            CompletableFuture.failedFuture(
-                new RateLimitException("429", null, Headers.empty())));
+        r -> CompletableFuture.failedFuture(new RateLimitException("429", null, Headers.empty())));
     RateLimitException transportStatus =
         assertThrows(
             RateLimitException.class,
@@ -1069,12 +1067,12 @@ final class ApiClientTest {
             ApiStatusException.class,
             () -> ApiClient.await(c.send(listReq, RequestOptions.none(), JSON, rawEchoTarget)));
     assertFalse(httpError.getMessage().contains(key), httpError.getMessage());
-    assertTrue(httpError.getMessage().contains("/v3/pets/[REDACTED]/page2"), httpError.getMessage());
+    assertTrue(
+        httpError.getMessage().contains("/v3/pets/[REDACTED]/page2"), httpError.getMessage());
 
     // Over-percent-encoded ASCII and multi-byte UTF-8 next-page paths are also redacted.
     String utfKey = "caf\u00e9/key-" + "3".repeat(8);
-    String overEncoded =
-        "%63af%c3%a9%2fkey-" + "3".repeat(8);
+    String overEncoded = "%63af%c3%a9%2fkey-" + "3".repeat(8);
     ApiClient utfClient = new ApiClient(options().apiKey(utfKey).maxRetries(0).build());
     URI utfTarget = URI.create("https://verification.didit.me/v3/pets/" + overEncoded + "/next");
     transport.fail(new HttpTimeoutException("timed out"));

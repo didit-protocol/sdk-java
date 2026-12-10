@@ -870,8 +870,7 @@ public final class Authentication {
    * @return a future completed with the session
    */
   public CompletableFuture<AuthenticationSession> getSessionAsync(String accessToken) {
-    return send(
-            "GET", runtime("session/"), bearer(accessToken), new byte[0], List.of(), true, null)
+    return send("GET", runtime("session/"), bearer(accessToken), new byte[0], List.of(), true, null)
         .thenApply(
             response ->
                 new AuthenticationSession(jsonObject(response, "the session", false, true)));
@@ -1013,8 +1012,7 @@ public final class Authentication {
         .thenApply(
             response ->
                 redactingUnexpected(
-                    () ->
-                        new AgentConsent(jsonObject(response, "the agent consent", true, true))));
+                    () -> new AgentConsent(jsonObject(response, "the agent consent", true, true))));
   }
 
   /**

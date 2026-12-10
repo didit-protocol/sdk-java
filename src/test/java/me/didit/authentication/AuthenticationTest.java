@@ -2175,7 +2175,11 @@ final class AuthenticationTest {
                   }
                 }));
     Authentication tokenAuth =
-        Authentication.builder().issuer(StubIssuer.ISSUER).transport(tokenIssuer).clock(clock).build();
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(tokenIssuer)
+            .clock(clock)
+            .build();
     ApiConnectionException refreshEx =
         assertThrows(ApiConnectionException.class, () -> tokenAuth.refresh(refreshTok));
     assertFalse(traceOf(refreshEx).contains(refreshTok), traceOf(refreshEx));
