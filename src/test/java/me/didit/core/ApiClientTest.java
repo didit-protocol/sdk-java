@@ -730,6 +730,443 @@ final class ApiClientTest {
   }
 
   @Test
+  void streamingBinaryDownloadSanitizesReadAndCloseFailuresWithoutBuffering() throws Exception {
+    String key = "stream-pdf-key-" + "1".repeat(8);
+    ApiClient c = new ApiClient(options().apiKey(key).maxRetries(0).build());
+    ApiRequest pdfReq =
+        ApiRequest.builder("GET", "/v3/session/{id}/generate-pdf/")
+            .pathParam("id", "s-1")
+            .accept("application/pdf")
+            .build();
+
+    // 1. Streaming does not buffer: future completes before a single byte is read, and reading via
+    // bytes() after completion sanitizes UncheckedIOException (including suppressed close errors).
+    java.util.concurrent.atomic.AtomicInteger readCalls =
+        new java.util.concurrent.atomic.AtomicInteger();
+    transport.answer(
+        r ->
+            CompletableFuture.completedFuture(
+                new TransportResponse(
+                    200,
+                    Headers.of(Map.of("Content-Type", List.of("application/pdf"))),
+                    new java.io.InputStream() {
+                      @Override
+                      public int read() {
+                        readCalls.incrementAndGet();
+                        throw new java.io.UncheckedIOException(
+                            new IOException("pdf read failed " + key));
+                      }
+
+                      @Override
+                      public void close() {
+                        throw new java.io.UncheckedIOException(
+                            new IOException("pdf close suppressed " + key));
+                      }
+                    })));
+    CompletableFuture<RawResponse<BinaryResponse>> future =
+        c.executeAsync(pdfReq, RequestOptions.none(), Responses.binary());
+    BinaryResponse failingRead = future.get().data();
+    assertEquals(0, readCalls.get(), "Streaming download must not buffer before consumption");
+    java.io.UncheckedIOException bytesEx =
+        assertThrows(java.io.UncheckedIOException.class, failingRead::bytes);
+    assertTrue(readCalls.get() > 0);
+    String bytesTrace = stackTraceOf(bytesEx);
+    assertFalse(bytesTrace.contains(key), bytesTrace);
+    assertFalse(bytesTrace.contains("pdf read failed"), bytesTrace);
+    assertFalse(bytesTrace.contains("pdf close suppressed"), bytesTrace);
+
+    // 2. Unchecked close() failure after a clean EOF on bytes() is also sanitized.
+    transport.answer(
+        r ->
+            CompletableFuture.completedFuture(
+                new TransportResponse(
+                    200,
+                    Headers.empty(),
+                    new java.io.InputStream() {
+                      @Override
+                      public int read() {
+                        return -1;
+                      }
+
+                      @Override
+                      public void close() {
+                        throw new java.io.UncheckedIOException(
+                            new IOException("pdf close only " + key));
+                      }
+                    })));
+    BinaryResponse failingCloseOnBytes =
+        c.executeAsync(pdfReq, RequestOptions.none(), Responses.binary()).get().data();
+    java.io.UncheckedIOException closeBytesEx =
+        assertThrows(java.io.UncheckedIOException.class, failingCloseOnBytes::bytes);
+    assertFalse(stackTraceOf(closeBytesEx).contains(key), stackTraceOf(closeBytesEx));
+
+    // 3. BinaryResponse.close() must not leak an UncheckedIOException from the transport stream.
+    java.util.concurrent.atomic.AtomicInteger closeCalls =
+        new java.util.concurrent.atomic.AtomicInteger();
+    transport.answer(
+        r ->
+            CompletableFuture.completedFuture(
+                new TransportResponse(
+                    200,
+                    Headers.empty(),
+                    new java.io.InputStream() {
+                      @Override
+                      public int read() {
+                        return -1;
+                      }
+
+                      @Override
+                      public void close() {
+                        closeCalls.incrementAndGet();
+                        throw new java.io.UncheckedIOException(
+                            new IOException("discard close " + key));
+                      }
+                    })));
+    BinaryResponse closingPdf =
+        c.executeAsync(pdfReq, RequestOptions.none(), Responses.binary()).get().data();
+    closingPdf.close();
+    assertEquals(1, closeCalls.get());
+
+    // 4. writeTo(Path) sanitizes streaming read failures after completion.
+    transport.answer(
+        r ->
+            CompletableFuture.completedFuture(
+                new TransportResponse(
+                    200,
+                    Headers.empty(),
+                    new java.io.InputStream() {
+                      @Override
+                      public int read() {
+                        throw new java.io.UncheckedIOException(
+                            new IOException("writeTo read " + key));
+                      }
+                    })));
+    BinaryResponse failingWrite =
+        c.executeAsync(pdfReq, RequestOptions.none(), Responses.binary()).get().data();
+    java.nio.file.Path tmp = java.nio.file.Files.createTempFile("didit-stream", ".pdf");
+    try {
+      java.io.UncheckedIOException writeEx =
+          assertThrows(java.io.UncheckedIOException.class, () -> failingWrite.writeTo(tmp));
+      assertFalse(stackTraceOf(writeEx).contains(key), stackTraceOf(writeEx));
+      assertFalse(stackTraceOf(writeEx).contains("writeTo read"), stackTraceOf(writeEx));
+    } finally {
+      java.nio.file.Files.deleteIfExists(tmp);
+    }
+
+    // 5. Direct stream() consumption sanitizes every InputStream operation after completion.
+    transport.answer(
+        r ->
+            CompletableFuture.completedFuture(
+                new TransportResponse(
+                    200,
+                    Headers.empty(),
+                    new java.io.InputStream() {
+                      @Override
+                      public int read() {
+                        throw new java.io.UncheckedIOException(
+                            new IOException("direct read " + key));
+                      }
+
+                      @Override
+                      public long skip(long n) {
+                        throw new IllegalStateException("direct skip " + key);
+                      }
+
+                      @Override
+                      public int available() {
+                        throw new IllegalStateException("direct available " + key);
+                      }
+
+                      @Override
+                      public void reset() {
+                        throw new IllegalStateException("direct reset " + key);
+                      }
+
+                      @Override
+                      public void mark(int readlimit) {
+                        throw new IllegalStateException("direct mark " + key);
+                      }
+
+                      @Override
+                      public boolean markSupported() {
+                        throw new IllegalStateException("direct markSupported " + key);
+                      }
+
+                      @Override
+                      public void close() {
+                        throw new java.io.UncheckedIOException(
+                            new IOException("direct close " + key));
+                      }
+                    })));
+    BinaryResponse directPdf =
+        c.executeAsync(pdfReq, RequestOptions.none(), Responses.binary()).get().data();
+    java.io.InputStream in = directPdf.stream();
+    byte[] buf = new byte[4];
+    for (org.junit.jupiter.api.function.Executable op :
+        List.<org.junit.jupiter.api.function.Executable>of(
+            in::read,
+            () -> in.read(buf),
+            () -> in.read(buf, 0, 4),
+            in::readAllBytes,
+            () -> in.readNBytes(4),
+            () -> in.readNBytes(buf, 0, 4),
+            () -> in.skip(1),
+            in::available,
+            in::reset,
+            () -> in.transferTo(java.io.OutputStream.nullOutputStream()),
+            in::close)) {
+      IOException ioEx = assertThrows(IOException.class, op);
+      assertFalse(stackTraceOf(ioEx).contains(key), stackTraceOf(ioEx));
+    }
+    java.io.UncheckedIOException markEx =
+        assertThrows(java.io.UncheckedIOException.class, () -> in.mark(8));
+    assertFalse(stackTraceOf(markEx).contains(key), stackTraceOf(markEx));
+    java.io.UncheckedIOException markSuppEx =
+        assertThrows(java.io.UncheckedIOException.class, in::markSupported);
+    assertFalse(stackTraceOf(markSuppEx).contains(key), stackTraceOf(markSuppEx));
+    // Standard argument validation still runs before delegating.
+    assertThrows(IndexOutOfBoundsException.class, () -> in.read(buf, -1, 2));
+    assertThrows(IllegalArgumentException.class, () -> in.readNBytes(-1));
+    assertEquals(0, in.read(buf, 0, 0));
+
+    // 6. Healthy authenticated streaming download still streams lazily and supports all InputStream
+    // operations cleanly.
+    byte[] payload = "%PDF-1.7-stream".getBytes(StandardCharsets.UTF_8);
+    java.util.concurrent.atomic.AtomicInteger healthyReads =
+        new java.util.concurrent.atomic.AtomicInteger();
+    transport.answer(
+        r ->
+            CompletableFuture.completedFuture(
+                new TransportResponse(
+                    200,
+                    Headers.of(Map.of("Content-Type", List.of("application/pdf"))),
+                    new java.io.ByteArrayInputStream(payload) {
+                      @Override
+                      public synchronized int read(byte[] b, int off, int len) {
+                        healthyReads.incrementAndGet();
+                        return super.read(b, off, len);
+                      }
+                    })));
+    BinaryResponse healthy =
+        c.executeAsync(pdfReq, RequestOptions.none(), Responses.binary()).get().data();
+    assertEquals(0, healthyReads.get(), "Healthy streaming download must remain lazy");
+    try (java.io.InputStream hs = healthy.stream()) {
+      assertTrue(hs.markSupported());
+      assertEquals(payload.length, hs.available());
+      hs.mark(16);
+      assertEquals('%', hs.read());
+      assertEquals(3, hs.skip(3));
+      byte[] chunk = new byte[4];
+      assertEquals(4, hs.read(chunk));
+      assertEquals("-1.7", new String(chunk, StandardCharsets.UTF_8));
+      byte[] tail = hs.readNBytes(7);
+      assertEquals("-stream", new String(tail, StandardCharsets.UTF_8));
+      hs.reset();
+      byte[] head = new byte[4];
+      assertEquals(4, hs.readNBytes(head, 0, 4));
+      assertEquals("%PDF", new String(head, StandardCharsets.UTF_8));
+      assertEquals("-1.7-stream", new String(hs.readAllBytes(), StandardCharsets.UTF_8));
+    }
+  }
+
+  @Test
+  void redactsCredentialsFromDiagnosticRequestPathsWithoutChangingRequestUri() {
+    String key = "path/secret-key-" + "2".repeat(8);
+    String keyPrefix = key.substring(0, key.length() - 3);
+    String lowerEncodedKey = key.replace("/", "%2f");
+    ApiClient c = new ApiClient(options().apiKey(key).maxRetries(0).debugLogging(false).build());
+
+    // Same-origin next-page URI containing raw, truncated, or lowercase percent-encoded credential.
+    URI echoedTarget =
+        URI.create("https://verification.didit.me/v3/pets/" + lowerEncodedKey + "/next?offset=2");
+    ApiRequest listReq = ApiRequest.builder("GET", "/v3/pets/").build();
+
+    // Timeout with debug logging off must redact the diagnostic path while keeping the request URI.
+    transport.fail(new HttpTimeoutException("timed out"));
+    ApiTimeoutException timeoutEx =
+        assertThrows(
+            ApiTimeoutException.class,
+            () -> ApiClient.await(c.send(listReq, RequestOptions.none(), JSON, echoedTarget)));
+    assertEquals(
+        echoedTarget,
+        transport.requests().get(transport.requests().size() - 1).uri(),
+        "Actual request URI must stay unchanged");
+    assertFalse(timeoutEx.getMessage().contains(key), timeoutEx.getMessage());
+    assertFalse(timeoutEx.getMessage().contains(lowerEncodedKey), timeoutEx.getMessage());
+    assertFalse(timeoutEx.getMessage().contains(keyPrefix), timeoutEx.getMessage());
+    assertTrue(timeoutEx.getMessage().contains("/v3/pets/[REDACTED]/next"), timeoutEx.getMessage());
+
+    // Transport-supplied ApiTimeoutException, ApiStatusException, DiditException, 2xx body read
+    // failure, 2xx malformed JSON, 2xx handler failure, and 401 status error all use the redacted
+    // diagnostic path.
+    URI rawEchoTarget = URI.create("https://verification.didit.me/v3/pets/" + key + "/page2");
+    transport.answer(r -> CompletableFuture.failedFuture(new ApiTimeoutException("raw", null)));
+    ApiTimeoutException transportTimeout =
+        assertThrows(
+            ApiTimeoutException.class,
+            () -> ApiClient.await(c.send(listReq, RequestOptions.none(), JSON, rawEchoTarget)));
+    assertFalse(transportTimeout.getMessage().contains(key), transportTimeout.getMessage());
+    assertTrue(
+        transportTimeout.getMessage().contains("/v3/pets/[REDACTED]/page2"),
+        transportTimeout.getMessage());
+
+    transport.answer(
+        r -> CompletableFuture.failedFuture(new RateLimitException("429", null, Headers.empty())));
+    RateLimitException transportStatus =
+        assertThrows(
+            RateLimitException.class,
+            () -> ApiClient.await(c.send(listReq, RequestOptions.none(), JSON, rawEchoTarget)));
+    assertFalse(transportStatus.getMessage().contains(key), transportStatus.getMessage());
+    assertTrue(
+        transportStatus.getMessage().contains("/v3/pets/[REDACTED]/page2"),
+        transportStatus.getMessage());
+
+    transport.answer(r -> CompletableFuture.failedFuture(new DiditException("boom")));
+    ApiConnectionException transportDidit =
+        assertThrows(
+            ApiConnectionException.class,
+            () -> ApiClient.await(c.send(listReq, RequestOptions.none(), JSON, rawEchoTarget)));
+    assertFalse(transportDidit.getMessage().contains(key), transportDidit.getMessage());
+    assertTrue(
+        transportDidit.getMessage().contains("/v3/pets/[REDACTED]/page2"),
+        transportDidit.getMessage());
+
+    transport.answer(
+        r ->
+            CompletableFuture.completedFuture(
+                new TransportResponse(
+                    200,
+                    Headers.empty(),
+                    new java.io.InputStream() {
+                      @Override
+                      public int read() throws IOException {
+                        throw new IOException("reset");
+                      }
+                    })));
+    ApiConnectionException readFailure =
+        assertThrows(
+            ApiConnectionException.class,
+            () -> ApiClient.await(c.send(listReq, RequestOptions.none(), JSON, rawEchoTarget)));
+    assertFalse(readFailure.getMessage().contains(key), readFailure.getMessage());
+    assertTrue(
+        readFailure.getMessage().contains("/v3/pets/[REDACTED]/page2"), readFailure.getMessage());
+
+    transport.respond(200, "{not json");
+    UnexpectedResponseException badJson =
+        assertThrows(
+            UnexpectedResponseException.class,
+            () -> ApiClient.await(c.send(listReq, RequestOptions.none(), JSON, rawEchoTarget)));
+    assertFalse(badJson.getMessage().contains(key), badJson.getMessage());
+    assertTrue(badJson.getMessage().contains("/v3/pets/[REDACTED]/page2"), badJson.getMessage());
+
+    transport.respond(200, "{}");
+    UnexpectedResponseException decodeFail =
+        assertThrows(
+            UnexpectedResponseException.class,
+            () ->
+                ApiClient.await(
+                    c.send(
+                        listReq,
+                        RequestOptions.none(),
+                        resp -> {
+                          throw new IllegalArgumentException("bad " + key);
+                        },
+                        rawEchoTarget)));
+    assertFalse(decodeFail.getMessage().contains(key), decodeFail.getMessage());
+    assertTrue(
+        decodeFail.getMessage().contains("/v3/pets/[REDACTED]/page2"), decodeFail.getMessage());
+
+    transport.respond(401, "{\"detail\":\"unauthorized\"}");
+    ApiStatusException httpError =
+        assertThrows(
+            ApiStatusException.class,
+            () -> ApiClient.await(c.send(listReq, RequestOptions.none(), JSON, rawEchoTarget)));
+    assertFalse(httpError.getMessage().contains(key), httpError.getMessage());
+    assertTrue(
+        httpError.getMessage().contains("/v3/pets/[REDACTED]/page2"), httpError.getMessage());
+
+    // Over-percent-encoded ASCII and multi-byte UTF-8 next-page paths are also redacted.
+    String utfKey = "caf\u00e9/key-" + "3".repeat(8);
+    String overEncoded = "%63af%c3%a9%2fkey-" + "3".repeat(8);
+    ApiClient utfClient = new ApiClient(options().apiKey(utfKey).maxRetries(0).build());
+    URI utfTarget = URI.create("https://verification.didit.me/v3/pets/" + overEncoded + "/next");
+    transport.fail(new HttpTimeoutException("timed out"));
+    ApiTimeoutException utfTimeout =
+        assertThrows(
+            ApiTimeoutException.class,
+            () -> ApiClient.await(utfClient.send(listReq, RequestOptions.none(), JSON, utfTarget)));
+    assertFalse(utfTimeout.getMessage().contains("caf"), utfTimeout.getMessage());
+    assertFalse(utfTimeout.getMessage().contains("33333333"), utfTimeout.getMessage());
+    assertTrue(
+        utfTimeout.getMessage().contains("/v3/pets/[REDACTED]/next"), utfTimeout.getMessage());
+  }
+
+  @Test
+  void decodingFailuresOn2xxResponsesStayDistinctFromConnectionFailures() {
+    String key = "decode-err-key-" + "4".repeat(8);
+    ApiClient authed = new ApiClient(options().apiKey(key).maxRetries(0).build());
+    ApiRequest post = ApiRequest.builder("POST", "/v3/x/").build();
+
+    // Authenticated caller: unchecked decoding failure in a custom ResponseHandler on a 200
+    // response must be reported as sanitized UnexpectedResponseException, never
+    // ApiConnectionException.
+    transport.respond(200, "{\"ok\":true}");
+    ResponseHandler<String> throwingHandler =
+        response -> {
+          throw new IllegalArgumentException("bad payload echoing " + key);
+        };
+    DiditException decodeEx =
+        assertThrows(
+            DiditException.class,
+            () -> authed.execute(post, RequestOptions.none(), throwingHandler));
+    assertInstanceOf(UnexpectedResponseException.class, decodeEx);
+    assertFalse(decodeEx instanceof ApiConnectionException);
+    assertNull(decodeEx.getCause());
+    assertTrue(decodeEx.getMessage().contains("POST /v3/x/"), decodeEx.getMessage());
+    assertTrue(decodeEx.getMessage().contains("IllegalArgumentException"), decodeEx.getMessage());
+    assertFalse(stackTraceOf(decodeEx).contains(key), stackTraceOf(decodeEx));
+    assertFalse(stackTraceOf(decodeEx).contains("bad payload"), stackTraceOf(decodeEx));
+
+    // Plain DiditException thrown while decoding a 200 response also stays distinct from
+    // ApiConnectionException.
+    transport.respond(200, "{\"ok\":true}");
+    UnexpectedResponseException diditDecodeEx =
+        assertThrows(
+            UnexpectedResponseException.class,
+            () ->
+                authed.execute(
+                    post,
+                    RequestOptions.none(),
+                    response -> {
+                      throw new DiditException("custom decode " + key);
+                    }));
+    assertNull(diditDecodeEx.getCause());
+    assertFalse(stackTraceOf(diditDecodeEx).contains(key), stackTraceOf(diditDecodeEx));
+
+    // Unauthenticated caller: preserves the original RuntimeException (also not a connection
+    // error).
+    ApiClient unauthed =
+        new ApiClient(
+            ClientOptions.builder()
+                .environment(name -> null)
+                .maxRetries(0)
+                .transport(transport)
+                .build());
+    transport.respond(200, "{\"ok\":true}");
+    IllegalArgumentException unauthedEx =
+        assertThrows(
+            IllegalArgumentException.class,
+            () ->
+                unauthed.execute(
+                    ApiRequest.builder("POST", "/v3/x/").auth(ApiRequest.Auth.NONE).build(),
+                    RequestOptions.none(),
+                    response -> {
+                      throw new IllegalArgumentException("unauthed decode error");
+                    }));
+    assertEquals("unauthed decode error", unauthedEx.getMessage());
+  }
+
+  @Test
   void protects2xxDebugLoggingAndDecodingErrorsWithoutChangingSuccessfulResponses() {
     String key = "MixedCase-Diag-Key-" + "6".repeat(8);
     String lowerKey = key.toLowerCase(java.util.Locale.ROOT);
