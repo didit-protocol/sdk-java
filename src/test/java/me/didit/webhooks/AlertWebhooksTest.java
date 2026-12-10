@@ -11,6 +11,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -54,7 +56,7 @@ final class AlertWebhooksTest {
   }
 
   private static VerifyOptions.Builder options(long now, String... secrets) {
-    return VerifyOptions.builder()
+    return VerifyOptions.alertBuilder()
         .secrets(List.of(secrets))
         .clock(Clock.fixed(Instant.ofEpochSecond(now), ZoneOffset.UTC));
   }
@@ -103,6 +105,25 @@ final class AlertWebhooksTest {
         bytes(e.get("body").textValue()),
         Webhooks.lookup(headers(Long.toString(TIMESTAMP), e.get("signature_v2").textValue())),
         at(TIMESTAMP));
+  }
+
+  @Test
+  void signedFixturesMatchSyncedOpenApiExamples() throws IOException {
+    JsonNode webhooks =
+        TestJson.parse(Files.readAllBytes(Path.of("openapi/verification.json"))).get("x-webhooks");
+    Map<String, JsonNode> published = new LinkedHashMap<>();
+    webhooks.fields().forEachRemaining(entry -> {
+      if (entry.getKey().startsWith("alert.")) {
+        published.put(entry.getKey(), entry.getValue()
+            .at("/post/requestBody/content/application~1json/example"));
+      }
+    });
+    Map<String, JsonNode> signed = new LinkedHashMap<>();
+    for (JsonNode fixture : EXAMPLES.get("examples")) {
+      signed.put(fixture.get("webhook_type").textValue(), TestJson.parse(fixture.get("body").textValue()));
+    }
+    assertEquals(EXAMPLES.get("examples").size(), signed.size());
+    assertEquals(published, signed);
   }
 
   @TestFactory
@@ -213,11 +234,10 @@ final class AlertWebhooksTest {
   }
 
   @Test
-  void acceptsTheStringBodyAndTheClientHelper() {
+  void acceptsRawBytesThroughTheStaticAndClientHelpers() {
     String body = example(TestAlertEvent.TYPE).get("body").textValue();
     long now = Instant.now().getEpochSecond();
     Map<String, String> h = sign(body, now, SECRET);
-    assertInstanceOf(TestAlertEvent.class, Webhooks.verifyAlert(body, h, SECRET));
     assertInstanceOf(TestAlertEvent.class, Webhooks.verifyAlert(bytes(body), h, SECRET));
     Didit client = Didit.builder().environment(name -> null).build();
     assertInstanceOf(TestAlertEvent.class, client.webhooks().verifyAlert(bytes(body), h, SECRET));
@@ -349,6 +369,20 @@ final class AlertWebhooksTest {
     assertInstanceOf(TestAlertEvent.class, Webhooks.verifyAlert(raw, h, at(TIMESTAMP - 300)));
     assertEquals(Reason.TIMESTAMP_OUT_OF_TOLERANCE, reject(raw, h, at(TIMESTAMP + 301)));
     assertEquals(Reason.TIMESTAMP_OUT_OF_TOLERANCE, reject(raw, h, at(TIMESTAMP - 301)));
+    Instant signedAt = Instant.ofEpochSecond(TIMESTAMP);
+    VerifyOptions justExpired =
+        options(TIMESTAMP, SECRET)
+            .clock(Clock.fixed(signedAt.plusSeconds(300).plusNanos(1), ZoneOffset.UTC))
+            .build();
+    assertEquals(Reason.TIMESTAMP_OUT_OF_TOLERANCE, reject(raw, h, justExpired));
+    VerifyOptions justBefore =
+        options(TIMESTAMP, SECRET)
+            .clock(Clock.fixed(signedAt.minusMillis(250), ZoneOffset.UTC))
+            .tolerance(Duration.ofMillis(250))
+            .build();
+    String padded = "0".repeat(24) + TIMESTAMP;
+    Map<String, String> paddedHeaders = headers(padded, Webhooks.hmac(SECRET, bytes(padded + "." + body)));
+    assertInstanceOf(TestAlertEvent.class, Webhooks.verifyAlert(raw, paddedHeaders, justBefore));
     // An oversized run of digits is a number far from now, not a malformed header.
     Map<String, String> huge = new LinkedHashMap<>(h);
     huge.put("X-Timestamp", "1".repeat(21));
@@ -392,7 +426,7 @@ final class AlertWebhooksTest {
   }
 
   @Test
-  void checksHeadersBeforeTheBodyIsCopiedOrEncoded() {
+  void checksHeadersBeforeReadingTheBody() {
     String body = example(TestAlertEvent.TYPE).get("body").textValue();
     long now = Instant.now().getEpochSecond();
     Map<String, String> h = sign(body, now, SECRET);
@@ -424,14 +458,12 @@ final class AlertWebhooksTest {
           assertThrows(
                   WebhookVerificationException.class,
                   () ->
-                      Webhooks.verifyAlert(counting, Webhooks.lookup(in), VerifyOptions.of(SECRET)))
+                      Webhooks.authenticateAlert(counting, Webhooks.lookup(in), VerifyOptions.of(SECRET)))
               .reason(),
           c.getKey());
       assertEquals(0, reads.get(), c.getKey());
     }
-    assertInstanceOf(
-        TestAlertEvent.class,
-        Webhooks.verifyAlert(counting, Webhooks.lookup(h), VerifyOptions.of(SECRET)));
+    Webhooks.authenticateAlert(counting, Webhooks.lookup(h), VerifyOptions.of(SECRET));
     assertEquals(1, reads.get());
   }
 
@@ -448,8 +480,11 @@ final class AlertWebhooksTest {
   void parsesTheBytesThatWereSigned() {
     String body = example(TestAlertEvent.TYPE).get("body").textValue();
     byte[] raw = bytes(body);
-    AlertEvent alert = Webhooks.verifyAlert(raw, sign(body, TIMESTAMP, SECRET), at(TIMESTAMP));
+    byte[] authenticated =
+        Webhooks.authenticateAlert(
+            () -> raw, Webhooks.lookup(sign(body, TIMESTAMP, SECRET)), at(TIMESTAMP));
     java.util.Arrays.fill(raw, (byte) ' ');
+    AlertEvent alert = Webhooks.parseVerifiedAlert(authenticated);
     assertEquals(Optional.of("alt_000000000000000c"), alert.alertId());
   }
 
@@ -458,7 +493,7 @@ final class AlertWebhooksTest {
     // Java checks the tolerance when the options are built, before any delivery is verified.
     assertThrows(
         ConfigurationException.class,
-        () -> VerifyOptions.builder().tolerance(Duration.ofSeconds(-1)));
+        () -> VerifyOptions.alertBuilder().tolerance(Duration.ofSeconds(-1)));
   }
 
   @Test
@@ -466,10 +501,9 @@ final class AlertWebhooksTest {
     String body = example(TestAlertEvent.TYPE).get("body").textValue();
     Map<String, String> h = sign(body, TIMESTAMP, SECRET);
     assertThrows(ConfigurationException.class, () -> Webhooks.verifyAlert(bytes(body), h, " "));
-    // An unset DIDIT_ALERT_SECRET reaches either overload as null.
+    // An unset DIDIT_ALERT_SECRET reaches the receiver as null.
     assertThrows(
         ConfigurationException.class, () -> Webhooks.verifyAlert(bytes(body), h, (String) null));
-    assertThrows(ConfigurationException.class, () -> Webhooks.verifyAlert(body, h, (String) null));
     assertThrows(
         ConfigurationException.class,
         () -> Webhooks.verifyAlert(bytes(body), h, options(TIMESTAMP).build()));
@@ -559,6 +593,13 @@ final class AlertWebhooksTest {
     assertEquals(Optional.empty(), badTimes.startedAt());
     assertEquals(Optional.empty(), badTimes.resolvedAt());
     assertEquals(Optional.empty(), badTimes.durationMinutes());
+
+    String recorded = example(ServiceRecoveredAlertEvent.TYPE).get("body").textValue();
+    ServiceRecoveredAlertEvent dates =
+        (ServiceRecoveredAlertEvent) Webhooks.parseAlert(
+            TestJson.parse(recorded.replace("T08:00:00Z", "").replace("T08:15:00Z", "")));
+    assertEquals(Optional.empty(), dates.startedAt());
+    assertEquals(Optional.empty(), dates.resolvedAt());
 
     AlertEvent empty = Webhooks.parseAlert(TestJson.parse("{}"));
     assertInstanceOf(UnknownAlertEvent.class, empty);

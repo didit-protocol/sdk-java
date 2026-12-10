@@ -1,12 +1,7 @@
 package me.didit.webhooks;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.time.temporal.TemporalAccessor;
 import java.util.Optional;
 import me.didit.core.Conv;
 
@@ -103,23 +98,11 @@ public abstract class ServiceStatusAlertEvent extends AlertEvent {
   }
 
   private Optional<OffsetDateTime> incidentTime(String key) {
+    // The shared converter also accepts dates at midnight. Incident fields require a time.
     return dataField(key, Conv.STRING)
-        .flatMap(
-            value -> {
-              String text = value.trim();
-              if (text.length() > 10 && text.charAt(10) == ' ') {
-                text = text.substring(0, 10) + 'T' + text.substring(11);
-              }
-              try {
-                TemporalAccessor parsed = DateTimeFormatter.ISO_DATE_TIME.parseBest(
-                    text, OffsetDateTime::from, LocalDateTime::from);
-                return Optional.of(parsed instanceof OffsetDateTime
-                    ? (OffsetDateTime) parsed
-                    : LocalDateTime.from(parsed).atOffset(ZoneOffset.UTC));
-              } catch (DateTimeParseException e) {
-                return Optional.empty();
-              }
-            });
+        .map(String::trim)
+        .filter(text -> text.indexOf('T') >= 0 || text.indexOf('t') >= 0 || text.indexOf(' ') >= 0)
+        .flatMap(text -> dataField(key, Conv.DATE_TIME));
   }
 
   /**
