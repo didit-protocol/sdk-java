@@ -85,7 +85,7 @@ public abstract class ServiceStatusAlertEvent extends AlertEvent {
    * @return the start time; empty when absent or not an ISO 8601 date-time string
    */
   public final Optional<OffsetDateTime> startedAt() {
-    return dataField("started_at", Conv.DATE_TIME);
+    return incidentTime("started_at");
   }
 
   /**
@@ -94,7 +94,15 @@ public abstract class ServiceStatusAlertEvent extends AlertEvent {
    * @return the end time; empty while open, or when not an ISO 8601 date-time string
    */
   public final Optional<OffsetDateTime> resolvedAt() {
-    return dataField("resolved_at", Conv.DATE_TIME);
+    return incidentTime("resolved_at");
+  }
+
+  private Optional<OffsetDateTime> incidentTime(String key) {
+    // The shared converter also accepts dates at midnight. Incident fields require a time.
+    return dataField(key, Conv.STRING)
+        .map(String::trim)
+        .filter(text -> text.indexOf('T') >= 0 || text.indexOf('t') >= 0 || text.indexOf(' ') >= 0)
+        .flatMap(text -> dataField(key, Conv.DATE_TIME));
   }
 
   /**
