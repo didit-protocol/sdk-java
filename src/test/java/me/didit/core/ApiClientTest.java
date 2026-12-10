@@ -1100,10 +1100,11 @@ final class ApiClientTest {
         response -> {
           throw new IllegalArgumentException("bad payload echoing " + key);
         };
-    UnexpectedResponseException decodeEx =
+    DiditException decodeEx =
         assertThrows(
-            UnexpectedResponseException.class,
+            DiditException.class,
             () -> authed.execute(post, RequestOptions.none(), throwingHandler));
+    assertInstanceOf(UnexpectedResponseException.class, decodeEx);
     assertFalse(decodeEx instanceof ApiConnectionException);
     assertNull(decodeEx.getCause());
     assertTrue(decodeEx.getMessage().contains("POST /v3/x/"), decodeEx.getMessage());
