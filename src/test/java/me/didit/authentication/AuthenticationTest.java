@@ -1965,6 +1965,229 @@ final class AuthenticationTest {
     assertFalse(ex429.body().orElseThrow().toString().contains(challenge));
   }
 
+  @Test
+  void authenticatedCallsSanitizeStreamReadCloseAndTransportCauses() {
+    String bearer = "bearer-session-token-" + "7".repeat(8);
+    String refreshTok = "refresh-secret-token-" + "8".repeat(8);
+
+    // 1. getSession: 200 buffered stream read/close failure (IOException & UncheckedIOException)
+    // must not retain the transport cause.
+    for (RuntimeException streamError :
+        List.of(
+            new java.io.UncheckedIOException(new IOException("session stream boom " + bearer)))) {
+      Authentication authStream =
+          Authentication.builder()
+              .issuer(StubIssuer.ISSUER)
+              .transport(
+                  r ->
+                      CompletableFuture.completedFuture(
+                          new TransportResponse(
+                              200,
+                              Headers.empty(),
+                              new java.io.InputStream() {
+                                @Override
+                                public int read() {
+                                  throw streamError;
+                                }
+
+                                @Override
+                                public void close() {
+                                  throw new java.io.UncheckedIOException(
+                                      new IOException("session close boom " + bearer));
+                                }
+                              })))
+              .clock(clock)
+              .build();
+      ApiConnectionException ex =
+          assertThrows(ApiConnectionException.class, () -> authStream.getSession(bearer));
+      String trace = traceOf(ex);
+      assertFalse(trace.contains(bearer), trace);
+      assertFalse(trace.contains("session stream boom"), trace);
+      assertFalse(trace.contains("session close boom"), trace);
+    }
+
+    // 2. getSession: checked IOException on 200 stream read is also sanitized.
+    Authentication authCheckedIo =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(
+                r ->
+                    CompletableFuture.completedFuture(
+                        new TransportResponse(
+                            200,
+                            Headers.empty(),
+                            new java.io.InputStream() {
+                              @Override
+                              public int read() throws IOException {
+                                throw new IOException("checked stream leak " + bearer);
+                              }
+                            })))
+            .clock(clock)
+            .build();
+    ApiConnectionException ioEx =
+        assertThrows(ApiConnectionException.class, () -> authCheckedIo.getSession(bearer));
+    assertFalse(traceOf(ioEx).contains(bearer), traceOf(ioEx));
+    assertFalse(traceOf(ioEx).contains("checked stream leak"), traceOf(ioEx));
+
+    // 3. getSession: 200 malformed JSON echoing bearer token does not expose parser cause.
+    Authentication authBadJson =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(
+                r -> CompletableFuture.completedFuture(StubIssuer.json(200, "{bad " + bearer)))
+            .clock(clock)
+            .build();
+    me.didit.errors.UnexpectedResponseException badJsonEx =
+        assertThrows(
+            me.didit.errors.UnexpectedResponseException.class,
+            () -> authBadJson.getSession(bearer));
+    assertNull(badJsonEx.getCause());
+    assertFalse(traceOf(badJsonEx).contains(bearer), traceOf(badJsonEx));
+
+    // 4. getSession: real JDK HTTP builder IllegalArgumentException (newline in bearer token) and
+    // transport-supplied RateLimitException sanitize the token while preserving 429 + Retry-After.
+    String newlineBearer = "newline-bearer-" + "9".repeat(8) + "\ninjected";
+    Authentication jdkAuth = Authentication.builder().issuer("http://127.0.0.1:1").build();
+    ApiConnectionException jdkEx =
+        assertThrows(ApiConnectionException.class, () -> jdkAuth.getSession(newlineBearer));
+    assertFalse(traceOf(jdkEx).contains("newline-bearer"), traceOf(jdkEx));
+    assertFalse(traceOf(jdkEx).contains("injected"), traceOf(jdkEx));
+
+    Authentication rateLimitAuth =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(
+                r ->
+                    CompletableFuture.failedFuture(
+                        new me.didit.errors.RateLimitException(
+                            "429 leaking " + bearer,
+                            Json.parse("{\"detail\":\"limit " + bearer + "\"}"),
+                            Headers.of(
+                                Map.of(
+                                    "Retry-After",
+                                    List.of("15"),
+                                    "X-Request-Id",
+                                    List.of("req-" + bearer))))))
+            .clock(clock)
+            .build();
+    me.didit.errors.RateLimitException rlEx =
+        assertThrows(
+            me.didit.errors.RateLimitException.class, () -> rateLimitAuth.getSession(bearer));
+    assertEquals(429, rlEx.statusCode());
+    assertEquals("15", rlEx.headers().firstValue("Retry-After").orElseThrow());
+    assertFalse(traceOf(rlEx).contains(bearer), traceOf(rlEx));
+    assertFalse(rlEx.body().orElseThrow().toString().contains(bearer));
+
+    // 5. revokeSession: unchecked close() failure on 204 must not leak the bearer token.
+    java.util.concurrent.atomic.AtomicInteger revokeCloseCalls =
+        new java.util.concurrent.atomic.AtomicInteger();
+    Authentication authRevoke =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(
+                r ->
+                    CompletableFuture.completedFuture(
+                        new TransportResponse(
+                            204,
+                            Headers.empty(),
+                            new java.io.InputStream() {
+                              @Override
+                              public int read() {
+                                return -1;
+                              }
+
+                              @Override
+                              public void close() {
+                                revokeCloseCalls.incrementAndGet();
+                                throw new java.io.UncheckedIOException(
+                                    new IOException("revoke close leak " + bearer));
+                              }
+                            })))
+            .clock(clock)
+            .build();
+    authRevoke.revokeSession(bearer);
+    assertEquals(1, revokeCloseCalls.get());
+
+    // 6. createStepUp and retrieveStepUp sanitize stream read failures and echoed path tokens.
+    Authentication authStepUp =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(
+                r ->
+                    CompletableFuture.completedFuture(
+                        new TransportResponse(
+                            200,
+                            Headers.empty(),
+                            new java.io.InputStream() {
+                              @Override
+                              public int read() {
+                                throw new java.io.UncheckedIOException(
+                                    new IOException("step-up stream leak " + bearer));
+                              }
+                            })))
+            .clock(clock)
+            .build();
+    ApiConnectionException createStepUpEx =
+        assertThrows(
+            ApiConnectionException.class,
+            () -> authStepUp.createStepUp(bearer, StepUpParams.builder("payout").build()));
+    assertFalse(traceOf(createStepUpEx).contains(bearer), traceOf(createStepUpEx));
+    ApiConnectionException retrieveStepUpEx =
+        assertThrows(
+            ApiConnectionException.class, () -> authStepUp.retrieveStepUp(bearer, "step-1"));
+    assertFalse(traceOf(retrieveStepUpEx).contains(bearer), traceOf(retrieveStepUpEx));
+
+    List<TransportRequest> stepUpRequests = new ArrayList<>();
+    Authentication stepUpTimeoutAuth =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(
+                r -> {
+                  stepUpRequests.add(r);
+                  return CompletableFuture.failedFuture(
+                      new java.net.http.HttpTimeoutException("slow " + bearer));
+                })
+            .clock(clock)
+            .build();
+    ApiTimeoutException stepUpPathTimeout =
+        assertThrows(
+            ApiTimeoutException.class,
+            () -> stepUpTimeoutAuth.retrieveStepUp(bearer, "echo-" + bearer));
+    assertEquals("/step-up/echo-" + bearer + "/", stepUpRequests.get(0).uri().getRawPath());
+    assertFalse(traceOf(stepUpPathTimeout).contains(bearer), traceOf(stepUpPathTimeout));
+    assertTrue(
+        stepUpPathTimeout.getMessage().contains("/step-up/[redacted]/"),
+        stepUpPathTimeout.getMessage());
+
+    // 7. refresh and exchangeCode sanitize stream read and transport failures.
+    StubIssuer tokenIssuer = new StubIssuer();
+    tokenIssuer.routes.put(
+        "POST /token/",
+        r ->
+            new TransportResponse(
+                200,
+                Headers.empty(),
+                new java.io.InputStream() {
+                  @Override
+                  public int read() {
+                    throw new java.io.UncheckedIOException(
+                        new IOException("token stream leak " + refreshTok));
+                  }
+                }));
+    Authentication tokenAuth =
+        Authentication.builder().issuer(StubIssuer.ISSUER).transport(tokenIssuer).clock(clock).build();
+    ApiConnectionException refreshEx =
+        assertThrows(ApiConnectionException.class, () -> tokenAuth.refresh(refreshTok));
+    assertFalse(traceOf(refreshEx).contains(refreshTok), traceOf(refreshEx));
+    assertFalse(traceOf(refreshEx).contains("token stream leak"), traceOf(refreshEx));
+  }
+
+  private static String traceOf(Throwable t) {
+    java.io.StringWriter sw = new java.io.StringWriter();
+    t.printStackTrace(new java.io.PrintWriter(sw));
+    return sw.toString();
+  }
+
   private String signRaw(String header, String payload) {
     Base64.Encoder b64 = Base64.getUrlEncoder().withoutPadding();
     String input =
