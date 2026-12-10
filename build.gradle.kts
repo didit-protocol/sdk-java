@@ -102,9 +102,10 @@ tasks.test {
   // relative-path inputs so editing any of them invalidates :test instead of reusing a cached run.
   inputs.dir("openapi").withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.dir("src/main/java").withPathSensitivity(PathSensitivity.RELATIVE)
-  inputs.dir("src/test/java/me/didit/resources").withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir("src/test/java").withPathSensitivity(PathSensitivity.RELATIVE)
   inputs
     .files(
+      ".gitleaks.toml",
       "AGENTS.md",
       "CLAUDE.md",
       "CONTRIBUTING.md",

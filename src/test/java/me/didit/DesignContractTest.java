@@ -90,6 +90,10 @@ final class DesignContractTest {
 
   private static final Pattern NON_TEST_WHSEC = Pattern.compile("whsec_(?!test_)[A-Za-z0-9_]+");
 
+  private static final Pattern LIVE_KEY_LITERAL = Pattern.compile("didit_live_[A-Za-z0-9_]+");
+
+  private static final Pattern COMMIT_SHA = Pattern.compile("^[0-9a-f]{40}$");
+
   @Test
   void agentInstructionsDoNotDivergeAndStayWithinBudget() throws IOException {
     Path root = SpecExamples.repoRoot();
@@ -408,6 +412,267 @@ final class DesignContractTest {
           NON_TEST_WHSEC.matcher(content).find(),
           "Non-test whsec_ literal found in " + root.relativize(file));
     }
+  }
+
+  @Test
+  void handwrittenSourcesAndGitleaksConfigPreventCredentialLiterals() throws IOException {
+    Path root = SpecExamples.repoRoot();
+    List<Path> handwrittenJava = new ArrayList<>();
+    Path generatedResourcesMain = root.resolve("src/main/java/me/didit/resources");
+    Path generatedTypesMain = root.resolve("src/main/java/me/didit/types");
+    Path generatedResourcesTest = root.resolve("src/test/java/me/didit/resources");
+    for (Path dir : List.of(root.resolve("src/main/java"), root.resolve("src/test/java"))) {
+      try (Stream<Path> walk = Files.walk(dir)) {
+        walk.filter(f -> f.toString().endsWith(".java"))
+            .filter(
+                f ->
+                    !f.startsWith(generatedResourcesMain)
+                        && !f.startsWith(generatedTypesMain)
+                        && !f.startsWith(generatedResourcesTest))
+            .forEach(handwrittenJava::add);
+      }
+    }
+    assertFalse(handwrittenJava.isEmpty(), "Expected hand-written Java source and test files");
+    List<String> handwrittenRelPaths = new ArrayList<>(handwrittenJava.size());
+    for (Path file : handwrittenJava) {
+      String content = Files.readString(file, StandardCharsets.UTF_8);
+      String rel = root.relativize(file).toString().replace('\\', '/');
+      handwrittenRelPaths.add(rel);
+      assertFalse(
+          NON_TEST_WHSEC.matcher(content).find(), "Non-test whsec_ literal found in " + rel);
+      assertFalse(
+          LIVE_KEY_LITERAL.matcher(content).find(), "Live-shaped API key literal found in " + rel);
+    }
+
+    Path gitleaksPath = root.resolve(".gitleaks.toml");
+    assertTrue(Files.exists(gitleaksPath), ".gitleaks.toml must exist");
+    String stripped = stripTomlComments(Files.readString(gitleaksPath, StandardCharsets.UTF_8));
+    List<Map<String, List<String>>> allowlists = new ArrayList<>();
+    Map<String, List<String>> extendSection = new LinkedHashMap<>();
+    parseGitleaksToml(stripped, extendSection, allowlists);
+
+    assertEquals(
+        List.of("true"),
+        extendSection.get("useDefault"),
+        ".gitleaks.toml [extend] must keep useDefault = true");
+    assertFalse(allowlists.isEmpty(), ".gitleaks.toml must define allowlists");
+
+    for (Map<String, List<String>> block : allowlists) {
+      List<String> paths = block.getOrDefault("paths", List.of());
+      List<String> commits = block.getOrDefault("commits", List.of());
+      List<Pattern> pathPatterns =
+          paths.stream().map(Pattern::compile).collect(Collectors.toList());
+      boolean touchesJavaSources =
+          pathPatterns.stream()
+              .anyMatch(p -> handwrittenRelPaths.stream().anyMatch(rel -> p.matcher(rel).find()));
+      if (touchesJavaSources || !commits.isEmpty()) {
+        assertEquals(
+            List.of("AND"),
+            block.get("condition"),
+            "Java/commit allowlist in .gitleaks.toml must use condition = \"AND\"");
+        List<String> rules = block.getOrDefault("targetRules", List.of());
+        List<String> regexes = block.getOrDefault("regexes", List.of());
+        assertFalse(rules.isEmpty(), "Java/commit allowlist must scope targetRules");
+        assertFalse(paths.isEmpty(), "Java/commit allowlist must scope paths");
+        assertFalse(regexes.isEmpty(), "Java/commit allowlist must scope exact regexes");
+        for (String regex : regexes) {
+          assertTrue(
+              regex.startsWith("^") && regex.endsWith("$") && regex.length() > 2,
+              "Java/commit allowlist regex must be anchored: " + regex);
+        }
+      }
+      if (!commits.isEmpty()) {
+        for (String sha : commits) {
+          assertTrue(
+              COMMIT_SHA.matcher(sha).matches(),
+              "Commit-scoped allowlist must use full 40-char SHA: " + sha);
+        }
+        List<Pattern> supersededPatterns =
+            block.getOrDefault("regexes", List.of()).stream()
+                .map(r -> Pattern.compile(r.substring(1, r.length() - 1)))
+                .collect(Collectors.toList());
+        for (int idx = 0; idx < handwrittenJava.size(); idx++) {
+          String rel = handwrittenRelPaths.get(idx);
+          if (pathPatterns.stream().anyMatch(p -> p.matcher(rel).find())) {
+            String content = Files.readString(handwrittenJava.get(idx), StandardCharsets.UTF_8);
+            for (Pattern superseded : supersededPatterns) {
+              assertFalse(
+                  superseded.matcher(content).find(),
+                  "Superseded commit-allowlisted literal reappeared at HEAD in " + rel);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  private static String stripTomlComments(String raw) {
+    StringBuilder out = new StringBuilder(raw.length());
+    int i = 0;
+    int len = raw.length();
+    while (i < len) {
+      if (raw.startsWith("'''", i)) {
+        int end = raw.indexOf("'''", i + 3);
+        int stop = end < 0 ? len : end + 3;
+        out.append(raw, i, stop);
+        i = stop;
+      } else if (raw.charAt(i) == '\'') {
+        int end = raw.indexOf('\'', i + 1);
+        int stop = end < 0 ? len : end + 1;
+        out.append(raw, i, stop);
+        i = stop;
+      } else if (raw.charAt(i) == '"') {
+        out.append('"');
+        i++;
+        while (i < len) {
+          char c = raw.charAt(i);
+          out.append(c);
+          i++;
+          if (c == '\\' && i < len) {
+            out.append(raw.charAt(i));
+            i++;
+          } else if (c == '"') {
+            break;
+          }
+        }
+      } else if (raw.charAt(i) == '#') {
+        while (i < len && raw.charAt(i) != '\n') {
+          i++;
+        }
+      } else {
+        out.append(raw.charAt(i));
+        i++;
+      }
+    }
+    return out.toString();
+  }
+
+  private static void parseGitleaksToml(
+      String stripped,
+      Map<String, List<String>> extendSection,
+      List<Map<String, List<String>>> allowlists) {
+    Map<String, List<String>> current = null;
+    StringBuilder pending = new StringBuilder();
+    int bracketDepth = 0;
+    for (String rawLine : stripped.split("\\R")) {
+      String line = rawLine.trim();
+      if (line.isEmpty()) {
+        continue;
+      }
+      if (bracketDepth == 0 && line.startsWith("[")) {
+        if (line.equals("[extend]")) {
+          current = extendSection;
+        } else if (line.equals("[[allowlists]]")) {
+          current = new LinkedHashMap<>();
+          allowlists.add(current);
+        } else {
+          current = null;
+        }
+        continue;
+      }
+      if (current == null) {
+        continue;
+      }
+      if (pending.length() > 0) {
+        pending.append('\n');
+      }
+      pending.append(line);
+      bracketDepth += tomlBracketDelta(line);
+      if (bracketDepth <= 0) {
+        String entry = pending.toString();
+        pending.setLength(0);
+        bracketDepth = 0;
+        int eq = entry.indexOf('=');
+        if (eq > 0) {
+          String key = entry.substring(0, eq).trim();
+          String val = entry.substring(eq + 1).trim();
+          current.put(key, parseTomlValue(val));
+        }
+      }
+    }
+  }
+
+  private static int tomlBracketDelta(String line) {
+    int delta = 0;
+    int i = 0;
+    int len = line.length();
+    while (i < len) {
+      if (line.startsWith("'''", i)) {
+        int end = line.indexOf("'''", i + 3);
+        i = end < 0 ? len : end + 3;
+      } else if (line.charAt(i) == '\'') {
+        int end = line.indexOf('\'', i + 1);
+        i = end < 0 ? len : end + 1;
+      } else if (line.charAt(i) == '"') {
+        i++;
+        while (i < len) {
+          char c = line.charAt(i++);
+          if (c == '\\' && i < len) {
+            i++;
+          } else if (c == '"') {
+            break;
+          }
+        }
+      } else {
+        char c = line.charAt(i++);
+        if (c == '[') {
+          delta++;
+        } else if (c == ']') {
+          delta--;
+        }
+      }
+    }
+    return delta;
+  }
+
+  private static List<String> parseTomlValue(String val) {
+    if (val.startsWith("[") && val.endsWith("]")) {
+      String inner = val.substring(1, val.length() - 1);
+      List<String> items = new ArrayList<>();
+      int i = 0;
+      int len = inner.length();
+      while (i < len) {
+        if (inner.startsWith("'''", i)) {
+          int end = inner.indexOf("'''", i + 3);
+          if (end < 0) {
+            break;
+          }
+          items.add(inner.substring(i + 3, end));
+          i = end + 3;
+        } else if (inner.charAt(i) == '\'') {
+          int end = inner.indexOf('\'', i + 1);
+          if (end < 0) {
+            break;
+          }
+          items.add(inner.substring(i + 1, end));
+          i = end + 1;
+        } else if (inner.charAt(i) == '"') {
+          StringBuilder sb = new StringBuilder();
+          i++;
+          while (i < len) {
+            char c = inner.charAt(i++);
+            if (c == '\\' && i < len) {
+              sb.append(inner.charAt(i++));
+            } else if (c == '"') {
+              break;
+            } else {
+              sb.append(c);
+            }
+          }
+          items.add(sb.toString());
+        } else {
+          i++;
+        }
+      }
+      return items;
+    }
+    if (val.startsWith("\"") && val.endsWith("\"") && val.length() >= 2) {
+      return List.of(val.substring(1, val.length() - 1));
+    }
+    if (val.startsWith("'''") && val.endsWith("'''") && val.length() >= 6) {
+      return List.of(val.substring(3, val.length() - 3));
+    }
+    return List.of(val);
   }
 
   @Test

@@ -367,9 +367,9 @@ final class ApiClientTest {
 
   @Test
   void redactsEchoedCredentialsFromErrorBodiesHeadersAndTransportFailures() {
-    String key = "didit_live_0123456789abcdef";
+    String key = "test-api-key-" + "0".repeat(12);
     String keyPrefix = key.substring(0, key.length() - 3);
-    String tok = "didit_test_tok_secret_654321";
+    String tok = "test-account-token-" + "0".repeat(12);
     String tokPrefix = tok.substring(0, tok.length() - 3);
     ApiClient c = new ApiClient(options().apiKey(key).accountToken(tok).maxRetries(0).build());
 
