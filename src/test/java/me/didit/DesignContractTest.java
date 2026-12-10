@@ -433,9 +433,11 @@ final class DesignContractTest {
       }
     }
     assertFalse(handwrittenJava.isEmpty(), "Expected hand-written Java source and test files");
+    List<String> handwrittenRelPaths = new ArrayList<>(handwrittenJava.size());
     for (Path file : handwrittenJava) {
       String content = Files.readString(file, StandardCharsets.UTF_8);
       String rel = root.relativize(file).toString().replace('\\', '/');
+      handwrittenRelPaths.add(rel);
       assertFalse(
           NON_TEST_WHSEC.matcher(content).find(), "Non-test whsec_ literal found in " + rel);
       assertFalse(
@@ -458,8 +460,10 @@ final class DesignContractTest {
     for (Map<String, List<String>> block : allowlists) {
       List<String> paths = block.getOrDefault("paths", List.of());
       List<String> commits = block.getOrDefault("commits", List.of());
+      List<Pattern> pathPatterns = paths.stream().map(Pattern::compile).collect(Collectors.toList());
       boolean touchesJavaSources =
-          paths.stream().anyMatch(p -> p.contains("src/test/java/") || p.contains("src/main/java/"));
+          pathPatterns.stream()
+              .anyMatch(p -> handwrittenRelPaths.stream().anyMatch(rel -> p.matcher(rel).find()));
       if (touchesJavaSources || !commits.isEmpty()) {
         assertEquals(
             List.of("AND"),
@@ -482,16 +486,14 @@ final class DesignContractTest {
               COMMIT_SHA.matcher(sha).matches(),
               "Commit-scoped allowlist must use full 40-char SHA: " + sha);
         }
-        List<Pattern> pathPatterns =
-            paths.stream().map(Pattern::compile).collect(Collectors.toList());
         List<Pattern> supersededPatterns =
             block.getOrDefault("regexes", List.of()).stream()
                 .map(r -> Pattern.compile(r.substring(1, r.length() - 1)))
                 .collect(Collectors.toList());
-        for (Path file : handwrittenJava) {
-          String rel = root.relativize(file).toString().replace('\\', '/');
+        for (int idx = 0; idx < handwrittenJava.size(); idx++) {
+          String rel = handwrittenRelPaths.get(idx);
           if (pathPatterns.stream().anyMatch(p -> p.matcher(rel).find())) {
-            String content = Files.readString(file, StandardCharsets.UTF_8);
+            String content = Files.readString(handwrittenJava.get(idx), StandardCharsets.UTF_8);
             for (Pattern superseded : supersededPatterns) {
               assertFalse(
                   superseded.matcher(content).find(),
