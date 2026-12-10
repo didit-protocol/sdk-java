@@ -94,6 +94,28 @@ final class DesignContractTest {
 
   private static final Pattern COMMIT_SHA = Pattern.compile("^[0-9a-f]{40}$");
 
+  // SHA-256 of the anchored regex literals pinned in .gitleaks.toml (hashed here so the contract
+  // test never embeds a synthetic credential literal of its own).
+  private static final Set<List<String>> EXPECTED_PERMANENT_JAVA_ALLOWLISTS =
+      Set.of(
+          List.of(
+              "generic-api-key",
+              "^src/test/java/me/didit/authentication/AuthenticationTest\\.java$",
+              "cb486db0869b14556c1d123fbcce04baf533ca7ec5e09da87872cbe40eb0bca2"));
+
+  private static final Set<List<String>> EXPECTED_HISTORICAL_COMMIT_ALLOWLISTS =
+      Set.of(
+          List.of(
+              "9352afb6583d1024abff7d7e42529a705074441b",
+              "generic-api-key",
+              "^src/test/java/me/didit/core/ApiClientTest\\.java$",
+              "2ce3f47d50befbdae659f13bb066249872aec720f06f2a9f3a8f91766ebd11e8"),
+          List.of(
+              "d3b04352a2b513d6e31ae841f2b017ce4ce1abde",
+              "generic-api-key",
+              "^src/test/java/me/didit/core/ApiClientTest\\.java$",
+              "d716ef6caad4e310dd0557dd85472fd31910af5dd17572df05b7798b61099d48"));
+
   @Test
   void agentInstructionsDoNotDivergeAndStayWithinBudget() throws IOException {
     Path root = SpecExamples.repoRoot();
@@ -415,7 +437,8 @@ final class DesignContractTest {
   }
 
   @Test
-  void handwrittenSourcesAndGitleaksConfigPreventCredentialLiterals() throws IOException {
+  void handwrittenSourcesAndGitleaksConfigPreventCredentialLiterals()
+      throws IOException, NoSuchAlgorithmException {
     Path root = SpecExamples.repoRoot();
     List<Path> handwrittenJava = new ArrayList<>();
     Path generatedResourcesMain = root.resolve("src/main/java/me/didit/resources");
@@ -446,7 +469,23 @@ final class DesignContractTest {
 
     Path gitleaksPath = root.resolve(".gitleaks.toml");
     assertTrue(Files.exists(gitleaksPath), ".gitleaks.toml must exist");
-    String stripped = stripTomlComments(Files.readString(gitleaksPath, StandardCharsets.UTF_8));
+    String gitleaksToml = Files.readString(gitleaksPath, StandardCharsets.UTF_8);
+    assertGitleaksConfigStrict(gitleaksToml, handwrittenJava, handwrittenRelPaths);
+
+    // Regression guard: dropping commits = [...] from either historical exception must fail.
+    String missingCommitScope =
+        gitleaksToml.replaceFirst(
+            "(?s)commits\\s*=\\s*\\[\\s*\"9352afb6583d1024abff7d7e42529a705074441b\",?\\s*]", "");
+    assertNotEquals(gitleaksToml, missingCommitScope);
+    assertThrows(
+        AssertionError.class,
+        () -> assertGitleaksConfigStrict(missingCommitScope, handwrittenJava, handwrittenRelPaths));
+  }
+
+  private static void assertGitleaksConfigStrict(
+      String gitleaksToml, List<Path> handwrittenJava, List<String> handwrittenRelPaths)
+      throws IOException, NoSuchAlgorithmException {
+    String stripped = stripTomlComments(gitleaksToml);
     List<Map<String, List<String>>> allowlists = new ArrayList<>();
     Map<String, List<String>> extendSection = new LinkedHashMap<>();
     parseGitleaksToml(stripped, extendSection, allowlists);
@@ -456,6 +495,9 @@ final class DesignContractTest {
         extendSection.get("useDefault"),
         ".gitleaks.toml [extend] must keep useDefault = true");
     assertFalse(allowlists.isEmpty(), ".gitleaks.toml must define allowlists");
+
+    Set<List<String>> actualPermanentJava = new LinkedHashSet<>();
+    Set<List<String>> actualHistoricalCommit = new LinkedHashSet<>();
 
     for (Map<String, List<String>> block : allowlists) {
       List<String> paths = block.getOrDefault("paths", List.of());
@@ -472,30 +514,32 @@ final class DesignContractTest {
             "Java/commit allowlist in .gitleaks.toml must use condition = \"AND\"");
         List<String> rules = block.getOrDefault("targetRules", List.of());
         List<String> regexes = block.getOrDefault("regexes", List.of());
-        assertFalse(rules.isEmpty(), "Java/commit allowlist must scope targetRules");
-        assertFalse(paths.isEmpty(), "Java/commit allowlist must scope paths");
-        assertFalse(regexes.isEmpty(), "Java/commit allowlist must scope exact regexes");
-        for (String regex : regexes) {
+        assertEquals(1, rules.size(), "Java/commit allowlist must scope exactly one targetRule");
+        assertEquals(1, paths.size(), "Java/commit allowlist must scope exactly one path");
+        assertEquals(1, regexes.size(), "Java/commit allowlist must scope exactly one regex");
+        String regex = regexes.get(0);
+        assertTrue(
+            regex.startsWith("^") && regex.endsWith("$") && regex.length() > 2,
+            "Java/commit allowlist regex must be anchored: " + regex);
+        String regexDigest = sha256Hex(regex.getBytes(StandardCharsets.UTF_8));
+        if (commits.isEmpty()) {
           assertTrue(
-              regex.startsWith("^") && regex.endsWith("$") && regex.length() > 2,
-              "Java/commit allowlist regex must be anchored: " + regex);
-        }
-      }
-      if (!commits.isEmpty()) {
-        for (String sha : commits) {
+              actualPermanentJava.add(List.of(rules.get(0), paths.get(0), regexDigest)),
+              "Duplicate permanent Java allowlist in .gitleaks.toml");
+        } else {
+          assertEquals(1, commits.size(), "Historical allowlist must scope exactly one commit");
+          String sha = commits.get(0);
           assertTrue(
               COMMIT_SHA.matcher(sha).matches(),
               "Commit-scoped allowlist must use full 40-char SHA: " + sha);
-        }
-        List<Pattern> supersededPatterns =
-            block.getOrDefault("regexes", List.of()).stream()
-                .map(r -> Pattern.compile(r.substring(1, r.length() - 1)))
-                .collect(Collectors.toList());
-        for (int idx = 0; idx < handwrittenJava.size(); idx++) {
-          String rel = handwrittenRelPaths.get(idx);
-          if (pathPatterns.stream().anyMatch(p -> p.matcher(rel).find())) {
-            String content = Files.readString(handwrittenJava.get(idx), StandardCharsets.UTF_8);
-            for (Pattern superseded : supersededPatterns) {
+          assertTrue(
+              actualHistoricalCommit.add(List.of(sha, rules.get(0), paths.get(0), regexDigest)),
+              "Duplicate historical allowlist in .gitleaks.toml");
+          Pattern superseded = Pattern.compile(regex.substring(1, regex.length() - 1));
+          for (int idx = 0; idx < handwrittenJava.size(); idx++) {
+            String rel = handwrittenRelPaths.get(idx);
+            if (pathPatterns.stream().anyMatch(p -> p.matcher(rel).find())) {
+              String content = Files.readString(handwrittenJava.get(idx), StandardCharsets.UTF_8);
               assertFalse(
                   superseded.matcher(content).find(),
                   "Superseded commit-allowlisted literal reappeared at HEAD in " + rel);
@@ -504,6 +548,15 @@ final class DesignContractTest {
         }
       }
     }
+
+    assertEquals(
+        EXPECTED_PERMANENT_JAVA_ALLOWLISTS,
+        actualPermanentJava,
+        "Permanent Java allowlists in .gitleaks.toml must contain only the intentional consent fixture");
+    assertEquals(
+        EXPECTED_HISTORICAL_COMMIT_ALLOWLISTS,
+        actualHistoricalCommit,
+        "Historical commit-scoped allowlists in .gitleaks.toml must retain exact commit, rule, path, and value");
   }
 
   private static String stripTomlComments(String raw) {

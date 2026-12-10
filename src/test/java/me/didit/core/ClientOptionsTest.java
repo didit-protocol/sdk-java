@@ -219,6 +219,34 @@ final class ClientOptionsTest {
           (JdkHttpTransport) ClientOptions.builder().environment(n -> null).build().transport();
       assertNotSame(afterProxy, afterSsl, "SSLContext change must build a new transport");
       assertSame(customSsl, afterSsl.httpClient().sslContext());
+
+      // When ProxySelector.getDefault() is disallowed by a SecurityManager, skip the cache and
+      // delegate to JdkHttpTransport.create without failing client construction.
+      JdkHttpTransport fallback1 =
+          ClientOptions.sharedDefaultTransport(
+              () -> {
+                throw new SecurityException("getProxySelector denied");
+              });
+      JdkHttpTransport fallback2 =
+          ClientOptions.sharedDefaultTransport(
+              () -> {
+                throw new SecurityException("getProxySelector denied");
+              });
+      assertNotSame(afterSsl, fallback1);
+      assertNotSame(fallback1, fallback2);
+      assertSame(
+          afterSsl,
+          ClientOptions.sharedDefaultTransport(() -> customProxy),
+          "SecurityException fallback must not corrupt the cached transport");
+
+      // A legitimate null default ProxySelector still uses NO_PROXY and is cached.
+      ProxySelector.setDefault(null);
+      JdkHttpTransport noProxy1 =
+          (JdkHttpTransport) ClientOptions.builder().environment(n -> null).build().transport();
+      JdkHttpTransport noProxy2 =
+          (JdkHttpTransport) ClientOptions.builder().environment(n -> null).build().transport();
+      assertSame(noProxy1, noProxy2);
+      assertEquals(HttpClient.Builder.NO_PROXY, noProxy1.httpClient().proxy().orElseThrow());
     } finally {
       SSLContext.setDefault(originalSsl);
       ProxySelector.setDefault(originalProxy);
