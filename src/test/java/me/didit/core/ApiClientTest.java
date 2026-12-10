@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpConnectTimeoutException;
@@ -24,6 +26,10 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import me.didit.errors.ApiConnectionException;
 import me.didit.errors.ApiStatusException;
 import me.didit.errors.ApiTimeoutException;
@@ -31,6 +37,7 @@ import me.didit.errors.AuthenticationException;
 import me.didit.errors.BadRequestException;
 import me.didit.errors.ConfigurationException;
 import me.didit.errors.ConflictException;
+import me.didit.errors.DiditException;
 import me.didit.errors.InternalServerException;
 import me.didit.errors.NotFoundException;
 import me.didit.errors.PermissionDeniedException;
@@ -334,22 +341,8 @@ final class ApiClientTest {
             NotFoundException.class,
             () -> client().execute(get("/v3/x/"), RequestOptions.none(), JSON));
     assertTrue(e.body().orElseThrow().isTextual());
-    assertEquals("[redacted]", e.body().orElseThrow().asText());
-    assertFalse(e.getMessage().contains("<h1>"));
-    ApiClient unauthenticated =
-        new ApiClient(
-            ClientOptions.builder().environment(name -> null).transport(transport).build());
-    transport.respond(404, Map.of("Content-Type", "text/html"), "<h1>" + "x".repeat(400) + "</h1>");
-    NotFoundException unauthNotJson =
-        assertThrows(
-            NotFoundException.class,
-            () ->
-                unauthenticated.execute(
-                    ApiRequest.builder("GET", "/v3/x/").auth(ApiRequest.Auth.NONE).build(),
-                    RequestOptions.none(),
-                    JSON));
-    assertTrue(unauthNotJson.body().orElseThrow().isTextual());
-    assertTrue(unauthNotJson.getMessage().endsWith("..."));
+    assertTrue(e.body().orElseThrow().asText().startsWith("<h1>"));
+    assertTrue(e.getMessage().endsWith("..."));
     transport.respond(400, Map.of(), "");
     BadRequestException empty =
         assertThrows(
@@ -386,23 +379,30 @@ final class ApiClientTest {
     assertFalse(statusEx.body().orElseThrow().toString().contains(tok));
     assertEquals("req-[REDACTED]", statusEx.requestId().orElseThrow());
 
-    // Truncated non-JSON body cut mid-key and trailing-token body must replace raw text entirely.
+    // Non-JSON/malformed/trailing-token bodies redact echoed credentials (including across the
+    // 300-char message truncation cap) while preserving upstream non-secret diagnostics.
+    String slashKey = "test-api/key-" + "0".repeat(10);
+    ApiClient slashClient =
+        new ApiClient(options().apiKey(slashKey).accountToken(tok).maxRetries(0).build());
     for (String nonJsonBody :
         List.of(
-            "{\"detail\":\"upstream rejected credential " + keyPrefix,
-            "<html>502 Bad Gateway: " + keyPrefix + " " + tokPrefix + "</html>",
-            "{\"detail\":\"ok\"}{\"leak\":\"" + keyPrefix + "\"}",
-            "   ")) {
+            "{\"detail\":\"upstream rejected credential " + slashKey,
+            "<html>502 Bad Gateway: " + slashKey + " " + tok + "</html>",
+            "<html>502 Bad Gateway: " + slashKey.replace("/", "\\/") + "</html>",
+            "<html>502 Bad Gateway: " + "a".repeat(295) + slashKey + "</html>",
+            "{\"detail\":\"ok\"}{\"leak\":\"" + slashKey + "\"}")) {
       transport.respond(502, Map.of("Content-Type", "text/html"), nonJsonBody);
       ApiStatusException nonJsonEx =
           assertThrows(
               ApiStatusException.class,
-              () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
-      assertEquals("[redacted]", nonJsonEx.body().orElseThrow().asText());
-      assertFalse(nonJsonEx.getMessage().contains(keyPrefix));
-      assertFalse(nonJsonEx.getMessage().contains(tokPrefix));
-      assertFalse(nonJsonEx.getMessage().contains("upstream rejected"));
-      assertFalse(nonJsonEx.getMessage().contains("Bad Gateway"));
+              () -> slashClient.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+      String bodyText = nonJsonEx.body().orElseThrow().asText();
+      assertFalse(bodyText.contains(slashKey), bodyText);
+      assertFalse(bodyText.contains(slashKey.replace("/", "\\/")), bodyText);
+      assertFalse(bodyText.contains(tok), bodyText);
+      assertFalse(nonJsonEx.getMessage().contains(slashKey), nonJsonEx.getMessage());
+      assertFalse(nonJsonEx.getMessage().contains(tok), nonJsonEx.getMessage());
+      assertTrue(bodyText.contains("[REDACTED]"), bodyText);
     }
 
     transport.fail(new IOException("proxy denied x-api-key=" + keyPrefix + " token=" + tokPrefix));
@@ -449,6 +449,262 @@ final class ApiClientTest {
       assertFalse(text.contains(key), text);
       assertFalse(text.contains(keyPrefix), text);
     }
+  }
+
+  @Test
+  void redactsCredentialsOverriddenInDefaultAndRequestHeaders() {
+    String defaultOverrideKey = "default-hdr-key-" + "1".repeat(10);
+    String requestOverrideKey = "request-hdr-key-" + "2".repeat(10);
+    String bearerOverrideTok = "bearer-hdr-tok-" + "3".repeat(10);
+
+    // Default header overrides x-api-key case-insensitively.
+    ApiClient defaultHdrClient =
+        new ApiClient(
+            options().defaultHeader("X-Api-Key", defaultOverrideKey).maxRetries(0).build());
+    transport.respond(
+        401,
+        Map.of("Content-Type", "application/json", "X-Request-Id", "req-" + defaultOverrideKey),
+        "{\"detail\":\"rejected " + defaultOverrideKey + "\"}");
+    ApiStatusException ex1 =
+        assertThrows(
+            ApiStatusException.class,
+            () -> defaultHdrClient.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    assertFalse(ex1.getMessage().contains(defaultOverrideKey));
+    assertFalse(ex1.body().orElseThrow().toString().contains(defaultOverrideKey));
+    assertEquals("req-[REDACTED]", ex1.requestId().orElseThrow());
+
+    // Per-request headers override both X-API-KEY and Authorization (Bearer token without scheme).
+    ApiClient unauthBase =
+        new ApiClient(
+            ClientOptions.builder()
+                .environment(name -> null)
+                .maxRetries(0)
+                .transport(transport)
+                .build());
+    transport.respond(
+        401,
+        Map.of("Content-Type", "application/json", "X-Request-Id", "req-" + bearerOverrideTok),
+        "{\"detail\":\"bad " + requestOverrideKey + " and " + bearerOverrideTok + "\"}");
+    ApiStatusException ex2 =
+        assertThrows(
+            ApiStatusException.class,
+            () ->
+                unauthBase.execute(
+                    ApiRequest.builder("GET", "/v3/x/").auth(ApiRequest.Auth.NONE).build(),
+                    RequestOptions.builder()
+                        .header("X-API-KEY", requestOverrideKey)
+                        .header("authorization", "Bearer " + bearerOverrideTok)
+                        .build(),
+                    JSON));
+    assertFalse(ex2.getMessage().contains(requestOverrideKey));
+    assertFalse(ex2.getMessage().contains(bearerOverrideTok));
+    assertFalse(ex2.body().orElseThrow().toString().contains(requestOverrideKey));
+    assertFalse(ex2.body().orElseThrow().toString().contains(bearerOverrideTok));
+    assertEquals("req-[REDACTED]", ex2.requestId().orElseThrow());
+  }
+
+  @Test
+  void sanitizesUncheckedTransportFailuresAndTransportSuppliedDiditExceptions() {
+    // Real JDK HTTP builder throws IllegalArgumentException containing a newline-bearing API key.
+    String newlineKey = "newline-key-" + "4".repeat(8) + "\ninjected";
+    ApiClient jdkClient =
+        new ApiClient(
+            ClientOptions.builder()
+                .baseUrl("http://127.0.0.1:1")
+                .environment(name -> null)
+                .maxRetries(2)
+                .build());
+    ApiConnectionException jdkEx =
+        assertThrows(
+            ApiConnectionException.class,
+            () ->
+                jdkClient.execute(
+                    get("/v3/x/"), RequestOptions.builder().apiKey(newlineKey).build(), JSON));
+    String jdkTrace = stackTraceOf(jdkEx);
+    assertFalse(jdkTrace.contains("newline-key"), jdkTrace);
+    assertFalse(jdkTrace.contains("injected"), jdkTrace);
+
+    // Custom transport throwing unchecked RuntimeException and DiditException subclasses.
+    String key = "transport-err-key-" + "5".repeat(8);
+    ApiClient c = new ApiClient(options().apiKey(key).maxRetries(2).build());
+    List<RuntimeException> failures =
+        List.of(
+            new IllegalArgumentException("invalid header: " + key),
+            new DiditException(
+                "didit error with " + key, new IllegalStateException("inner " + key)),
+            new ApiConnectionException("conn " + key, new IOException("cause " + key)),
+            new ApiTimeoutException("timeout " + key, new HttpTimeoutException("inner " + key)));
+    for (RuntimeException thrown : failures) {
+      transport.answer(
+          r -> {
+            throw thrown;
+          });
+      DiditException caught =
+          assertThrows(
+              DiditException.class, () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+      if (thrown instanceof ApiTimeoutException) {
+        assertInstanceOf(ApiTimeoutException.class, caught);
+      } else {
+        assertInstanceOf(ApiConnectionException.class, caught);
+      }
+      String trace = stackTraceOf(caught);
+      assertFalse(trace.contains(key), trace);
+    }
+  }
+
+  @Test
+  void protects2xxDebugLoggingAndDecodingErrorsWithoutChangingSuccessfulResponses() {
+    String key = "success-diag-key-" + "6".repeat(8);
+    ApiClient c = new ApiClient(options().apiKey(key).debugLogging(true).maxRetries(0).build());
+
+    // Capture real java.util.logging output from System.getLogger("me.didit").
+    Logger jul = Logger.getLogger("me.didit");
+    Level previousLevel = jul.getLevel();
+    List<String> logged = new ArrayList<>();
+    Handler capture =
+        new Handler() {
+          @Override
+          public void publish(LogRecord record) {
+            if (record != null && record.getMessage() != null) {
+              Object[] params = record.getParameters();
+              String msg =
+                  params == null || params.length == 0
+                      ? record.getMessage()
+                      : java.text.MessageFormat.format(record.getMessage(), params);
+              logged.add(msg);
+            }
+          }
+
+          @Override
+          public void flush() {}
+
+          @Override
+          public void close() {}
+        };
+    jul.setLevel(Level.INFO);
+    jul.addHandler(capture);
+    try {
+      // 200 OK: logged request ID is sanitized, while caller receives the exact response.
+      transport.respond(
+          200,
+          Map.of("Content-Type", "application/json", "X-Request-Id", "req-" + key),
+          "{\"ok\":true}");
+      RawResponse<JsonNode> ok = c.execute(get("/v3/x/"), RequestOptions.none(), JSON);
+      assertEquals(200, ok.statusCode());
+      assertEquals("req-" + key, ok.headers().requestId().orElseThrow());
+      assertTrue(ok.data().get("ok").asBoolean());
+      assertFalse(logged.isEmpty(), "Expected debug log record on 200 response");
+      assertTrue(
+          logged.stream().anyMatch(m -> m.contains("req-[REDACTED]")),
+          "Expected sanitized request ID in log: " + logged);
+      assertTrue(
+          logged.stream().noneMatch(m -> m.contains(key)),
+          "2xx debug log must never contain credential: " + logged);
+    } finally {
+      jul.removeHandler(capture);
+      jul.setLevel(previousLevel);
+    }
+
+    // 200 with malformed JSON echoing key: parser cause and quoted token must not leak.
+    transport.respond(200, Map.of("Content-Type", "application/json"), "{bad " + key);
+    UnexpectedResponseException badJson =
+        assertThrows(
+            UnexpectedResponseException.class,
+            () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    assertFalse(stackTraceOf(badJson).contains(key), stackTraceOf(badJson));
+    assertNull(badJson.getCause());
+
+    // 200 with non-JSON Content-Type echoing key: error message redacts key.
+    transport.respond(200, Map.of("Content-Type", "text/plain; echo=" + key), "ok");
+    UnexpectedResponseException badType =
+        assertThrows(
+            UnexpectedResponseException.class,
+            () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    assertFalse(stackTraceOf(badType).contains(key), stackTraceOf(badType));
+    assertTrue(badType.getMessage().contains("[REDACTED]"));
+
+    // 200 with invalid field value echoing key: decoder error message redacts key.
+    transport.respond(200, Map.of("Content-Type", "application/json"), "\"" + key + "\"");
+    UnexpectedResponseException badDate =
+        assertThrows(
+            UnexpectedResponseException.class,
+            () -> c.execute(get("/v3/x/"), RequestOptions.none(), Responses.json(Conv.DATE_TIME)));
+    assertFalse(stackTraceOf(badDate).contains(key), stackTraceOf(badDate));
+    assertTrue(badDate.getMessage().contains("[REDACTED]"));
+  }
+
+  @Test
+  void redactsOverlappingCredentialsAndPreservesCollidingErrorFieldsAndHeaders() {
+    // Prefix overlap: apiKey is a prefix of accountToken.
+    String shortKey = "overlap-cred-" + "7".repeat(8);
+    String longTok = shortKey + "-suffix-999";
+    ApiClient overlapClient =
+        new ApiClient(options().apiKey(shortKey).accountToken(longTok).maxRetries(0).build());
+    transport.respond(
+        401,
+        Map.of("Content-Type", "application/json"),
+        "{\"detail\":\"invalid " + longTok + " and " + shortKey + "\"}");
+    ApiStatusException overlapEx =
+        assertThrows(
+            ApiStatusException.class,
+            () -> overlapClient.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    String detail = overlapEx.body().orElseThrow().get("detail").asText();
+    assertEquals("invalid [REDACTED] and [REDACTED]", detail);
+    assertFalse(overlapEx.getMessage().contains("suffix-999"));
+
+    // Partial overlap: s1 = "abcdef000000", s2 = "000000xyzxyz", echoed = "abcdef000000xyzxyz".
+    String left = "abcdef000000";
+    String right = "000000xyzxyz";
+    ApiClient partialClient =
+        new ApiClient(options().apiKey(left).accountToken(right).maxRetries(0).build());
+    transport.respond(
+        401,
+        Map.of("Content-Type", "application/json"),
+        "{\"detail\":\"echo abcdef000000xyzxyz\"}");
+    ApiStatusException partialEx =
+        assertThrows(
+            ApiStatusException.class,
+            () -> partialClient.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    assertEquals("echo [REDACTED]", partialEx.body().orElseThrow().get("detail").asText());
+
+    // Colliding JSON object keys and HTTP header names must preserve every diagnostic.
+    String k1 = "first-secret-" + "8".repeat(8);
+    String k2 = "second-secret-" + "9".repeat(8);
+    ApiClient collideClient =
+        new ApiClient(options().apiKey(k1).accountToken(k2).maxRetries(0).build());
+    transport.respond(
+        400,
+        Map.of(
+            "Content-Type", "application/json", "X-" + k1, "header-one", "x-" + k2, "header-two"),
+        "{\"[REDACTED]\":\"safe-existing\",\""
+            + k1
+            + "\":\"diag-one\",\""
+            + k2
+            + "\":\"diag-two\"}");
+    ApiStatusException collideEx =
+        assertThrows(
+            ApiStatusException.class,
+            () -> collideClient.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    JsonNode body = collideEx.body().orElseThrow();
+    assertEquals("safe-existing", body.get("[REDACTED]").asText());
+    assertEquals("diag-one", body.get("[REDACTED]2").asText());
+    assertEquals("diag-two", body.get("[REDACTED]3").asText());
+    assertFalse(body.toString().contains(k1));
+    assertFalse(body.toString().contains(k2));
+
+    List<String> headerValues = collideEx.headers().allValues("X-[REDACTED]");
+    assertEquals(
+        2, headerValues.size(), "All colliding header values must be preserved: " + headerValues);
+    assertTrue(headerValues.contains("header-one"));
+    assertTrue(headerValues.contains("header-two"));
+    assertFalse(collideEx.headers().map().toString().contains(k1));
+    assertFalse(collideEx.headers().map().toString().contains(k2));
+  }
+
+  private static String stackTraceOf(Throwable t) {
+    StringWriter sw = new StringWriter();
+    t.printStackTrace(new PrintWriter(sw));
+    return sw.toString();
   }
 
   @Test
@@ -576,8 +832,28 @@ final class ApiClientTest {
         assertThrows(
             ApiConnectionException.class,
             () -> client().execute(get("/v3/x/"), RequestOptions.none(), JSON));
-    assertInstanceOf(IllegalStateException.class, e.getCause());
+    assertTrue(e.getMessage().contains("IllegalStateException"));
+    assertFalse(e.getMessage().contains("bug"));
+    assertFalse(stackTraceOf(e).contains("bug"));
     assertEquals(1, transport.requests().size());
+
+    ApiClient unauthenticated =
+        new ApiClient(
+            ClientOptions.builder().environment(name -> null).transport(transport).build());
+    transport.answer(
+        r -> {
+          throw new IllegalStateException("bug");
+        });
+    ApiConnectionException unauth =
+        assertThrows(
+            ApiConnectionException.class,
+            () ->
+                unauthenticated.execute(
+                    ApiRequest.builder("GET", "/v3/x/").auth(ApiRequest.Auth.NONE).build(),
+                    RequestOptions.none(),
+                    JSON));
+    assertInstanceOf(IllegalStateException.class, unauth.getCause());
+    assertEquals(2, transport.requests().size());
   }
 
   @Test

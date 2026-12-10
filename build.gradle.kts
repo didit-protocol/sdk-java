@@ -82,9 +82,12 @@ val coreRuntimeDependencies: Provider<String> =
     .flatMap { it.incoming.artifacts.resolvedArtifacts }
     .map { artifacts ->
       artifacts
-        .map { it.id.componentIdentifier }
-        .filterIsInstance<ModuleComponentIdentifier>()
-        .map { "${it.group}:${it.module}" }
+        .map { artifact ->
+          when (val id = artifact.id.componentIdentifier) {
+            is ModuleComponentIdentifier -> "${id.group}:${id.module}"
+            else -> "non-module:${id.displayName}"
+          }
+        }
         .distinct()
         .sorted()
         .joinToString(",")
