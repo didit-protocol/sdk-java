@@ -116,7 +116,8 @@ final class PageTest {
     Page<Pet> badUrl = first(page("\"http://[bad\"", "a"));
     assertThrows(UnexpectedResponseException.class, badUrl::nextPage);
 
-    // Next-page diagnostics must not leak credentials echoed in invalid, cross-origin, or loop URLs.
+    // Next-page diagnostics must not leak credentials echoed in invalid, cross-origin, or loop
+    // URLs.
     String key = "page-secret-key-99999999";
     ApiClient secretClient =
         new ApiClient(

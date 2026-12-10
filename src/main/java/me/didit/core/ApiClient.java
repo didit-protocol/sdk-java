@@ -838,9 +838,7 @@ public final class ApiClient {
   private static UnexpectedResponseException redactUnexpectedChain(
       UnexpectedResponseException e, List<String> needles) {
     String message =
-        e.getMessage() == null
-            ? "Unexpected response"
-            : redactSpans(e.getMessage(), needles, true);
+        e.getMessage() == null ? "Unexpected response" : redactSpans(e.getMessage(), needles, true);
     Throwable cause = e.getCause();
     if (cause instanceof UnexpectedResponseException) {
       return new UnexpectedResponseException(

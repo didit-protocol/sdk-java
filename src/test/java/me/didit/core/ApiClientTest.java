@@ -434,7 +434,8 @@ final class ApiClientTest {
     ApiStatusException truncatedJsonEx =
         assertThrows(
             ApiStatusException.class, () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
-    assertEquals("invalid key [REDACTED]", truncatedJsonEx.body().orElseThrow().get("detail").asText());
+    assertEquals(
+        "invalid key [REDACTED]", truncatedJsonEx.body().orElseThrow().get("detail").asText());
     assertFalse(truncatedJsonEx.getMessage().contains(keyPrefix), truncatedJsonEx.getMessage());
 
     transport.fail(new IOException("proxy denied x-api-key=" + keyPrefix + " token=" + tokPrefix));
@@ -639,7 +640,11 @@ final class ApiClientTest {
                     "raw 429 message leaking " + key,
                     TestJson.parse("{\"detail\":\"rate limited " + key + "\"}"),
                     Headers.of(
-                        Map.of("Retry-After", List.of("45"), "X-Request-Id", List.of("req-" + key))))));
+                        Map.of(
+                            "Retry-After",
+                            List.of("45"),
+                            "X-Request-Id",
+                            List.of("req-" + key))))));
     RateLimitException rateEx =
         assertThrows(
             RateLimitException.class, () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));

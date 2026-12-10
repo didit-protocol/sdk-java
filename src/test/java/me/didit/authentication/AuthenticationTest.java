@@ -1900,8 +1900,7 @@ final class AuthenticationTest {
             .clock(clock)
             .build();
     ApiConnectionException ex200 =
-        assertThrows(
-            ApiConnectionException.class, () -> auth200.submitAgentConsent(token, params));
+        assertThrows(ApiConnectionException.class, () -> auth200.submitAgentConsent(token, params));
     assertNull(ex200.getCause());
     assertFalse(ex200.getMessage().contains(token));
     assertFalse(ex200.getMessage().contains(challenge));
@@ -1920,14 +1919,14 @@ final class AuthenticationTest {
                               @Override
                               public int read() {
                                 throw new java.io.UncheckedIOException(
-                                    new IOException("error stream boom " + token + " " + challenge));
+                                    new IOException(
+                                        "error stream boom " + token + " " + challenge));
                               }
                             })))
             .clock(clock)
             .build();
     ApiConnectionException ex400 =
-        assertThrows(
-            ApiConnectionException.class, () -> auth400.submitAgentConsent(token, params));
+        assertThrows(ApiConnectionException.class, () -> auth400.submitAgentConsent(token, params));
     assertNull(ex400.getCause());
     assertFalse(ex400.getMessage().contains(token));
     assertFalse(ex400.getMessage().contains(challenge));
