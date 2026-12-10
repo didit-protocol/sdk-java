@@ -16,6 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -353,25 +355,7 @@ public final class Webhooks {
    * @throws ConfigurationException when the secret is empty
    */
   public static AlertEvent verifyAlert(byte[] rawBody, Map<String, ?> headers, String secret) {
-    return verifyAlert(rawBody, lookup(headers), VerifyOptions.of(secret));
-  }
-
-  /**
-   * Verifies an alert webhook delivery with one secret and the five-minute tolerance. The string is
-   * encoded as UTF-8; prefer the {@code byte[]} overload when the framework gives raw bytes.
-   *
-   * @param rawBody the request body exactly as received
-   * @param headers the request headers; values may be strings or lists of strings
-   * @param secret the destination's full signing secret, including {@code whsec_}
-   * @return the typed alert
-   * @throws WebhookVerificationException when the delivery is not authentic or not fresh
-   * @throws ConfigurationException when the secret is empty
-   */
-  public static AlertEvent verifyAlert(String rawBody, Map<String, ?> headers, String secret) {
-    // The string is encoded only after both headers passed, and that encoding is already a private
-    // copy, so it is not copied again.
-    return verifyAlert(
-        () -> rawBody.getBytes(StandardCharsets.UTF_8), lookup(headers), VerifyOptions.of(secret));
+    return verifyAlert(rawBody, lookup(headers), VerifyOptions.alertBuilder().secret(secret).build());
   }
 
   /**
@@ -395,8 +379,7 @@ public final class Webhooks {
    * request::getHeader}.
    *
    * <p>In order: the secret must not be empty; {@code X-Timestamp}, as received and untrimmed, must
-   * be ASCII digits ({@code missing_timestamp}), at most 20 of them ({@code
-   * timestamp_out_of_tolerance} beyond that), within the tolerance of now ({@code
+   * be ASCII digits ({@code missing_timestamp}) within the tolerance of now ({@code
    * timestamp_out_of_tolerance}); {@code X-Signature-V2} must be present and not empty ({@code
    * missing_signature}), 64 lowercase hex characters as received, and match in constant time
    * ({@code invalid_signature}). Only then is the body parsed: not a JSON object, or no string
@@ -413,14 +396,14 @@ public final class Webhooks {
   public static AlertEvent verifyAlert(
       byte[] rawBody, Function<String, @Nullable String> headers, VerifyOptions options) {
     Objects.requireNonNull(rawBody, "rawBody");
-    return verifyAlert(rawBody::clone, headers, options);
+    return parseVerifiedAlert(authenticateAlert(() -> rawBody, headers, options));
   }
 
   /**
    * The alert checks. {@code rawBody} is called once, only after both headers are well formed and
-   * the timestamp is fresh, and must return a private copy of the body bytes.
+   * the timestamp is fresh, and supplies the bytes to snapshot and authenticate.
    */
-  static AlertEvent verifyAlert(
+  static byte[] authenticateAlert(
       Supplier<byte[]> rawBody, Function<String, @Nullable String> headers, VerifyOptions options) {
     List<String> secrets = secrets(options);
     // Both headers are checked exactly as received: no trimming, and nothing is copied or hashed
@@ -430,17 +413,16 @@ public final class Webhooks {
       throw new WebhookVerificationException(
           Reason.MISSING_TIMESTAMP, "The alert has no X-Timestamp of ASCII digits");
     }
-    if (timestamp.length() > 20) {
+    int first = 0;
+    while (first < timestamp.length() - 1 && timestamp.charAt(first) == '0') {
+      first++;
+    }
+    // Even the largest Duration plus the largest Instant fits in 20 decimal digits.
+    if (timestamp.length() - first > 20) {
       throw new WebhookVerificationException(
           Reason.TIMESTAMP_OUT_OF_TOLERANCE, "The alert timestamp is out of range");
     }
-    BigInteger now = BigInteger.valueOf(options.clock().instant().getEpochSecond());
-    BigInteger tolerance = BigInteger.valueOf(options.tolerance().toSeconds());
-    if (now.subtract(new BigInteger(timestamp)).abs().compareTo(tolerance) > 0) {
-      throw new WebhookVerificationException(
-          Reason.TIMESTAMP_OUT_OF_TOLERANCE,
-          "The alert timestamp is more than " + tolerance + " seconds from now");
-    }
+    checkFreshness(new BigInteger(timestamp.substring(first)), options);
     String signature = headers.apply(SIGNATURE_V2);
     if (signature == null || signature.isEmpty()) {
       throw new WebhookVerificationException(
@@ -453,7 +435,7 @@ public final class Webhooks {
     }
     // One private snapshot of the body: the same bytes are signed and parsed, even if the caller
     // reuses its buffer meanwhile.
-    byte[] body = rawBody.get();
+    byte[] body = rawBody.get().clone();
     byte[] prefix = (timestamp + ".").getBytes(StandardCharsets.US_ASCII);
     boolean matched = false;
     for (String secret : secrets) {
@@ -464,6 +446,10 @@ public final class Webhooks {
       throw new WebhookVerificationException(
           Reason.INVALID_SIGNATURE, "X-Signature-V2 does not match the alert secret");
     }
+    return body;
+  }
+
+  static AlertEvent parseVerifiedAlert(byte[] body) {
     ObjectNode payload = parse(body, true);
     JsonNode webhookType = payload.get("webhook_type");
     if (webhookType == null || !webhookType.isTextual()) {
@@ -635,66 +621,26 @@ public final class Webhooks {
       throw new WebhookVerificationException(
           Reason.MISSING_TIMESTAMP, "The body has no integer timestamp");
     }
-    long nowSec = options.clock().instant().getEpochSecond();
-    long tolSec = options.tolerance().toSeconds();
-    if (value.canConvertToLong()) {
-      long ts = value.longValue();
-      if (header != null) {
-        if (!isDigits1To20(header) || !matchesLongDecimal(header, ts)) {
-          throw new WebhookVerificationException(
-              Reason.TIMESTAMP_MISMATCH, "X-Timestamp differs from the body's timestamp");
-        }
-      }
-      if (exceedsTolerance(nowSec, ts, tolSec)) {
-        throw new WebhookVerificationException(
-            Reason.TIMESTAMP_OUT_OF_TOLERANCE,
-            "The delivery timestamp is more than " + tolSec + " seconds from now");
-      }
-      return;
-    }
     BigInteger timestamp = value.bigIntegerValue();
-    if (header != null) {
-      if (!isDigits1To20(header) || !new BigInteger(header).equals(timestamp)) {
-        throw new WebhookVerificationException(
-            Reason.TIMESTAMP_MISMATCH, "X-Timestamp differs from the body's timestamp");
-      }
-    }
-    BigInteger now = BigInteger.valueOf(nowSec);
-    BigInteger tolerance = BigInteger.valueOf(tolSec);
-    if (now.subtract(timestamp).abs().compareTo(tolerance) > 0) {
+    if (header != null && (!isDigits1To20(header) || !new BigInteger(header).equals(timestamp))) {
       throw new WebhookVerificationException(
-          Reason.TIMESTAMP_OUT_OF_TOLERANCE,
-          "The delivery timestamp is more than " + tolerance + " seconds from now");
+          Reason.TIMESTAMP_MISMATCH, "X-Timestamp differs from the body's timestamp");
     }
+    checkFreshness(timestamp, options);
   }
 
-  private static boolean matchesLongDecimal(String digits, long expected) {
-    if (expected < 0) {
-      return false;
+  private static void checkFreshness(BigInteger timestamp, VerifyOptions options) {
+    Instant now = options.clock().instant();
+    Duration tolerance = options.tolerance();
+    BigDecimal difference =
+        new BigDecimal(BigInteger.valueOf(now.getEpochSecond()).subtract(timestamp))
+            .add(BigDecimal.valueOf(now.getNano(), 9));
+    BigDecimal limit =
+        BigDecimal.valueOf(tolerance.getSeconds()).add(BigDecimal.valueOf(tolerance.getNano(), 9));
+    if (difference.abs().compareTo(limit) > 0) {
+      throw new WebhookVerificationException(
+          Reason.TIMESTAMP_OUT_OF_TOLERANCE, "The delivery timestamp exceeds the configured tolerance");
     }
-    // Strip leading zeros if any (BigInteger("00123") == 123).
-    int start = 0;
-    while (start < digits.length() - 1 && digits.charAt(start) == '0') {
-      start++;
-    }
-    int len = digits.length() - start;
-    if (len > 19) {
-      return false;
-    }
-    try {
-      return Long.parseLong(digits, start, digits.length(), 10) == expected;
-    } catch (NumberFormatException e) {
-      return false;
-    }
-  }
-
-  private static boolean exceedsTolerance(long now, long ts, long tolerance) {
-    if (now >= ts) {
-      long diff = now - ts;
-      return diff < 0 || diff > tolerance;
-    }
-    long diff = ts - now;
-    return diff < 0 || diff > tolerance;
   }
 
   private static boolean isDigits1To20(String value) {

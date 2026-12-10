@@ -50,7 +50,12 @@ public final class VerifyOptions {
    * @return a new builder
    */
   public static Builder builder() {
-    return new Builder();
+    return new Builder(false);
+  }
+
+  /** Returns an options builder that reports invalid alert configuration as ConfigurationException. */
+  public static Builder alertBuilder() {
+    return new Builder(true);
   }
 
   List<String> secrets() {
@@ -87,7 +92,11 @@ public final class VerifyOptions {
     private boolean allowSimple;
     private Clock clock = Clock.systemUTC();
 
-    private Builder() {}
+    private final boolean alert;
+
+    private Builder(boolean alert) {
+      this.alert = alert;
+    }
 
     /**
      * Adds a secret. Add the current and the previous secret during a rotation.
@@ -96,10 +105,10 @@ public final class VerifyOptions {
      * @return this builder
      */
     public Builder secret(String secret) {
-      if (secret == null) {
+      if (alert && secret == null) {
         throw new ConfigurationException("A webhook secret must not be null");
       }
-      secrets.add(secret);
+      secrets.add(Objects.requireNonNull(secret, "secret"));
       return this;
     }
 
@@ -110,6 +119,9 @@ public final class VerifyOptions {
      * @return this builder
      */
     public Builder secrets(List<String> secrets) {
+      if (alert && secrets == null) {
+        throw new ConfigurationException("Webhook secrets must not be null");
+      }
       for (String secret : secrets) {
         secret(secret);
       }
@@ -124,8 +136,12 @@ public final class VerifyOptions {
      * @return this builder
      */
     public Builder tolerance(Duration tolerance) {
-      if (tolerance == null || tolerance.isNegative()) {
+      if (alert && (tolerance == null || tolerance.isNegative())) {
         throw new ConfigurationException("The tolerance must not be null or negative");
+      }
+      Objects.requireNonNull(tolerance, "tolerance");
+      if (tolerance.isNegative()) {
+        throw new IllegalArgumentException("tolerance must not be negative");
       }
       this.tolerance = tolerance;
       return this;

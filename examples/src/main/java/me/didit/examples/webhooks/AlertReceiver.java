@@ -39,7 +39,7 @@ public final class AlertReceiver {
       System.exit(1);
       return;
     }
-    VerifyOptions options = VerifyOptions.of(secret);
+    VerifyOptions options = VerifyOptions.alertBuilder().secret(secret).build();
     Set<String> seen = boundedSet(MAX_SEEN_IDS);
     HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
     server.createContext("/api/didit/alerts", exchange -> receive(exchange, options, seen));
@@ -80,7 +80,7 @@ public final class AlertReceiver {
 
   private static void handle(AlertEvent alert) {
     if (alert instanceof VerificationInReviewAlertEvent) {
-      System.out.println("Review " + alert.value().orElse("?") + ": " + alert.url());
+      System.out.println("Review " + alert.value().orElse("?") + alert.url().map(url -> ": " + url).orElse(""));
     } else if (alert instanceof BillingAutorefillFailedAlertEvent) {
       boolean paused = ((BillingAutorefillFailedAlertEvent) alert).paused().orElse(false);
       System.out.println("Auto-refill failed, paused=" + paused);

@@ -254,6 +254,7 @@ if (alert instanceof BillingAutorefillFailedAlertEvent) {
 ```
 
 - `X-Signature-V2` is the hex HMAC-SHA256 of `X-Timestamp + "." + raw body`, keyed with the full secret including `whsec_`. Pass the raw bytes: re-serialised JSON does not verify.
+- Use `VerifyOptions.alertBuilder()` to configure multiple alert secrets or a custom tolerance.
 - `X-Timestamp` must be within 5 minutes of now; the timestamp and the signature are checked before the body is parsed.
 - A failed check throws `WebhookVerificationException` (`missing_timestamp`, `timestamp_out_of_tolerance`, `missing_signature`, `invalid_signature` or `invalid_payload`). Answer it with 400: 401, 403, 404 and 410 mark the destination for reconnection.
 - Alerts are typed: `VerificationInReviewAlertEvent`, `BusinessVerificationInReviewAlertEvent`, `TransactionHeldAlertEvent`, `AmlMonitoringHitAlertEvent`, `BillingLowBalanceAlertEvent`, `BillingBankConnectionsEndingAlertEvent`, `BillingAutorefillFailedAlertEvent` (`paused()`), `BillingBackupCardChargedAlertEvent`, `WebhookDeliveryFailingAlertEvent`, `ServiceDegradedAlertEvent` and `ServiceRecoveredAlertEvent` (incident fields such as `service()`, `status()`, `incidentId()`), `TestAlertEvent`, and `UnknownAlertEvent` for alert types this version does not know.

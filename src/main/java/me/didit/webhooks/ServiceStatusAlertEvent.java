@@ -1,7 +1,12 @@
 package me.didit.webhooks;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.TemporalAccessor;
 import java.util.Optional;
 import me.didit.core.Conv;
 
@@ -85,7 +90,7 @@ public abstract class ServiceStatusAlertEvent extends AlertEvent {
    * @return the start time; empty when absent or not an ISO 8601 date-time string
    */
   public final Optional<OffsetDateTime> startedAt() {
-    return dataField("started_at", Conv.DATE_TIME);
+    return incidentTime("started_at");
   }
 
   /**
@@ -94,7 +99,27 @@ public abstract class ServiceStatusAlertEvent extends AlertEvent {
    * @return the end time; empty while open, or when not an ISO 8601 date-time string
    */
   public final Optional<OffsetDateTime> resolvedAt() {
-    return dataField("resolved_at", Conv.DATE_TIME);
+    return incidentTime("resolved_at");
+  }
+
+  private Optional<OffsetDateTime> incidentTime(String key) {
+    return dataField(key, Conv.STRING)
+        .flatMap(
+            value -> {
+              String text = value.trim();
+              if (text.length() > 10 && text.charAt(10) == ' ') {
+                text = text.substring(0, 10) + 'T' + text.substring(11);
+              }
+              try {
+                TemporalAccessor parsed = DateTimeFormatter.ISO_DATE_TIME.parseBest(
+                    text, OffsetDateTime::from, LocalDateTime::from);
+                return Optional.of(parsed instanceof OffsetDateTime
+                    ? (OffsetDateTime) parsed
+                    : LocalDateTime.from(parsed).atOffset(ZoneOffset.UTC));
+              } catch (DateTimeParseException e) {
+                return Optional.empty();
+              }
+            });
   }
 
   /**
