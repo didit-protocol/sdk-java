@@ -5,7 +5,7 @@ This is the official Didit Java and Kotlin SDK (`me.didit:didit-java`). It follo
 ## Setup & Verification
 
 - Install JDK 21 (compiles to Java 11 bytecode; Gradle downloads other matrix JDKs automatically) and Python 3.10+ (stdlib only for `codegen/`).
-- Run `./gradlew build` (tests, ErrorProne/NullAway `-Werror`, Spotless, Javadoc, 90% core JaCoCo coverage gate, and `:examples:build`) and `python3 codegen/generate.py --check`.
+- Run `./gradlew build` (tests, ErrorProne/NullAway `-Werror`, Spotless, Javadoc, 90% core JaCoCo coverage gate, and `:examples:build`) and `python3 codegen/generate.py --check`. The workflow tests in `.github/tests` need PyYAML: `python3 -m pip install -r .github/tests/requirements.txt && python3 -m unittest discover -s .github/tests`.
 - Live sandbox smoke tests are opt-in: `DIDIT_SANDBOX_API_KEY=... ./gradlew liveTest`. Unit tests must never touch the network; webhook secrets in tests use the `whsec_test_` prefix.
 
 ## Changing the SDK
