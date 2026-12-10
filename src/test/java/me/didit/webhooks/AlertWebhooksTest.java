@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -112,8 +113,8 @@ final class AlertWebhooksTest {
     Map<String, JsonNode> published = new LinkedHashMap<>();
     for (Map.Entry<String, JsonNode> entry : webhooks.properties()) {
       if (entry.getKey().startsWith("alert.")) {
-        published.put(
-            entry.getKey(), entry.getValue().at("/post/requestBody/content/application~1json/example"));
+        JsonNode body = entry.getValue().at("/post/requestBody/content/application~1json/example");
+        published.put(entry.getKey(), body);
       }
     }
     Map<String, JsonNode> signed = new LinkedHashMap<>();
@@ -387,10 +388,11 @@ final class AlertWebhooksTest {
     Map<String, String> huge = new LinkedHashMap<>(h);
     huge.put("X-Timestamp", "1".repeat(21));
     assertEquals(Reason.TIMESTAMP_OUT_OF_TOLERANCE, reject(raw, huge, at(TIMESTAMP)));
-    // The default tolerance is five minutes against the system clock.
+    // Exercise the default system clock without depending on the recorded delivery date.
+    Map<String, String> expired = sign(body, Instant.now().getEpochSecond() - 301, SECRET);
     assertEquals(
         Reason.TIMESTAMP_OUT_OF_TOLERANCE,
-        assertThrows(WebhookVerificationException.class, () -> Webhooks.verifyAlert(raw, h, SECRET))
+        assertThrows(WebhookVerificationException.class, () -> Webhooks.verifyAlert(raw, expired, SECRET))
             .reason());
   }
 
@@ -595,11 +597,13 @@ final class AlertWebhooksTest {
     assertEquals(Optional.empty(), badTimes.resolvedAt());
     assertEquals(Optional.empty(), badTimes.durationMinutes());
 
-    String recorded = example(ServiceRecoveredAlertEvent.TYPE).get("body").textValue();
+    ObjectNode recorded =
+        (ObjectNode) TestJson.parse(example(ServiceRecoveredAlertEvent.TYPE).get("body").textValue());
+    ObjectNode data = (ObjectNode) recorded.get("data");
+    data.put("started_at", "2026-11-25");
+    data.put("resolved_at", "2026-11-25");
     ServiceRecoveredAlertEvent dates =
-        (ServiceRecoveredAlertEvent)
-            Webhooks.parseAlert(
-                TestJson.parse(recorded.replace("T08:00:00+00:00", "").replace("T08:15:00+00:00", "")));
+        assertInstanceOf(ServiceRecoveredAlertEvent.class, Webhooks.parseAlert(recorded));
     assertEquals(Optional.empty(), dates.startedAt());
     assertEquals(Optional.empty(), dates.resolvedAt());
 
