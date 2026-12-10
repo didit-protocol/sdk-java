@@ -62,7 +62,7 @@ public final class SuccessResponse {
     String contentType = headers().firstValue("Content-Type").orElse("").toLowerCase(Locale.ROOT);
     if (!contentType.isEmpty() && !contentType.contains("json")) {
       throw new me.didit.errors.UnexpectedResponseException(
-          request.describe() + " returned " + contentType + " instead of JSON");
+          request.describe() + " returned a non-JSON Content-Type instead of JSON");
     }
     return Json.parse(body);
   }

@@ -379,18 +379,27 @@ final class ApiClientTest {
     assertFalse(statusEx.body().orElseThrow().toString().contains(tok));
     assertEquals("req-[REDACTED]", statusEx.requestId().orElseThrow());
 
-    // Non-JSON/malformed/trailing-token bodies redact echoed credentials (including across the
-    // 300-char message truncation cap) while preserving upstream non-secret diagnostics.
+    // Non-JSON/malformed/trailing-token bodies redact echoed credentials AND cut-mid-key fragments
+    // (including across the 300-char message truncation cap) while preserving unrelated upstream
+    // diagnostics.
     String slashKey = "test-api/key-" + "0".repeat(10);
+    String slashKeyPrefix = slashKey.substring(0, slashKey.length() - 3);
+    String slashKeyEscapedPrefix =
+        slashKey.replace("/", "\\/").substring(0, slashKey.replace("/", "\\/").length() - 3);
     ApiClient slashClient =
         new ApiClient(options().apiKey(slashKey).accountToken(tok).maxRetries(0).build());
     for (String nonJsonBody :
         List.of(
             "{\"detail\":\"upstream rejected credential " + slashKey,
+            "{\"detail\":\"upstream rejected credential " + slashKeyPrefix,
+            "{\"detail\":\"upstream rejected credential " + slashKey.substring(0, 8),
             "<html>502 Bad Gateway: " + slashKey + " " + tok + "</html>",
+            "<html>502 Bad Gateway: " + slashKeyPrefix + " " + tokPrefix + "</html>",
             "<html>502 Bad Gateway: " + slashKey.replace("/", "\\/") + "</html>",
+            "<html>502 Bad Gateway: " + slashKeyEscapedPrefix + "</html>",
             "<html>502 Bad Gateway: " + "a".repeat(295) + slashKey + "</html>",
-            "{\"detail\":\"ok\"}{\"leak\":\"" + slashKey + "\"}")) {
+            "{\"detail\":\"ok\"}{\"leak\":\"" + slashKey + "\"}",
+            "{\"detail\":\"ok\"}{\"leak\":\"" + slashKeyPrefix + "\"}")) {
       transport.respond(502, Map.of("Content-Type", "text/html"), nonJsonBody);
       ApiStatusException nonJsonEx =
           assertThrows(
@@ -398,12 +407,36 @@ final class ApiClientTest {
               () -> slashClient.execute(get("/v3/x/"), RequestOptions.none(), JSON));
       String bodyText = nonJsonEx.body().orElseThrow().asText();
       assertFalse(bodyText.contains(slashKey), bodyText);
+      assertFalse(bodyText.contains(slashKeyPrefix), bodyText);
+      assertFalse(bodyText.contains(slashKey.substring(0, 8)), bodyText);
       assertFalse(bodyText.contains(slashKey.replace("/", "\\/")), bodyText);
+      assertFalse(bodyText.contains(slashKeyEscapedPrefix), bodyText);
       assertFalse(bodyText.contains(tok), bodyText);
+      assertFalse(bodyText.contains(tokPrefix), bodyText);
       assertFalse(nonJsonEx.getMessage().contains(slashKey), nonJsonEx.getMessage());
+      assertFalse(nonJsonEx.getMessage().contains(slashKeyPrefix), nonJsonEx.getMessage());
       assertFalse(nonJsonEx.getMessage().contains(tok), nonJsonEx.getMessage());
+      assertFalse(nonJsonEx.getMessage().contains(tokPrefix), nonJsonEx.getMessage());
       assertTrue(bodyText.contains("[REDACTED]"), bodyText);
+      if (nonJsonBody.contains("502 Bad Gateway")) {
+        assertTrue(bodyText.contains("502 Bad Gateway"), bodyText);
+      }
+      if (nonJsonBody.contains("upstream rejected")) {
+        assertTrue(bodyText.contains("upstream rejected"), bodyText);
+      }
     }
+
+    // Valid JSON echoing a truncated key prefix also redacts the fragment while preserving detail.
+    transport.respond(
+        401,
+        Map.of("Content-Type", "application/json"),
+        "{\"detail\":\"invalid key " + keyPrefix + "\"}");
+    ApiStatusException truncatedJsonEx =
+        assertThrows(
+            ApiStatusException.class, () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    assertEquals(
+        "invalid key [REDACTED]", truncatedJsonEx.body().orElseThrow().get("detail").asText());
+    assertFalse(truncatedJsonEx.getMessage().contains(keyPrefix), truncatedJsonEx.getMessage());
 
     transport.fail(new IOException("proxy denied x-api-key=" + keyPrefix + " token=" + tokPrefix));
     ApiConnectionException connEx =
@@ -501,6 +534,53 @@ final class ApiClientTest {
     assertFalse(ex2.body().orElseThrow().toString().contains(requestOverrideKey));
     assertFalse(ex2.body().orElseThrow().toString().contains(bearerOverrideTok));
     assertEquals("req-[REDACTED]", ex2.requestId().orElseThrow());
+
+    // Bare Authorization and Proxy-Authorization tokens with trailing/leading whitespace must still
+    // be redacted (trailing space must not be treated as a scheme separator).
+    String bareAuthTok = "bare-auth-tok-" + "4".repeat(10);
+    String bareProxyTok = "bare-proxy-tok-" + "5".repeat(10);
+    transport.respond(
+        401,
+        Map.of("Content-Type", "application/json", "X-Request-Id", "req-" + bareAuthTok),
+        "{\"detail\":\"rejected " + bareAuthTok + " via " + bareProxyTok + "\"}");
+    ApiStatusException ex3 =
+        assertThrows(
+            ApiStatusException.class,
+            () ->
+                unauthBase.execute(
+                    ApiRequest.builder("GET", "/v3/x/").auth(ApiRequest.Auth.NONE).build(),
+                    RequestOptions.builder()
+                        .header("Authorization", bareAuthTok + " ")
+                        .header("Proxy-Authorization", "  " + bareProxyTok + "\t ")
+                        .build(),
+                    JSON));
+    assertFalse(ex3.getMessage().contains(bareAuthTok), ex3.getMessage());
+    assertFalse(ex3.getMessage().contains(bareProxyTok), ex3.getMessage());
+    assertFalse(ex3.body().orElseThrow().toString().contains(bareAuthTok));
+    assertFalse(ex3.body().orElseThrow().toString().contains(bareProxyTok));
+    assertEquals("req-[REDACTED]", ex3.requestId().orElseThrow());
+
+    // A default Authorization header containing only the scheme name plus trailing whitespace must
+    // not turn the word "Bearer" into a secret.
+    ApiClient schemeOnlyClient =
+        new ApiClient(
+            ClientOptions.builder()
+                .environment(name -> null)
+                .defaultHeader("Authorization", "Bearer ")
+                .maxRetries(0)
+                .transport(transport)
+                .build());
+    transport.respond(
+        401, Map.of("Content-Type", "application/json"), "{\"detail\":\"Bearer token required\"}");
+    ApiStatusException ex4 =
+        assertThrows(
+            ApiStatusException.class,
+            () ->
+                schemeOnlyClient.execute(
+                    ApiRequest.builder("GET", "/v3/x/").auth(ApiRequest.Auth.NONE).build(),
+                    RequestOptions.none(),
+                    JSON));
+    assertEquals("Bearer token required", ex4.body().orElseThrow().get("detail").asText());
   }
 
   @Test
@@ -550,11 +630,109 @@ final class ApiClientTest {
       String trace = stackTraceOf(caught);
       assertFalse(trace.contains(key), trace);
     }
+
+    // Transport-supplied ApiStatusException subtypes must preserve their HTTP status, subtype,
+    // and Retry-After header while sanitizing echoed credentials from body, headers, and message.
+    transport.answer(
+        r ->
+            CompletableFuture.failedFuture(
+                new RateLimitException(
+                    "raw 429 message leaking " + key,
+                    TestJson.parse("{\"detail\":\"rate limited " + key + "\"}"),
+                    Headers.of(
+                        Map.of(
+                            "Retry-After",
+                            List.of("45"),
+                            "X-Request-Id",
+                            List.of("req-" + key))))));
+    RateLimitException rateEx =
+        assertThrows(
+            RateLimitException.class, () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    assertEquals(429, rateEx.statusCode());
+    assertEquals("45", rateEx.headers().firstValue("Retry-After").orElseThrow());
+    assertEquals("req-[REDACTED]", rateEx.requestId().orElseThrow());
+    assertEquals("rate limited [REDACTED]", rateEx.body().orElseThrow().get("detail").asText());
+    assertFalse(stackTraceOf(rateEx).contains(key), stackTraceOf(rateEx));
+
+    transport.answer(
+        r -> {
+          throw new BadRequestException("message-only leak " + key, null, Headers.empty());
+        });
+    BadRequestException badReqEx =
+        assertThrows(
+            BadRequestException.class, () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    assertEquals(400, badReqEx.statusCode());
+    assertFalse(stackTraceOf(badReqEx).contains(key), stackTraceOf(badReqEx));
+
+    // Unchecked exceptions thrown by a transport InputStream on 2xx or non-2xx responses must
+    // complete the future without exposing credentials.
+    transport.answer(
+        r ->
+            CompletableFuture.completedFuture(
+                new TransportResponse(
+                    200,
+                    Headers.empty(),
+                    new java.io.InputStream() {
+                      @Override
+                      public int read() {
+                        throw new java.io.UncheckedIOException(
+                            new IOException("200 stream exploded with " + key));
+                      }
+                    })));
+    ApiConnectionException unchecked200 =
+        assertThrows(
+            ApiConnectionException.class,
+            () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    assertFalse(stackTraceOf(unchecked200).contains(key), stackTraceOf(unchecked200));
+
+    transport.answer(
+        r ->
+            CompletableFuture.completedFuture(
+                new TransportResponse(
+                    400,
+                    Headers.of(Map.of("X-Request-Id", List.of("req-" + key))),
+                    new java.io.InputStream() {
+                      @Override
+                      public int read() {
+                        throw new java.io.UncheckedIOException(
+                            new IOException("400 stream exploded with " + key));
+                      }
+                    })));
+    BadRequestException unchecked400 =
+        assertThrows(
+            BadRequestException.class, () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
+    assertTrue(unchecked400.body().isEmpty());
+    assertEquals("req-[REDACTED]", unchecked400.requestId().orElseThrow());
+    assertFalse(stackTraceOf(unchecked400).contains(key), stackTraceOf(unchecked400));
+
+    // Unchecked close() failure on a retryable 503 response must not stall the future.
+    transport
+        .answer(
+            r ->
+                CompletableFuture.completedFuture(
+                    new TransportResponse(
+                        503,
+                        Headers.empty(),
+                        new java.io.InputStream() {
+                          @Override
+                          public int read() {
+                            return -1;
+                          }
+
+                          @Override
+                          public void close() {
+                            throw new java.io.UncheckedIOException(
+                                new IOException("close exploded with " + key));
+                          }
+                        })))
+        .respond(200, "{\"ok\":true}");
+    assertTrue(c.execute(get("/v3/x/"), RequestOptions.none(), JSON).data().get("ok").asBoolean());
   }
 
   @Test
   void protects2xxDebugLoggingAndDecodingErrorsWithoutChangingSuccessfulResponses() {
-    String key = "success-diag-key-" + "6".repeat(8);
+    String key = "MixedCase-Diag-Key-" + "6".repeat(8);
+    String lowerKey = key.toLowerCase(java.util.Locale.ROOT);
     ApiClient c = new ApiClient(options().apiKey(key).debugLogging(true).maxRetries(0).build());
 
     // Capture real java.util.logging output from System.getLogger("me.didit").
@@ -614,23 +792,60 @@ final class ApiClientTest {
     assertFalse(stackTraceOf(badJson).contains(key), stackTraceOf(badJson));
     assertNull(badJson.getCause());
 
-    // 200 with non-JSON Content-Type echoing key: error message redacts key.
+    // 200 with non-JSON Content-Type echoing mixed-case key: neither raw nor lowercased key leaks.
     transport.respond(200, Map.of("Content-Type", "text/plain; echo=" + key), "ok");
     UnexpectedResponseException badType =
         assertThrows(
             UnexpectedResponseException.class,
             () -> c.execute(get("/v3/x/"), RequestOptions.none(), JSON));
-    assertFalse(stackTraceOf(badType).contains(key), stackTraceOf(badType));
-    assertTrue(badType.getMessage().contains("[REDACTED]"));
+    String badTypeTrace = stackTraceOf(badType);
+    assertFalse(badTypeTrace.contains(key), badTypeTrace);
+    assertFalse(badTypeTrace.contains(lowerKey), badTypeTrace);
+    assertTrue(badType.getMessage().contains("JSON"), badType.getMessage());
 
-    // 200 with invalid field value echoing key: decoder error message redacts key.
-    transport.respond(200, Map.of("Content-Type", "application/json"), "\"" + key + "\"");
+    // 200 returning a generated model whose field echoes the key: creation succeeds, and the lazy
+    // generated getter reports field name and expected type without quoting the untrusted value.
+    transport.respond(
+        200,
+        Map.of("Content-Type", "application/json"),
+        "{\"session_id\":\"s-1\",\"session_number\":1,\"session_token\":\"tok\","
+            + "\"url\":\"https://verify.didit.me/s/1\",\"status\":\"Not Started\","
+            + "\"workflow_id\":\"wf-1\",\"workflow_version\":1,\"expires_at\":\""
+            + key
+            + "\"}");
+    me.didit.types.SessionsCreateResponse created =
+        c.execute(
+                ApiRequest.builder("POST", "/v3/session/").build(),
+                RequestOptions.none(),
+                Responses.json(Conv.model(me.didit.types.SessionsCreateResponse::fromJson)))
+            .data();
+    UnexpectedResponseException badExpiresAt =
+        assertThrows(UnexpectedResponseException.class, created::expiresAt);
+    String expiresTrace = stackTraceOf(badExpiresAt);
+    assertFalse(expiresTrace.contains(key), expiresTrace);
+    assertTrue(badExpiresAt.getMessage().contains("expires_at"), badExpiresAt.getMessage());
+    assertTrue(badExpiresAt.getMessage().contains("date-time"), badExpiresAt.getMessage());
+
+    // Conv.DATE and Conv.map diagnostics also keep expected types without quoting untrusted text.
     UnexpectedResponseException badDate =
         assertThrows(
             UnexpectedResponseException.class,
-            () -> c.execute(get("/v3/x/"), RequestOptions.none(), Responses.json(Conv.DATE_TIME)));
+            () -> Json.required(TestJson.parse("{\"dob\":\"" + key + "\"}"), "dob", Conv.DATE));
     assertFalse(stackTraceOf(badDate).contains(key), stackTraceOf(badDate));
-    assertTrue(badDate.getMessage().contains("[REDACTED]"));
+    assertTrue(badDate.getMessage().contains("dob"), badDate.getMessage());
+    assertTrue(badDate.getMessage().contains("date"), badDate.getMessage());
+
+    UnexpectedResponseException badMap =
+        assertThrows(
+            UnexpectedResponseException.class,
+            () ->
+                Json.required(
+                    TestJson.parse("{\"counts\":{\"" + key + "\":\"not-a-number\"}}"),
+                    "counts",
+                    Conv.map(Conv.LONG)));
+    assertFalse(stackTraceOf(badMap).contains(key), stackTraceOf(badMap));
+    assertTrue(badMap.getMessage().contains("counts"), badMap.getMessage());
+    assertTrue(badMap.getMessage().contains("integer"), badMap.getMessage());
   }
 
   @Test

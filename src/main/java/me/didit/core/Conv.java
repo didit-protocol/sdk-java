@@ -136,7 +136,7 @@ public abstract class Conv<T> {
               try {
                 return LocalDate.parse(text).atStartOfDay().atOffset(ZoneOffset.UTC);
               } catch (DateTimeParseException e3) {
-                throw new UnexpectedResponseException("expected a date-time, got '" + text + "'");
+                throw new UnexpectedResponseException("expected a date-time, got malformed string");
               }
             }
           }
@@ -160,7 +160,7 @@ public abstract class Conv<T> {
           try {
             return LocalDate.parse(text.length() > 10 ? text.substring(0, 10) : text);
           } catch (DateTimeParseException e) {
-            throw new UnexpectedResponseException("expected a date, got '" + text + "'");
+            throw new UnexpectedResponseException("expected a date, got malformed string");
           }
         }
 
@@ -285,8 +285,7 @@ public abstract class Conv<T> {
           try {
             out.put(entry.getKey(), item.read(entry.getValue()));
           } catch (UnexpectedResponseException e) {
-            throw new UnexpectedResponseException(
-                "key '" + entry.getKey() + "': " + e.getMessage(), e);
+            throw new UnexpectedResponseException("map entry: " + e.getMessage(), e);
           }
         }
         return Collections.unmodifiableMap(out);

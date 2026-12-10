@@ -1874,6 +1874,97 @@ final class AuthenticationTest {
     }
   }
 
+  @Test
+  void agentConsentSanitizesUncheckedStreamFailuresAndPreservesStatusExceptions() {
+    String token = "consent-access-token-12345678";
+    String challenge = "consent-challenge-secret-12345678";
+    AgentConsentParams params = AgentConsentParams.approve(challenge).build();
+
+    // Unchecked InputStream read failure on a 200 consent response must not leak secrets.
+    Authentication auth200 =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(
+                r ->
+                    CompletableFuture.completedFuture(
+                        new TransportResponse(
+                            200,
+                            Headers.empty(),
+                            new java.io.InputStream() {
+                              @Override
+                              public int read() {
+                                throw new java.io.UncheckedIOException(
+                                    new IOException("stream boom " + token + " " + challenge));
+                              }
+                            })))
+            .clock(clock)
+            .build();
+    ApiConnectionException ex200 =
+        assertThrows(ApiConnectionException.class, () -> auth200.submitAgentConsent(token, params));
+    assertNull(ex200.getCause());
+    assertFalse(ex200.getMessage().contains(token));
+    assertFalse(ex200.getMessage().contains(challenge));
+
+    // Unchecked InputStream read failure on a non-2xx consent response must not leak secrets.
+    Authentication auth400 =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(
+                r ->
+                    CompletableFuture.completedFuture(
+                        new TransportResponse(
+                            400,
+                            Headers.empty(),
+                            new java.io.InputStream() {
+                              @Override
+                              public int read() {
+                                throw new java.io.UncheckedIOException(
+                                    new IOException(
+                                        "error stream boom " + token + " " + challenge));
+                              }
+                            })))
+            .clock(clock)
+            .build();
+    ApiConnectionException ex400 =
+        assertThrows(ApiConnectionException.class, () -> auth400.submitAgentConsent(token, params));
+    assertNull(ex400.getCause());
+    assertFalse(ex400.getMessage().contains(token));
+    assertFalse(ex400.getMessage().contains(challenge));
+
+    // Transport-supplied RateLimitException on a consent call preserves subtype and Retry-After
+    // while redacting all consent secrets.
+    Authentication auth429 =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(
+                r ->
+                    CompletableFuture.failedFuture(
+                        new me.didit.errors.RateLimitException(
+                            "429 leaking " + token + " " + challenge,
+                            Json.parse(
+                                "{\"error\":\"rate_limited\",\"error_description\":\"bad "
+                                    + challenge
+                                    + "\"}"),
+                            Headers.of(
+                                Map.of(
+                                    "Retry-After",
+                                    List.of("30"),
+                                    "X-Request-Id",
+                                    List.of("req-" + token))))))
+            .clock(clock)
+            .build();
+    me.didit.errors.RateLimitException ex429 =
+        assertThrows(
+            me.didit.errors.RateLimitException.class,
+            () -> auth429.submitAgentConsent(token, params));
+    assertEquals(429, ex429.statusCode());
+    assertEquals("30", ex429.headers().firstValue("Retry-After").orElseThrow());
+    assertEquals("[redacted]", ex429.requestId().orElseThrow());
+    assertFalse(ex429.getMessage().contains(token), ex429.getMessage());
+    assertFalse(ex429.getMessage().contains(challenge), ex429.getMessage());
+    assertFalse(ex429.body().orElseThrow().toString().contains(challenge));
+  }
+
   private String signRaw(String header, String payload) {
     Base64.Encoder b64 = Base64.getUrlEncoder().withoutPadding();
     String input =
