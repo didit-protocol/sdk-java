@@ -1106,7 +1106,7 @@ public final class Authentication {
               byte[] bytes;
               try (TransportResponse r = answer) {
                 bytes = r.body().readAllBytes();
-              } catch (IOException e) {
+              } catch (IOException | RuntimeException e) {
                 bytes = new byte[0];
               }
               JsonNode parsed = null;
@@ -1148,7 +1148,7 @@ public final class Authentication {
     byte[] bytes;
     try (TransportResponse r = response) {
       bytes = r.body().readAllBytes();
-    } catch (IOException e) {
+    } catch (IOException | RuntimeException e) {
       // A body that fails mid-read is a connection error with a fixed message and no cause.
       throw new CompletionException(consentReadFailure());
     }
@@ -1161,20 +1161,25 @@ public final class Authentication {
         body = REDACTED;
       }
     }
-    Map<String, List<String>> headers = new LinkedHashMap<>();
-    response
-        .headers()
+    return new TransportResponse(
+        response.statusCode(),
+        sanitizeHeaders(response.headers(), secrets),
+        body.getBytes(StandardCharsets.UTF_8));
+  }
+
+  private static Headers sanitizeHeaders(Headers headers, List<String> secrets) {
+    Map<String, List<String>> cleanHeaders = new LinkedHashMap<>();
+    headers
         .map()
         .forEach(
             (name, values) -> {
               if (!nameHasSecret(name, secrets)) {
                 List<String> clean = new java.util.ArrayList<>();
                 values.forEach(value -> clean.add(redact(value, secrets)));
-                headers.put(name, clean);
+                cleanHeaders.put(name, clean);
               }
             });
-    return new TransportResponse(
-        response.statusCode(), Headers.of(headers), body.getBytes(StandardCharsets.UTF_8));
+    return Headers.of(cleanHeaders);
   }
 
   private static final String REDACTED = "[redacted]";
@@ -1314,6 +1319,26 @@ public final class Authentication {
       return (DiditException) cause;
     }
     if (!secrets.isEmpty()) {
+      if (cause instanceof ApiStatusException) {
+        ApiStatusException statusEx = (ApiStatusException) cause;
+        JsonNode cleanBody =
+            statusEx
+                .body()
+                .map(
+                    body -> {
+                      if (body.isTextual()) {
+                        return (JsonNode) Json.nodes().textNode(REDACTED);
+                      }
+                      try {
+                        return oauthDetail(redactNode(body, secrets));
+                      } catch (StackOverflowError e) {
+                        return Json.nodes().textNode(REDACTED);
+                      }
+                    })
+                .orElse(null);
+        return ApiStatusException.create(
+            statusEx.statusCode(), cleanBody, sanitizeHeaders(statusEx.headers(), secrets), where);
+      }
       // A transport error may quote the serialized request in a spelling no match finds: keep the
       // error type and a fixed cause, none of the underlying text.
       boolean timedOut =
@@ -1339,7 +1364,7 @@ public final class Authentication {
     byte[] bytes;
     try (TransportResponse r = response) {
       bytes = r.body().readAllBytes();
-    } catch (IOException e) {
+    } catch (IOException | RuntimeException e) {
       throw new ApiConnectionException("Failed to read " + what, e);
     }
     JsonNode node = strict ? Json.parseStrict(bytes) : Json.parse(bytes);
