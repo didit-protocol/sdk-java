@@ -294,9 +294,7 @@ final class WebhooksTest {
         VerifiedBy.SIGNATURE,
         Webhooks.verify(edge, sign(edge, SECRET), options(SECRET).build()).verifiedBy());
     VerifyOptions justPastEdge =
-        options(SECRET)
-            .clock(Clock.fixed(Instant.ofEpochSecond(NOW, 1), ZoneOffset.UTC))
-            .build();
+        options(SECRET).clock(Clock.fixed(Instant.ofEpochSecond(NOW, 1), ZoneOffset.UTC)).build();
     assertEquals(
         WebhookVerificationException.Reason.TIMESTAMP_OUT_OF_TOLERANCE,
         reject(edge, sign(edge, SECRET), justPastEdge));
