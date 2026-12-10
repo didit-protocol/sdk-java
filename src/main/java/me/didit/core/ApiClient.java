@@ -293,6 +293,9 @@ public final class ApiClient {
     }
     ro.idempotencyKey().ifPresent(key -> replace(headers, IDEMPOTENCY_KEY, key));
     boolean keyed = settleIdempotencyKey(headers, request.method);
+    List<String> secrets = collectSecrets(ro, options, headers);
+    String rawPath = uri.getRawPath();
+    String diagnosticPath = redactPath(rawPath == null ? "" : rawPath, secrets);
     return new Prepared(
         request.method,
         uri,
@@ -301,9 +304,9 @@ public final class ApiClient {
         ro.timeout().orElse(options.timeout()),
         ro.maxRetries().orElse(options.maxRetries()),
         streaming,
-        request.method + " " + uri.getRawPath(),
+        request.method + " " + diagnosticPath,
         keyed,
-        collectSecrets(ro, options, headers));
+        secrets);
   }
 
   private static List<String> collectSecrets(
@@ -489,7 +492,7 @@ public final class ApiClient {
                       onResponse(prepared, request, ro, handler, retry, started, result, response);
                     }
                   } catch (RuntimeException t) {
-                    result.completeExceptionally(sanitizeHandlerFailure(t, prepared));
+                    result.completeExceptionally(sanitizeCallbackFailure(t, prepared));
                   } catch (Throwable t) {
                     result.completeExceptionally(t);
                   }
@@ -558,7 +561,14 @@ public final class ApiClient {
       SuccessResponse success;
       try {
         success =
-            new SuccessResponse(this, request, ro, prepared.uri, response, handler.streaming());
+            new SuccessResponse(
+                this,
+                request,
+                ro,
+                prepared.uri,
+                response,
+                handler.streaming(),
+                !prepared.secrets.isEmpty());
       } catch (IOException | RuntimeException e) {
         closeQuietly(response);
         result.completeExceptionally(sanitizeBodyReadFailure(e, prepared));
@@ -572,7 +582,7 @@ public final class ApiClient {
         result.completeExceptionally(sanitizeUnexpectedResponse(e, prepared));
       } catch (RuntimeException e) {
         closeQuietly(response);
-        result.completeExceptionally(sanitizeHandlerFailure(e, prepared));
+        result.completeExceptionally(sanitizeDecodeFailure(e, prepared));
       }
       return;
     }
@@ -785,7 +795,24 @@ public final class ApiClient {
         sanitizeTransportCause(e, prepared.secrets));
   }
 
-  private static RuntimeException sanitizeHandlerFailure(RuntimeException e, Prepared prepared) {
+  private static RuntimeException sanitizeDecodeFailure(RuntimeException e, Prepared prepared) {
+    if (prepared.secrets.isEmpty()) {
+      return e;
+    }
+    if (e instanceof ApiStatusException) {
+      return sanitizeStatusException((ApiStatusException) e, prepared);
+    }
+    if (e instanceof ApiTimeoutException || e instanceof ApiConnectionException) {
+      return sanitizeDiditFailure((DiditException) e, prepared);
+    }
+    if (e instanceof UnexpectedResponseException) {
+      return sanitizeUnexpectedResponse((UnexpectedResponseException) e, prepared);
+    }
+    return new UnexpectedResponseException(
+        "Failed to decode response from " + prepared.logPath + ": " + e.getClass().getSimpleName());
+  }
+
+  private static RuntimeException sanitizeCallbackFailure(RuntimeException e, Prepared prepared) {
     if (prepared.secrets.isEmpty()) {
       return e;
     }
@@ -861,6 +888,10 @@ public final class ApiClient {
           }
         }
       }
+      String rfc3986 = Paths.encode(secret);
+      if (!rfc3986.isEmpty()) {
+        out.add(rfc3986);
+      }
       String formEncoded = URLEncoder.encode(secret, StandardCharsets.UTF_8);
       if (!formEncoded.isEmpty()) {
         out.add(formEncoded);
@@ -889,10 +920,121 @@ public final class ApiClient {
         MAX_INTERIOR_FRAGMENT_THRESHOLD, Math.max(MIN_INTERIOR_FRAGMENT_FLOOR, needleLen / 2));
   }
 
+  private static final class DecodedPath {
+    final String text;
+    final int[] rawStart;
+    final int[] rawEnd;
+
+    DecodedPath(String text, int[] rawStart, int[] rawEnd) {
+      this.text = text;
+      this.rawStart = rawStart;
+      this.rawEnd = rawEnd;
+    }
+  }
+
+  private static String redactPath(String rawPath, List<String> secrets) {
+    if (rawPath.isEmpty() || secrets.isEmpty()) {
+      return rawPath;
+    }
+    List<String> needles = secretSpellings(secrets);
+    @Nullable List<int[]> spans = findSpans(rawPath, needles, false);
+    if (rawPath.indexOf('%') >= 0) {
+      DecodedPath decoded = decodePercent(rawPath);
+      @Nullable List<int[]> decodedSpans = findSpans(decoded.text, needles, false);
+      if (decodedSpans != null) {
+        if (spans == null) {
+          spans = new ArrayList<>(decodedSpans.size());
+        }
+        for (int[] span : decodedSpans) {
+          spans.add(new int[] {decoded.rawStart[span[0]], decoded.rawEnd[span[1] - 1]});
+        }
+      }
+    }
+    return applySpans(rawPath, spans);
+  }
+
+  private static DecodedPath decodePercent(String rawPath) {
+    int len = rawPath.length();
+    StringBuilder out = new StringBuilder(len);
+    int[] rawStart = new int[len];
+    int[] rawEnd = new int[len];
+    int outLen = 0;
+    byte[] utf8 = null;
+    int i = 0;
+    while (i < len) {
+      int b = percentByte(rawPath, i);
+      if (b < 0) {
+        out.append(rawPath.charAt(i));
+        rawStart[outLen] = i;
+        rawEnd[outLen] = i + 1;
+        outLen++;
+        i++;
+      } else if (b < 0x80) {
+        out.append((char) b);
+        rawStart[outLen] = i;
+        rawEnd[outLen] = i + 3;
+        outLen++;
+        i += 3;
+      } else {
+        int runStart = i;
+        int n = 0;
+        if (utf8 == null) {
+          utf8 = new byte[Math.min(len / 3 + 1, 64)];
+        }
+        while (i < len) {
+          int next = percentByte(rawPath, i);
+          if (next < 0x80) {
+            break;
+          }
+          if (n == utf8.length) {
+            utf8 = java.util.Arrays.copyOf(utf8, utf8.length * 2);
+          }
+          utf8[n++] = (byte) next;
+          i += 3;
+        }
+        String chunk = new String(utf8, 0, n, StandardCharsets.UTF_8);
+        for (int k = 0; k < chunk.length(); k++) {
+          out.append(chunk.charAt(k));
+          rawStart[outLen] = runStart;
+          rawEnd[outLen] = i;
+          outLen++;
+        }
+      }
+    }
+    return new DecodedPath(out.toString(), rawStart, rawEnd);
+  }
+
+  private static int percentByte(String s, int index) {
+    if (index + 2 >= s.length() || s.charAt(index) != '%') {
+      return -1;
+    }
+    int hi = hexDigit(s.charAt(index + 1));
+    int lo = hexDigit(s.charAt(index + 2));
+    return hi < 0 || lo < 0 ? -1 : (hi << 4) | lo;
+  }
+
+  private static int hexDigit(char c) {
+    if (c >= '0' && c <= '9') {
+      return c - '0';
+    }
+    if (c >= 'a' && c <= 'f') {
+      return c - 'a' + 10;
+    }
+    if (c >= 'A' && c <= 'F') {
+      return c - 'A' + 10;
+    }
+    return -1;
+  }
+
   private static String redactSpans(String text, List<String> needles, boolean ignoreCase) {
+    return applySpans(text, findSpans(text, needles, ignoreCase));
+  }
+
+  private static @Nullable List<int[]> findSpans(
+      String text, List<String> needles, boolean ignoreCase) {
     int textLen = text.length();
     if (textLen == 0 || needles.isEmpty()) {
-      return text;
+      return null;
     }
     int effectiveEnd = textLen;
     while (effectiveEnd > 0 && text.charAt(effectiveEnd - 1) == '\uFFFD') {
@@ -965,9 +1107,14 @@ public final class ApiClient {
         }
       }
     }
-    if (spans == null) {
+    return spans;
+  }
+
+  private static String applySpans(String text, @Nullable List<int[]> spans) {
+    if (spans == null || spans.isEmpty()) {
       return text;
     }
+    int textLen = text.length();
     spans.sort((a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(b[1], a[1]));
     StringBuilder out = new StringBuilder(textLen);
     int pos = 0;
