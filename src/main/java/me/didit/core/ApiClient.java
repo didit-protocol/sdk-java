@@ -953,15 +953,15 @@ public final class ApiClient {
     if (secrets.isEmpty()) {
       return headers;
     }
-    List<String> valueNeedles = secretSpellings(secrets);
+    List<String> needles = secretSpellings(secrets);
     boolean needsRedaction = false;
     for (Map.Entry<String, List<String>> entry : headers.map().entrySet()) {
-      if (hasSecret(entry.getKey(), secrets, true)) {
+      if (hasSecret(entry.getKey(), needles, true)) {
         needsRedaction = true;
         break;
       }
       for (String value : entry.getValue()) {
-        if (hasSecret(value, valueNeedles, false)) {
+        if (hasSecret(value, needles, false)) {
           needsRedaction = true;
           break;
         }
@@ -978,10 +978,10 @@ public final class ApiClient {
         .map()
         .forEach(
             (name, values) -> {
-              String cleanName = redactSpans(name, secrets, true);
+              String cleanName = redactSpans(name, needles, true);
               List<String> target = clean.computeIfAbsent(cleanName, k -> new ArrayList<>());
               for (String value : values) {
-                target.add(redactSpans(value, valueNeedles, false));
+                target.add(redactSpans(value, needles, false));
               }
             });
     return Headers.of(clean);

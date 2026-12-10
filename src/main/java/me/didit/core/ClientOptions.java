@@ -1,7 +1,10 @@
 package me.didit.core;
 
+import java.io.IOException;
 import java.net.InetAddress;
+import java.net.Proxy;
 import java.net.ProxySelector;
+import java.net.SocketAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.UnknownHostException;
@@ -10,6 +13,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -503,14 +507,37 @@ public final class ClientOptions {
   }
 
   private static final Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(30);
+  private static final ProxySelector UNAVAILABLE_PROXY =
+      new ProxySelector() {
+        @Override
+        public List<Proxy> select(URI uri) {
+          return List.of(Proxy.NO_PROXY);
+        }
+
+        @Override
+        public void connectFailed(URI uri, SocketAddress sa, IOException ioe) {}
+      };
   private static volatile @Nullable SharedTransport defaultTransport;
 
+  @FunctionalInterface
+  interface ProxySelectorLookup {
+    @Nullable ProxySelector get();
+  }
+
   private static JdkHttpTransport sharedDefaultTransport() {
+    return sharedDefaultTransport(ProxySelector::getDefault);
+  }
+
+  @SuppressWarnings("ReferenceEquality")
+  static JdkHttpTransport sharedDefaultTransport(ProxySelectorLookup proxyLookup) {
     SSLContext ssl = currentDefaultSslContext();
     if (ssl == null) {
       return JdkHttpTransport.create(DEFAULT_CONNECT_TIMEOUT);
     }
-    ProxySelector proxy = ProxySelector.getDefault();
+    ProxySelector proxy = currentDefaultProxySelector(proxyLookup);
+    if (proxy == UNAVAILABLE_PROXY) {
+      return JdkHttpTransport.create(DEFAULT_CONNECT_TIMEOUT);
+    }
     SharedTransport cached = defaultTransport;
     if (cached != null && cached.matches(ssl, proxy)) {
       return cached.transport;
@@ -520,7 +547,10 @@ public final class ClientOptions {
       if (ssl == null) {
         return JdkHttpTransport.create(DEFAULT_CONNECT_TIMEOUT);
       }
-      proxy = ProxySelector.getDefault();
+      proxy = currentDefaultProxySelector(proxyLookup);
+      if (proxy == UNAVAILABLE_PROXY) {
+        return JdkHttpTransport.create(DEFAULT_CONNECT_TIMEOUT);
+      }
       cached = defaultTransport;
       if (cached != null && cached.matches(ssl, proxy)) {
         return cached.transport;
@@ -541,8 +571,17 @@ public final class ClientOptions {
   private static @Nullable SSLContext currentDefaultSslContext() {
     try {
       return SSLContext.getDefault();
-    } catch (NoSuchAlgorithmException e) {
+    } catch (NoSuchAlgorithmException | SecurityException e) {
       return null;
+    }
+  }
+
+  private static @Nullable ProxySelector currentDefaultProxySelector(
+      ProxySelectorLookup proxyLookup) {
+    try {
+      return proxyLookup.get();
+    } catch (SecurityException e) {
+      return UNAVAILABLE_PROXY;
     }
   }
 
