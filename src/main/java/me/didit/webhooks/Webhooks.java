@@ -306,17 +306,15 @@ public final class Webhooks {
 
   private static WebhookEvent verifyCanonicalOrSimple(
       ObjectNode payload, WebhookHeaders headers, List<String> secrets, boolean allowSimple) {
-    if (headers.sigV2 != null || headers.sigV2Prev != null) {
+    byte[] sigV2 = decodeHex64(headers.sigV2);
+    byte[] sigV2Prev = decodeHex64(headers.sigV2Prev);
+    if (sigV2 != null || sigV2Prev != null) {
       byte[] canonical = canonical(payload).getBytes(StandardCharsets.UTF_8);
-      byte[] sigV2 = decodeHex64(headers.sigV2);
-      byte[] sigV2Prev = decodeHex64(headers.sigV2Prev);
-      if (sigV2 != null || sigV2Prev != null) {
-        for (String secret : secrets) {
-          byte[] expected = hmacBytes(secret, canonical);
-          if ((sigV2 != null && MessageDigest.isEqual(expected, sigV2))
-              || (sigV2Prev != null && MessageDigest.isEqual(expected, sigV2Prev))) {
-            return WebhookEvent.of(payload, VerifiedBy.SIGNATURE_V2);
-          }
+      for (String secret : secrets) {
+        byte[] expected = hmacBytes(secret, canonical);
+        if ((sigV2 != null && MessageDigest.isEqual(expected, sigV2))
+            || (sigV2Prev != null && MessageDigest.isEqual(expected, sigV2Prev))) {
+          return WebhookEvent.of(payload, VerifiedBy.SIGNATURE_V2);
         }
       }
     }
