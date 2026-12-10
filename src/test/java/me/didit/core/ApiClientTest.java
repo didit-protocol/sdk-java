@@ -382,7 +382,8 @@ final class ApiClientTest {
     // Non-JSON/malformed/trailing-token bodies redact echoed credentials (including across the
     // 300-char message truncation cap) while preserving upstream non-secret diagnostics.
     String slashKey = "test-api/key-" + "0".repeat(10);
-    ApiClient slashClient = new ApiClient(options().apiKey(slashKey).accountToken(tok).maxRetries(0).build());
+    ApiClient slashClient =
+        new ApiClient(options().apiKey(slashKey).accountToken(tok).maxRetries(0).build());
     for (String nonJsonBody :
         List.of(
             "{\"detail\":\"upstream rejected credential " + slashKey,
@@ -459,10 +460,7 @@ final class ApiClientTest {
     // Default header overrides x-api-key case-insensitively.
     ApiClient defaultHdrClient =
         new ApiClient(
-            options()
-                .defaultHeader("X-Api-Key", defaultOverrideKey)
-                .maxRetries(0)
-                .build());
+            options().defaultHeader("X-Api-Key", defaultOverrideKey).maxRetries(0).build());
     transport.respond(
         401,
         Map.of("Content-Type", "application/json", "X-Request-Id", "req-" + defaultOverrideKey),
@@ -485,11 +483,7 @@ final class ApiClientTest {
                 .build());
     transport.respond(
         401,
-        Map.of(
-            "Content-Type",
-            "application/json",
-            "X-Request-Id",
-            "req-" + bearerOverrideTok),
+        Map.of("Content-Type", "application/json", "X-Request-Id", "req-" + bearerOverrideTok),
         "{\"detail\":\"bad " + requestOverrideKey + " and " + bearerOverrideTok + "\"}");
     ApiStatusException ex2 =
         assertThrows(
@@ -536,7 +530,8 @@ final class ApiClientTest {
     List<RuntimeException> failures =
         List.of(
             new IllegalArgumentException("invalid header: " + key),
-            new DiditException("didit error with " + key, new IllegalStateException("inner " + key)),
+            new DiditException(
+                "didit error with " + key, new IllegalStateException("inner " + key)),
             new ApiConnectionException("conn " + key, new IOException("cause " + key)),
             new ApiTimeoutException("timeout " + key, new HttpTimeoutException("inner " + key)));
     for (RuntimeException thrown : failures) {
@@ -560,8 +555,7 @@ final class ApiClientTest {
   @Test
   void protects2xxDebugLoggingAndDecodingErrorsWithoutChangingSuccessfulResponses() {
     String key = "success-diag-key-" + "6".repeat(8);
-    ApiClient c =
-        new ApiClient(options().apiKey(key).debugLogging(true).maxRetries(0).build());
+    ApiClient c = new ApiClient(options().apiKey(key).debugLogging(true).maxRetries(0).build());
 
     // Capture real java.util.logging output from System.getLogger("me.didit").
     Logger jul = Logger.getLogger("me.didit");
@@ -681,12 +675,7 @@ final class ApiClientTest {
     transport.respond(
         400,
         Map.of(
-            "Content-Type",
-            "application/json",
-            "X-" + k1,
-            "header-one",
-            "x-" + k2,
-            "header-two"),
+            "Content-Type", "application/json", "X-" + k1, "header-one", "x-" + k2, "header-two"),
         "{\"[REDACTED]\":\"safe-existing\",\""
             + k1
             + "\":\"diag-one\",\""
@@ -704,7 +693,8 @@ final class ApiClientTest {
     assertFalse(body.toString().contains(k2));
 
     List<String> headerValues = collideEx.headers().allValues("X-[REDACTED]");
-    assertEquals(2, headerValues.size(), "All colliding header values must be preserved: " + headerValues);
+    assertEquals(
+        2, headerValues.size(), "All colliding header values must be preserved: " + headerValues);
     assertTrue(headerValues.contains("header-one"));
     assertTrue(headerValues.contains("header-two"));
     assertFalse(collideEx.headers().map().toString().contains(k1));

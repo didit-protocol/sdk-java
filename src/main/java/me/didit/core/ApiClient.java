@@ -348,8 +348,7 @@ public final class ApiClient {
       return;
     }
     int start = 0;
-    while (start < value.length()
-        && (value.charAt(start) == ' ' || value.charAt(start) == '\t')) {
+    while (start < value.length() && (value.charAt(start) == ' ' || value.charAt(start) == '\t')) {
       start++;
     }
     int sep = firstSpaceOrTab(value, start);
@@ -760,7 +759,9 @@ public final class ApiClient {
   private static UnexpectedResponseException redactUnexpectedChain(
       UnexpectedResponseException e, List<String> needles) {
     String message =
-        e.getMessage() == null ? "Unexpected response" : redactSpans(e.getMessage(), needles, false);
+        e.getMessage() == null
+            ? "Unexpected response"
+            : redactSpans(e.getMessage(), needles, false);
     Throwable cause = e.getCause();
     if (cause instanceof UnexpectedResponseException) {
       return new UnexpectedResponseException(
