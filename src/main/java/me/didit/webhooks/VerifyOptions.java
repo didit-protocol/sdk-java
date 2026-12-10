@@ -53,7 +53,11 @@ public final class VerifyOptions {
     return new Builder(false);
   }
 
-  /** Returns an options builder that reports invalid alert configuration as ConfigurationException. */
+  /**
+   * Builds options for alert deliveries.
+   *
+   * @return a builder reporting invalid secrets or tolerance as {@link ConfigurationException}
+   */
   public static Builder alertBuilder() {
     return new Builder(true);
   }

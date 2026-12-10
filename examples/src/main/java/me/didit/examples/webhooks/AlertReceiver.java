@@ -80,7 +80,8 @@ public final class AlertReceiver {
 
   private static void handle(AlertEvent alert) {
     if (alert instanceof VerificationInReviewAlertEvent) {
-      System.out.println("Review " + alert.value().orElse("?") + alert.url().map(url -> ": " + url).orElse(""));
+      String link = alert.url().map(url -> ": " + url).orElse("");
+      System.out.println("Review " + alert.value().orElse("?") + link);
     } else if (alert instanceof BillingAutorefillFailedAlertEvent) {
       boolean paused = ((BillingAutorefillFailedAlertEvent) alert).paused().orElse(false);
       System.out.println("Auto-refill failed, paused=" + paused);

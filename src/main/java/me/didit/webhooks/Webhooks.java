@@ -355,7 +355,8 @@ public final class Webhooks {
    * @throws ConfigurationException when the secret is empty
    */
   public static AlertEvent verifyAlert(byte[] rawBody, Map<String, ?> headers, String secret) {
-    return verifyAlert(rawBody, lookup(headers), VerifyOptions.alertBuilder().secret(secret).build());
+    return verifyAlert(
+        rawBody, lookup(headers), VerifyOptions.alertBuilder().secret(secret).build());
   }
 
   /**
@@ -639,7 +640,7 @@ public final class Webhooks {
         BigDecimal.valueOf(tolerance.getSeconds()).add(BigDecimal.valueOf(tolerance.getNano(), 9));
     if (difference.abs().compareTo(limit) > 0) {
       throw new WebhookVerificationException(
-          Reason.TIMESTAMP_OUT_OF_TOLERANCE, "The delivery timestamp exceeds the configured tolerance");
+          Reason.TIMESTAMP_OUT_OF_TOLERANCE, "The delivery timestamp exceeds the tolerance");
     }
   }
 

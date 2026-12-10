@@ -11,8 +11,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -28,6 +26,7 @@ import me.didit.Didit;
 import me.didit.errors.ConfigurationException;
 import me.didit.errors.WebhookVerificationException;
 import me.didit.errors.WebhookVerificationException.Reason;
+import me.didit.testing.SpecExamples;
 import me.didit.testing.TestJson;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -108,19 +107,19 @@ final class AlertWebhooksTest {
   }
 
   @Test
-  void signedFixturesMatchSyncedOpenApiExamples() throws IOException {
-    JsonNode webhooks =
-        TestJson.parse(Files.readAllBytes(Path.of("openapi/verification.json"))).get("x-webhooks");
+  void signedFixturesMatchSyncedOpenApiExamples() {
+    JsonNode webhooks = SpecExamples.document("verification.json").get("x-webhooks");
     Map<String, JsonNode> published = new LinkedHashMap<>();
-    webhooks.fields().forEachRemaining(entry -> {
+    for (Map.Entry<String, JsonNode> entry : webhooks.properties()) {
       if (entry.getKey().startsWith("alert.")) {
-        published.put(entry.getKey(), entry.getValue()
-            .at("/post/requestBody/content/application~1json/example"));
+        published.put(
+            entry.getKey(), entry.getValue().at("/post/requestBody/content/application~1json/example"));
       }
-    });
+    }
     Map<String, JsonNode> signed = new LinkedHashMap<>();
     for (JsonNode fixture : EXAMPLES.get("examples")) {
-      signed.put(fixture.get("webhook_type").textValue(), TestJson.parse(fixture.get("body").textValue()));
+      signed.put(
+          fixture.get("webhook_type").textValue(), TestJson.parse(fixture.get("body").textValue()));
     }
     assertEquals(EXAMPLES.get("examples").size(), signed.size());
     assertEquals(published, signed);
@@ -381,7 +380,8 @@ final class AlertWebhooksTest {
             .tolerance(Duration.ofMillis(250))
             .build();
     String padded = "0".repeat(24) + TIMESTAMP;
-    Map<String, String> paddedHeaders = headers(padded, Webhooks.hmac(SECRET, bytes(padded + "." + body)));
+    Map<String, String> paddedHeaders =
+        headers(padded, Webhooks.hmac(SECRET, bytes(padded + "." + body)));
     assertInstanceOf(TestAlertEvent.class, Webhooks.verifyAlert(raw, paddedHeaders, justBefore));
     // An oversized run of digits is a number far from now, not a malformed header.
     Map<String, String> huge = new LinkedHashMap<>(h);
@@ -458,7 +458,8 @@ final class AlertWebhooksTest {
           assertThrows(
                   WebhookVerificationException.class,
                   () ->
-                      Webhooks.authenticateAlert(counting, Webhooks.lookup(in), VerifyOptions.of(SECRET)))
+                      Webhooks.authenticateAlert(
+                          counting, Webhooks.lookup(in), VerifyOptions.of(SECRET)))
               .reason(),
           c.getKey());
       assertEquals(0, reads.get(), c.getKey());
@@ -596,8 +597,9 @@ final class AlertWebhooksTest {
 
     String recorded = example(ServiceRecoveredAlertEvent.TYPE).get("body").textValue();
     ServiceRecoveredAlertEvent dates =
-        (ServiceRecoveredAlertEvent) Webhooks.parseAlert(
-            TestJson.parse(recorded.replace("T08:00:00Z", "").replace("T08:15:00Z", "")));
+        (ServiceRecoveredAlertEvent)
+            Webhooks.parseAlert(
+                TestJson.parse(recorded.replace("T08:00:00+00:00", "").replace("T08:15:00+00:00", "")));
     assertEquals(Optional.empty(), dates.startedAt());
     assertEquals(Optional.empty(), dates.resolvedAt());
 
