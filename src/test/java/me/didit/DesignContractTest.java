@@ -460,7 +460,8 @@ final class DesignContractTest {
     for (Map<String, List<String>> block : allowlists) {
       List<String> paths = block.getOrDefault("paths", List.of());
       List<String> commits = block.getOrDefault("commits", List.of());
-      List<Pattern> pathPatterns = paths.stream().map(Pattern::compile).collect(Collectors.toList());
+      List<Pattern> pathPatterns =
+          paths.stream().map(Pattern::compile).collect(Collectors.toList());
       boolean touchesJavaSources =
           pathPatterns.stream()
               .anyMatch(p -> handwrittenRelPaths.stream().anyMatch(rel -> p.matcher(rel).find()));
