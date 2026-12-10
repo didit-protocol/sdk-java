@@ -128,9 +128,12 @@ jobs:
           )
           print(f"OK: AGENTS.md={agents_size}B, CLAUDE.md={claude.stat().st_size}B, docs/DESIGN.md={len(design_bytes)}B ({actual_design_sha[:12]})")
           EOF
-      - run: python3 -m pip install -r codegen/tests/requirements.txt
       - name: Generator tests
         run: python3 -m unittest discover -s codegen/tests -t codegen
+      - name: Workflow tests
+        run: |
+          python3 -m pip install -r .github/tests/requirements.txt
+          python3 -m unittest discover -s .github/tests
       - name: Regenerate and compare
         run: python3 codegen/generate.py --check
 
