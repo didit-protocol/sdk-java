@@ -151,6 +151,36 @@ final class PageTest {
         assertThrows(UnexpectedResponseException.class, crossOriginSecret::nextPage);
     assertFalse(crossEx.getMessage().contains(key));
     assertTrue(crossEx.getMessage().contains("evil.example.com"));
+
+    // Same-origin next-page link echoing the API key in a path segment: accepted and requested
+    // verbatim, while a timeout or status error redacts the key from the diagnostic path even with
+    // debug logging off.
+    ApiClient noRetryClient =
+        new ApiClient(
+            ClientOptions.builder()
+                .apiKey(key)
+                .maxRetries(0)
+                .debugLogging(false)
+                .environment(n -> null)
+                .transport(transport)
+                .build());
+    transport.respond(
+        200, page("\"https://verification.didit.me/v3/pets/" + key + "/page2?offset=2\"", "a"));
+    Page<Pet> sameOriginSecret =
+        noRetryClient
+            .execute(
+                ApiRequest.builder("GET", "/v3/pets/").build(),
+                RequestOptions.none(),
+                Responses.page(Conv.model(Pet::fromJson)))
+            .data();
+    transport.fail(new java.net.http.HttpTimeoutException("page 2 timed out"));
+    me.didit.errors.ApiTimeoutException pageTimeout =
+        assertThrows(me.didit.errors.ApiTimeoutException.class, sameOriginSecret::nextPage);
+    RecordedRequest nextReq = transport.requests().get(transport.requests().size() - 1);
+    assertEquals("/v3/pets/" + key + "/page2", nextReq.path());
+    assertFalse(pageTimeout.getMessage().contains(key), pageTimeout.getMessage());
+    assertTrue(
+        pageTimeout.getMessage().contains("/v3/pets/[REDACTED]/page2"), pageTimeout.getMessage());
   }
 
   @Test

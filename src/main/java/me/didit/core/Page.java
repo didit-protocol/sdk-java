@@ -156,7 +156,7 @@ public final class Page<T> implements Iterable<T> {
       URI resolved = ApiClient.Paths.sameOrigin(client.baseFor(request), link);
       target = resolved;
       key = key(resolved);
-    } catch (URISyntaxException e) {
+    } catch (URISyntaxException | IllegalArgumentException e) {
       return CompletableFuture.failedFuture(
           new UnexpectedResponseException("The next page link is not a valid URL"));
     } catch (UnexpectedResponseException e) {
