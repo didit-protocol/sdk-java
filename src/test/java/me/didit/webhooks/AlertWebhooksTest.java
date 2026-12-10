@@ -392,7 +392,8 @@ final class AlertWebhooksTest {
     Map<String, String> expired = sign(body, Instant.now().getEpochSecond() - 301, SECRET);
     assertEquals(
         Reason.TIMESTAMP_OUT_OF_TOLERANCE,
-        assertThrows(WebhookVerificationException.class, () -> Webhooks.verifyAlert(raw, expired, SECRET))
+        assertThrows(
+                WebhookVerificationException.class, () -> Webhooks.verifyAlert(raw, expired, SECRET))
             .reason());
   }
 
@@ -597,8 +598,8 @@ final class AlertWebhooksTest {
     assertEquals(Optional.empty(), badTimes.resolvedAt());
     assertEquals(Optional.empty(), badTimes.durationMinutes());
 
-    ObjectNode recorded =
-        (ObjectNode) TestJson.parse(example(ServiceRecoveredAlertEvent.TYPE).get("body").textValue());
+    String recordedBody = example(ServiceRecoveredAlertEvent.TYPE).get("body").textValue();
+    ObjectNode recorded = (ObjectNode) TestJson.parse(recordedBody);
     ObjectNode data = (ObjectNode) recorded.get("data");
     data.put("started_at", "2026-11-25");
     data.put("resolved_at", "2026-11-25");
