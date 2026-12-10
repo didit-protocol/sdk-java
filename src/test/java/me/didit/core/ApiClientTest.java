@@ -929,7 +929,8 @@ final class ApiClientTest {
     assertThrows(IllegalArgumentException.class, () -> in.readNBytes(-1));
     assertEquals(0, in.read(buf, 0, 0));
 
-    // 6. Healthy authenticated streaming download still streams lazily and yields exact bytes.
+    // 6. Healthy authenticated streaming download still streams lazily and supports all InputStream
+    // operations cleanly.
     byte[] payload = "%PDF-1.7-stream".getBytes(StandardCharsets.UTF_8);
     java.util.concurrent.atomic.AtomicInteger healthyReads =
         new java.util.concurrent.atomic.AtomicInteger();
@@ -950,7 +951,21 @@ final class ApiClientTest {
         c.executeAsync(pdfReq, RequestOptions.none(), Responses.binary()).get().data();
     assertEquals(0, healthyReads.get(), "Healthy streaming download must remain lazy");
     try (java.io.InputStream hs = healthy.stream()) {
-      assertEquals("%PDF-1.7-stream", new String(hs.readAllBytes(), StandardCharsets.UTF_8));
+      assertTrue(hs.markSupported());
+      assertEquals(payload.length, hs.available());
+      hs.mark(16);
+      assertEquals('%', hs.read());
+      assertEquals(3, hs.skip(3));
+      byte[] chunk = new byte[4];
+      assertEquals(4, hs.read(chunk));
+      assertEquals("-1.7", new String(chunk, StandardCharsets.UTF_8));
+      byte[] tail = hs.readNBytes(7);
+      assertEquals("-stream", new String(tail, StandardCharsets.UTF_8));
+      hs.reset();
+      byte[] head = new byte[4];
+      assertEquals(4, hs.readNBytes(head, 0, 4));
+      assertEquals("%PDF", new String(head, StandardCharsets.UTF_8));
+      assertEquals("-1.7-stream", new String(hs.readAllBytes(), StandardCharsets.UTF_8));
     }
   }
 

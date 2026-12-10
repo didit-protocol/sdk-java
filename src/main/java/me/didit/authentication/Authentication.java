@@ -836,6 +836,13 @@ public final class Authentication {
           .append(URLEncoder.encode(field.getValue(), StandardCharsets.UTF_8));
     }
     byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+    List<String> formSecrets = new java.util.ArrayList<>(2);
+    for (String key : List.of("refresh_token", "code", "code_verifier")) {
+      String value = form.get(key);
+      if (value != null && !value.isEmpty()) {
+        formSecrets.add(value);
+      }
+    }
     return discoveryAsync()
         .thenCompose(
             d ->
@@ -845,6 +852,7 @@ public final class Authentication {
                     Map.of("Content-Type", "application/x-www-form-urlencoded"),
                     bytes,
                     List.of(),
+                    formSecrets,
                     true,
                     null))
         .thenApply(
@@ -958,9 +966,14 @@ public final class Authentication {
           new ConfigurationException("The step-up id must not be empty, '.' or '..'"));
     }
     String encoded = URLEncoder.encode(stepUpId, StandardCharsets.UTF_8).replace("+", "%20");
+    String encodedToken =
+        URLEncoder.encode(accessToken, StandardCharsets.UTF_8).replace("+", "%20");
     URI uri = runtime("step-up/" + encoded + "/");
     String diagnosticPath =
-        !accessToken.isEmpty() && (stepUpId.contains(accessToken) || encoded.contains(accessToken))
+        !accessToken.isEmpty()
+                && (stepUpId.contains(accessToken)
+                    || encoded.contains(accessToken)
+                    || encoded.contains(encodedToken))
             ? runtime("step-up/").getRawPath() + REDACTED + "/"
             : null;
     return send("GET", uri, bearer(accessToken), new byte[0], List.of(), true, diagnosticPath)
@@ -1105,6 +1118,26 @@ public final class Authentication {
       List<String> secrets,
       boolean sanitizeTransport,
       @Nullable String diagnosticPath) {
+    return send(
+        method,
+        uri,
+        extraHeaders,
+        body,
+        secrets,
+        !secrets.isEmpty() ? secrets : bearerSecret(extraHeaders),
+        sanitizeTransport,
+        diagnosticPath);
+  }
+
+  private CompletableFuture<TransportResponse> send(
+      String method,
+      URI uri,
+      Map<String, String> extraHeaders,
+      byte[] body,
+      List<String> secrets,
+      List<String> statusSecrets,
+      boolean sanitizeTransport,
+      @Nullable String diagnosticPath) {
     Map<String, List<String>> headers = new LinkedHashMap<>();
     headers.put("Accept", List.of("application/json"));
     headers.put("User-Agent", List.of(userAgent()));
@@ -1124,7 +1157,6 @@ public final class Authentication {
     } catch (RuntimeException e) {
       sent = CompletableFuture.failedFuture(e);
     }
-    List<String> statusSecrets = !secrets.isEmpty() ? secrets : bearerSecret(extraHeaders);
     return sent.orTimeout(timeout.toMillis() + 50, TimeUnit.MILLISECONDS)
         .handle(
             (response, error) -> {
