@@ -843,8 +843,12 @@ public final class Authentication {
                     "POST",
                     d.tokenEndpoint,
                     Map.of("Content-Type", "application/x-www-form-urlencoded"),
-                    bytes))
-        .thenApply(response -> new TokenResponse(jsonObject(response, "the token response")));
+                    bytes,
+                    List.of(),
+                    true,
+                    null))
+        .thenApply(
+            response -> new TokenResponse(jsonObject(response, "the token response", false, true)));
   }
 
   /**
@@ -866,8 +870,11 @@ public final class Authentication {
    * @return a future completed with the session
    */
   public CompletableFuture<AuthenticationSession> getSessionAsync(String accessToken) {
-    return send("GET", runtime("session/"), bearer(accessToken), new byte[0])
-        .thenApply(response -> new AuthenticationSession(jsonObject(response, "the session")));
+    return send(
+            "GET", runtime("session/"), bearer(accessToken), new byte[0], List.of(), true, null)
+        .thenApply(
+            response ->
+                new AuthenticationSession(jsonObject(response, "the session", false, true)));
   }
 
   /**
@@ -886,8 +893,9 @@ public final class Authentication {
    * @return a future completed when the session is revoked
    */
   public CompletableFuture<Void> revokeSessionAsync(String accessToken) {
-    return send("DELETE", runtime("session/"), bearer(accessToken), new byte[0])
-        .thenAccept(TransportResponse::close);
+    return send(
+            "DELETE", runtime("session/"), bearer(accessToken), new byte[0], List.of(), true, null)
+        .thenAccept(Authentication::closeQuietly);
   }
 
   /**
@@ -916,8 +924,15 @@ public final class Authentication {
     params.amount().ifPresent(a -> body.put("amount", a));
     params.currency().ifPresent(c -> body.put("currency", c));
     params.returnTo().ifPresent(r -> body.put("return_to", r));
-    return send("POST", runtime("step-up/"), jsonHeaders(accessToken), jsonBody(body))
-        .thenApply(response -> new StepUp(jsonObject(response, "the step-up")));
+    return send(
+            "POST",
+            runtime("step-up/"),
+            jsonHeaders(accessToken),
+            jsonBody(body),
+            List.of(),
+            true,
+            null)
+        .thenApply(response -> new StepUp(jsonObject(response, "the step-up", false, true)));
   }
 
   /**
@@ -944,8 +959,13 @@ public final class Authentication {
           new ConfigurationException("The step-up id must not be empty, '.' or '..'"));
     }
     String encoded = URLEncoder.encode(stepUpId, StandardCharsets.UTF_8).replace("+", "%20");
-    return send("GET", runtime("step-up/" + encoded + "/"), bearer(accessToken), new byte[0])
-        .thenApply(response -> new StepUp(jsonObject(response, "the step-up")));
+    URI uri = runtime("step-up/" + encoded + "/");
+    String diagnosticPath =
+        !accessToken.isEmpty() && (stepUpId.contains(accessToken) || encoded.contains(accessToken))
+            ? runtime("step-up/[redacted]/").getRawPath()
+            : null;
+    return send("GET", uri, bearer(accessToken), new byte[0], List.of(), true, diagnosticPath)
+        .thenApply(response -> new StepUp(jsonObject(response, "the step-up", false, true)));
   }
 
   /**
@@ -993,7 +1013,8 @@ public final class Authentication {
         .thenApply(
             response ->
                 redactingUnexpected(
-                    () -> new AgentConsent(jsonObject(response, "the agent consent", true))));
+                    () ->
+                        new AgentConsent(jsonObject(response, "the agent consent", true, true))));
   }
 
   /**
@@ -1040,7 +1061,7 @@ public final class Authentication {
                 redactingUnexpected(
                     () ->
                         new AgentApprovalOptions(
-                            jsonObject(response, "the approval options", true))));
+                            jsonObject(response, "the approval options", true, true))));
   }
 
   private static Map<String, String> jsonHeaders(String accessToken) {
@@ -1064,7 +1085,12 @@ public final class Authentication {
 
   private CompletableFuture<TransportResponse> send(
       String method, URI uri, Map<String, String> extraHeaders, byte[] body) {
-    return send(method, uri, extraHeaders, body, List.of());
+    return send(method, uri, extraHeaders, body, List.of(), false, null);
+  }
+
+  private CompletableFuture<TransportResponse> send(
+      String method, URI uri, Map<String, String> extraHeaders, byte[] body, List<String> secrets) {
+    return send(method, uri, extraHeaders, body, secrets, !secrets.isEmpty(), null);
   }
 
   /**
@@ -1074,13 +1100,24 @@ public final class Authentication {
    * [redacted]} as a whole, and a body that is not JSON is replaced by {@code [redacted]}.
    */
   private CompletableFuture<TransportResponse> send(
-      String method, URI uri, Map<String, String> extraHeaders, byte[] body, List<String> secrets) {
+      String method,
+      URI uri,
+      Map<String, String> extraHeaders,
+      byte[] body,
+      List<String> secrets,
+      boolean sanitizeTransport,
+      @Nullable String diagnosticPath) {
     Map<String, List<String>> headers = new LinkedHashMap<>();
     headers.put("Accept", List.of("application/json"));
     headers.put("User-Agent", List.of(userAgent()));
     headers.put("X-Didit-Client", List.of("java/" + Version.VERSION));
     extraHeaders.forEach((k, v) -> headers.put(k, List.of(v)));
-    String where = method + " " + uri.getRawPath();
+    String rawPath = uri.getRawPath();
+    String path = diagnosticPath != null ? diagnosticPath : (rawPath == null ? "" : rawPath);
+    if (!secrets.isEmpty() && !redact(path, secrets).equals(path)) {
+      path = REDACTED;
+    }
+    String where = method + " " + path;
     me.didit.core.TransportRequest request =
         me.didit.core.TransportRequest.of(method, uri, headers, body, timeout);
     CompletableFuture<TransportResponse> sent;
@@ -1089,11 +1126,13 @@ public final class Authentication {
     } catch (RuntimeException e) {
       sent = CompletableFuture.failedFuture(e);
     }
+    List<String> statusSecrets = !secrets.isEmpty() ? secrets : bearerSecret(extraHeaders);
     return sent.orTimeout(timeout.toMillis() + 50, TimeUnit.MILLISECONDS)
         .handle(
             (response, error) -> {
               if (error != null) {
-                throw new CompletionException(connectionError(where, error, secrets));
+                throw new CompletionException(
+                    connectionError(where, error, secrets, statusSecrets, sanitizeTransport));
               }
               int status = response.statusCode();
               if (status >= 200 && status < 300) {
@@ -1312,16 +1351,56 @@ public final class Authentication {
         : new DiditException("Authentication call failed", cause);
   }
 
-  private static DiditException connectionError(
-      String where, Throwable error, List<String> secrets) {
-    Throwable cause = unwrap(error);
-    if (cause instanceof DiditException && secrets.isEmpty()) {
-      return (DiditException) cause;
+  private static List<String> bearerSecret(Map<String, String> extraHeaders) {
+    for (Map.Entry<String, String> entry : extraHeaders.entrySet()) {
+      if (entry.getKey().equalsIgnoreCase("Authorization")) {
+        String value = entry.getValue().trim();
+        if (value.regionMatches(true, 0, "Bearer ", 0, 7)) {
+          String token = value.substring(7).trim();
+          if (!token.isEmpty()) {
+            return List.of(token);
+          }
+        }
+      }
     }
-    if (!secrets.isEmpty()) {
-      if (cause instanceof ApiStatusException) {
-        ApiStatusException statusEx = (ApiStatusException) cause;
-        JsonNode cleanBody =
+    return List.of();
+  }
+
+  private static IOException sanitizedTransportCause() {
+    return new IOException("transport failure (details withheld)");
+  }
+
+  private static void closeQuietly(TransportResponse response) {
+    try {
+      response.close();
+    } catch (RuntimeException e) {
+      // Nothing useful to do: the response is being discarded.
+    }
+  }
+
+  private static DiditException connectionError(
+      String where,
+      Throwable error,
+      List<String> secrets,
+      List<String> statusSecrets,
+      boolean sanitizeTransport) {
+    Throwable cause = unwrap(error);
+    if (!sanitizeTransport) {
+      if (cause instanceof DiditException) {
+        return (DiditException) cause;
+      }
+      if (cause instanceof TimeoutException
+          || cause instanceof java.net.http.HttpTimeoutException) {
+        return new ApiTimeoutException("Request timed out: " + where, cause);
+      }
+      return new ApiConnectionException("Connection error on " + where, cause);
+    }
+    if (cause instanceof ApiStatusException) {
+      ApiStatusException statusEx = (ApiStatusException) cause;
+      JsonNode cleanBody;
+      Headers cleanHeaders;
+      if (!secrets.isEmpty()) {
+        cleanBody =
             statusEx
                 .body()
                 .map(
@@ -1336,38 +1415,63 @@ public final class Authentication {
                       }
                     })
                 .orElse(null);
-        return ApiStatusException.create(
-            statusEx.statusCode(), cleanBody, sanitizeHeaders(statusEx.headers(), secrets), where);
+        cleanHeaders = sanitizeHeaders(statusEx.headers(), secrets);
+      } else if (!statusSecrets.isEmpty()) {
+        cleanBody =
+            statusEx
+                .body()
+                .map(
+                    body -> {
+                      try {
+                        return oauthDetail(redactNode(body, statusSecrets));
+                      } catch (StackOverflowError e) {
+                        return Json.nodes().textNode(REDACTED);
+                      }
+                    })
+                .orElse(null);
+        cleanHeaders = sanitizeHeaders(statusEx.headers(), statusSecrets);
+      } else {
+        cleanBody = statusEx.body().map(Authentication::oauthDetail).orElse(null);
+        cleanHeaders = statusEx.headers();
       }
-      // A transport error may quote the serialized request in a spelling no match finds: keep the
-      // error type and a fixed cause, none of the underlying text.
-      boolean timedOut =
-          cause instanceof TimeoutException
-              || cause instanceof java.net.http.HttpTimeoutException
-              || cause instanceof ApiTimeoutException;
-      Throwable clean = new IOException("transport failure (details withheld)");
-      return timedOut
-          ? new ApiTimeoutException("Request timed out: " + where, clean)
-          : new ApiConnectionException("Connection error on " + where, clean);
+      return ApiStatusException.create(statusEx.statusCode(), cleanBody, cleanHeaders, where);
     }
-    if (cause instanceof TimeoutException || cause instanceof java.net.http.HttpTimeoutException) {
-      return new ApiTimeoutException("Request timed out: " + where, cause);
+    if (cause instanceof UnexpectedResponseException) {
+      return new UnexpectedResponseException("Invalid response from " + where);
     }
-    return new ApiConnectionException("Connection error on " + where, cause);
+    // A transport error may quote the serialized request in a spelling no match finds: keep the
+    // error type and a fixed cause, none of the underlying text.
+    boolean timedOut =
+        cause instanceof TimeoutException
+            || cause instanceof java.net.http.HttpTimeoutException
+            || cause instanceof ApiTimeoutException;
+    return timedOut
+        ? new ApiTimeoutException("Request timed out: " + where, sanitizedTransportCause())
+        : new ApiConnectionException("Connection error on " + where, sanitizedTransportCause());
   }
 
   private static ObjectNode jsonObject(TransportResponse response, String what) {
-    return jsonObject(response, what, false);
+    return jsonObject(response, what, false, false);
   }
 
-  private static ObjectNode jsonObject(TransportResponse response, String what, boolean strict) {
+  private static ObjectNode jsonObject(
+      TransportResponse response, String what, boolean strict, boolean sanitizeTransport) {
     byte[] bytes;
     try (TransportResponse r = response) {
       bytes = r.body().readAllBytes();
     } catch (IOException | RuntimeException e) {
-      throw new ApiConnectionException("Failed to read " + what, e);
+      throw new ApiConnectionException(
+          "Failed to read " + what, sanitizeTransport ? sanitizedTransportCause() : e);
     }
-    JsonNode node = strict ? Json.parseStrict(bytes) : Json.parse(bytes);
+    JsonNode node;
+    try {
+      node = strict ? Json.parseStrict(bytes) : Json.parse(bytes);
+    } catch (UnexpectedResponseException e) {
+      if (sanitizeTransport) {
+        throw new UnexpectedResponseException("Invalid JSON in " + what);
+      }
+      throw e;
+    }
     if (!node.isObject()) {
       throw new UnexpectedResponseException(
           "The issuer returned " + what + " that is not a JSON object");
