@@ -961,7 +961,7 @@ public final class Authentication {
     URI uri = runtime("step-up/" + encoded + "/");
     String diagnosticPath =
         !accessToken.isEmpty() && (stepUpId.contains(accessToken) || encoded.contains(accessToken))
-            ? runtime("step-up/[redacted]/").getRawPath()
+            ? runtime("step-up/").getRawPath() + REDACTED + "/"
             : null;
     return send("GET", uri, bearer(accessToken), new byte[0], List.of(), true, diagnosticPath)
         .thenApply(response -> new StepUp(jsonObject(response, "the step-up", false, true)));
