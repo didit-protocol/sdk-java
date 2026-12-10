@@ -393,7 +393,8 @@ final class AlertWebhooksTest {
     assertEquals(
         Reason.TIMESTAMP_OUT_OF_TOLERANCE,
         assertThrows(
-                WebhookVerificationException.class, () -> Webhooks.verifyAlert(raw, expired, SECRET))
+                WebhookVerificationException.class,
+                () -> Webhooks.verifyAlert(raw, expired, SECRET))
             .reason());
   }
 
