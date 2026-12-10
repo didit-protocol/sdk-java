@@ -570,9 +570,6 @@ public final class ApiClient {
       } catch (UnexpectedResponseException e) {
         closeQuietly(response);
         result.completeExceptionally(sanitizeUnexpectedResponse(e, prepared));
-      } catch (IOException e) {
-        closeQuietly(response);
-        result.completeExceptionally(sanitizeBodyReadFailure(e, prepared));
       } catch (RuntimeException e) {
         closeQuietly(response);
         result.completeExceptionally(sanitizeHandlerFailure(e, prepared));
