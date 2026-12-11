@@ -1446,7 +1446,6 @@ public final class Authentication {
   private static final int MIN_EOF_FRAGMENT_LENGTH = 6;
   private static final int MIN_INTERIOR_FRAGMENT_FLOOR = 7;
   private static final int MAX_INTERIOR_FRAGMENT_THRESHOLD = 12;
-  private static final char[] HEX_UPPER = "0123456789ABCDEF".toCharArray();
 
   private static int interiorFragmentThreshold(int needleLen) {
     return Math.min(
@@ -1470,57 +1469,16 @@ public final class Authentication {
           }
         }
       }
-      String rfc3986 = encodePercent(secret);
-      if (!rfc3986.isEmpty()) {
-        out.add(rfc3986);
-        out.add(lowercasePercentHex(rfc3986));
-      }
       String formEncoded = URLEncoder.encode(secret, StandardCharsets.UTF_8);
       if (!formEncoded.isEmpty()) {
         out.add(formEncoded);
         out.add(lowercasePercentHex(formEncoded));
-        if (formEncoded.indexOf('+') >= 0) {
-          String pctSpace = formEncoded.replace("+", "%20");
-          out.add(pctSpace);
-          out.add(lowercasePercentHex(pctSpace));
-        }
+        String rfc3986 = formEncoded.replace("+", "%20").replace("*", "%2A").replace("%7E", "~");
+        out.add(rfc3986);
+        out.add(lowercasePercentHex(rfc3986));
       }
     }
     return new ArrayList<>(out);
-  }
-
-  private static boolean isUnreserved(int c) {
-    return (c >= 'a' && c <= 'z')
-        || (c >= 'A' && c <= 'Z')
-        || (c >= '0' && c <= '9')
-        || c == '-'
-        || c == '.'
-        || c == '_'
-        || c == '~';
-  }
-
-  private static String encodePercent(String value) {
-    boolean allUnreserved = true;
-    for (int i = 0; i < value.length(); i++) {
-      if (!isUnreserved(value.charAt(i))) {
-        allUnreserved = false;
-        break;
-      }
-    }
-    if (allUnreserved) {
-      return value;
-    }
-    byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
-    StringBuilder out = new StringBuilder(bytes.length + 12);
-    for (byte b : bytes) {
-      int c = b & 0xff;
-      if (isUnreserved(c)) {
-        out.append((char) c);
-      } else {
-        out.append('%').append(HEX_UPPER[(c >>> 4) & 0x0f]).append(HEX_UPPER[c & 0x0f]);
-      }
-    }
-    return out.toString();
   }
 
   private static String lowercasePercentHex(String encoded) {
@@ -1546,18 +1504,6 @@ public final class Authentication {
     return out.toString();
   }
 
-  private static final class DecodedPath {
-    final String text;
-    final int[] rawStart;
-    final int[] rawEnd;
-
-    DecodedPath(String text, int[] rawStart, int[] rawEnd) {
-      this.text = text;
-      this.rawStart = rawStart;
-      this.rawEnd = rawEnd;
-    }
-  }
-
   private static String redactPath(String rawPath, List<String> secrets) {
     if (rawPath.isEmpty() || secrets.isEmpty()) {
       return rawPath;
@@ -1573,10 +1519,7 @@ public final class Authentication {
       }
     }
     String result = segmentChanged ? String.join("/", segments) : rawPath;
-    if (pathPartHasSecret(result, needles)) {
-      return redactPathSpans(result, needles);
-    }
-    return result;
+    return pathPartHasSecret(result, needles) ? REDACTED : result;
   }
 
   private static boolean pathPartHasSecret(String part, List<String> needles) {
@@ -1584,13 +1527,13 @@ public final class Authentication {
       return true;
     }
     if (part.indexOf('%') >= 0) {
-      String decoded = decodePercent(part).text;
+      String decoded = decodePercent(part);
       if (!decoded.equals(part)) {
         if (hasStatusSecret(decoded, needles, false)) {
           return true;
         }
         if (decoded.indexOf('%') >= 0) {
-          String doubleDecoded = decodePercent(decoded).text;
+          String doubleDecoded = decodePercent(decoded);
           if (!doubleDecoded.equals(decoded) && hasStatusSecret(doubleDecoded, needles, false)) {
             return true;
           }
@@ -1600,81 +1543,23 @@ public final class Authentication {
     return false;
   }
 
-  private static String redactPathSpans(String rawPath, List<String> needles) {
-    @Nullable List<int[]> spans = findStatusSpans(rawPath, needles, false);
-    if (rawPath.indexOf('%') >= 0) {
-      DecodedPath decoded = decodePercent(rawPath);
-      @Nullable List<int[]> decodedSpans = findStatusSpans(decoded.text, needles, false);
-      if (decodedSpans != null) {
-        if (spans == null) {
-          spans = new ArrayList<>(decodedSpans.size());
-        }
-        for (int[] span : decodedSpans) {
-          spans.add(new int[] {decoded.rawStart[span[0]], decoded.rawEnd[span[1] - 1]});
-        }
-      }
-    }
-    return applySpans(rawPath, spans);
-  }
-
-  private static DecodedPath decodePercent(String rawPath) {
-    int len = rawPath.length();
-    StringBuilder out = new StringBuilder(len);
-    int[] rawStart = new int[len];
-    int[] rawEnd = new int[len];
-    int outLen = 0;
-    byte[] utf8 = null;
-    int i = 0;
-    while (i < len) {
-      int b = percentByte(rawPath, i);
-      if (b < 0) {
-        out.append(rawPath.charAt(i));
-        rawStart[outLen] = i;
-        rawEnd[outLen] = i + 1;
-        outLen++;
-        i++;
-      } else if (b < 0x80) {
-        out.append((char) b);
-        rawStart[outLen] = i;
-        rawEnd[outLen] = i + 3;
-        outLen++;
-        i += 3;
-      } else {
-        int runStart = i;
-        int n = 0;
-        if (utf8 == null) {
-          utf8 = new byte[Math.min(len / 3 + 1, 64)];
-        }
-        while (i < len) {
-          int next = percentByte(rawPath, i);
-          if (next < 0x80) {
-            break;
-          }
-          if (n == utf8.length) {
-            utf8 = Arrays.copyOf(utf8, utf8.length * 2);
-          }
-          utf8[n++] = (byte) next;
+  private static String decodePercent(String s) {
+    byte[] raw = s.getBytes(StandardCharsets.UTF_8);
+    byte[] out = new byte[raw.length];
+    int n = 0;
+    for (int i = 0; i < raw.length; ) {
+      if (raw[i] == '%' && i + 2 < raw.length) {
+        int hi = hexDigit((char) raw[i + 1]);
+        int lo = hexDigit((char) raw[i + 2]);
+        if (hi >= 0 && lo >= 0) {
+          out[n++] = (byte) ((hi << 4) | lo);
           i += 3;
-        }
-        String chunk = new String(utf8, 0, n, StandardCharsets.UTF_8);
-        for (int k = 0; k < chunk.length(); k++) {
-          out.append(chunk.charAt(k));
-          rawStart[outLen] = runStart;
-          rawEnd[outLen] = i;
-          outLen++;
+          continue;
         }
       }
+      out[n++] = raw[i++];
     }
-    return new DecodedPath(out.toString(), rawStart, rawEnd);
-  }
-
-  private static int percentByte(String s, int index) {
-    if (index + 2 >= s.length() || s.charAt(index) != '%') {
-      return -1;
-    }
-    int hi = hexDigit(s.charAt(index + 1));
-    int lo = hexDigit(s.charAt(index + 2));
-    return hi < 0 || lo < 0 ? -1 : (hi << 4) | lo;
+    return n == raw.length ? s : new String(out, 0, n, StandardCharsets.UTF_8);
   }
 
   private static int hexDigit(char c) {
@@ -1816,45 +1701,7 @@ public final class Authentication {
   }
 
   private static boolean hasStatusSecret(String text, List<String> needles, boolean ignoreCase) {
-    int textLen = text.length();
-    if (textLen == 0 || needles.isEmpty()) {
-      return false;
-    }
-    int effectiveEnd = textLen;
-    while (effectiveEnd > 0 && text.charAt(effectiveEnd - 1) == '\uFFFD') {
-      effectiveEnd--;
-    }
-    for (String needle : needles) {
-      int needleLen = needle.length();
-      if (needleLen == 0) {
-        continue;
-      }
-      if (needleLen <= textLen) {
-        int idx = indexOf(text, needle, 0, ignoreCase);
-        while (idx >= 0) {
-          if (matchesBoundary(text, idx, idx + needleLen, needle)) {
-            return true;
-          }
-          idx = indexOf(text, needle, idx + 1, ignoreCase);
-        }
-      }
-      if (needleLen >= MIN_FRAGMENT_NEEDLE_LENGTH) {
-        int minInterior = interiorFragmentThreshold(needleLen);
-        if (minInterior < needleLen && minInterior <= textLen) {
-          if (indexOf(text, needle.substring(0, minInterior), 0, ignoreCase) >= 0
-              || indexOf(text, needle.substring(needleLen - minInterior), 0, ignoreCase) >= 0) {
-            return true;
-          }
-        }
-        int maxEof = Math.min(needleLen - 1, effectiveEnd);
-        for (int len = maxEof; len >= MIN_EOF_FRAGMENT_LENGTH; len--) {
-          if (text.regionMatches(ignoreCase, effectiveEnd - len, needle, 0, len)) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
+    return findStatusSpans(text, needles, ignoreCase) != null;
   }
 
   private static @Nullable List<int[]> findStatusSpans(
