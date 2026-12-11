@@ -1075,7 +1075,7 @@ public final class BankVerificationResult extends JsonModel {
     }
 
     /**
-     * Why the connection is not simply <code>connected</code>, for example <code>USER_CANCELLED</code>, <code>INSTITUTION_DOWN</code>, <code>ACCOUNT_NOT_FOUND</code>, <code>REFERENCE_IDENTITY_MISSING</code> or <code>VERIFICATION_COMPLETED</code>.
+     * Why the connection is not simply <code>connected</code>, for example <code>USER_CANCELLED</code>, <code>INSTITUTION_DOWN</code>, <code>ACCOUNT_NOT_FOUND</code>, <code>REFERENCE_IDENTITY_MISSING</code> or <code>VERIFICATION_COMPLETED</code> (<code>revoked</code> with <code>VERIFICATION_COMPLETED</code> is also set when a connected attempt finishes a bank step that has no reference identity to compare against).
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1198,7 +1198,7 @@ public final class BankVerificationResult extends JsonModel {
       }
 
       /**
-       * Why the connection is not simply <code>connected</code>, for example <code>USER_CANCELLED</code>, <code>INSTITUTION_DOWN</code>, <code>ACCOUNT_NOT_FOUND</code>, <code>REFERENCE_IDENTITY_MISSING</code> or <code>VERIFICATION_COMPLETED</code>.
+       * Why the connection is not simply <code>connected</code>, for example <code>USER_CANCELLED</code>, <code>INSTITUTION_DOWN</code>, <code>ACCOUNT_NOT_FOUND</code>, <code>REFERENCE_IDENTITY_MISSING</code> or <code>VERIFICATION_COMPLETED</code> (<code>revoked</code> with <code>VERIFICATION_COMPLETED</code> is also set when a connected attempt finishes a bank step that has no reference identity to compare against).
        *
        * @param reasonCode the value, or {@code null} to send JSON null
        * @return this builder

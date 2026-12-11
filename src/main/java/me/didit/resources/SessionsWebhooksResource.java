@@ -80,7 +80,7 @@ public final class SessionsWebhooksResource {
   /**
    * Get session webhook delivery
    *
-   * <p>Retrieve one webhook delivery of a verification session: the URL it went to, the HTTP status your endpoint returned, and the exact headers and JSON body Didit sent. <code>request_header</code> and <code>request_body</code> are JSON text; to check your <a href="https://docs.didit.me/integration/webhooks#signature-verification">signature verification</a>, recompute <code>X-Signature-V2</code> from the parsed body with the secret of the destination it was sent to (or the application-level secret for a delivery to the legacy webhook URL). The path has no trailing slash: with one it returns <code>404</code>. A scoped API key needs <code>sessions: read</code> and <code>decisions: read</code>.
+   * <p>Retrieve one webhook delivery of a verification session: the URL it went to, the HTTP status your endpoint returned, and the request headers and JSON body recorded for it. <code>request_header</code> and <code>request_body</code> are JSON text. To authenticate an incoming request, verify the raw bytes your endpoint received, never this copy; see <a href="https://docs.didit.me/integration/webhooks#signature-verification">signature verification</a>. To debug a recorded attempt, and only when <code>request_body_as_sent</code> is <code>true</code>, recompute <code>X-Signature-V2</code> from the parsed body with the secret of the destination it was sent to (or the application-level secret for a delivery to the legacy webhook URL). The path has no trailing slash: with one it returns <code>404</code>. A scoped API key needs <code>sessions: read</code> and <code>decisions: read</code>.
    *
    * <p>{@code GET /v3/session/{sessionId}/webhook/{webhook_uuid}}
    *

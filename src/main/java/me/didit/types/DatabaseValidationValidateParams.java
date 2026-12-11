@@ -168,7 +168,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
   }
 
   /**
-   * Government-issued unique personal identifier. Used by: CHL (RUT), COL (Cédula), CRI, DOM, ECU, ESP (DNI/NIE), MEX (CURP), PAN (Cédula), PER (DNI), URY. Consider <code>identification_number</code> instead.
+   * Government-issued unique personal identifier. Used by: CHL (RUT), COL (Cédula), CRI (after surrounding spaces are trimmed: a 9-digit cédula written <code>123456789</code>, <code>1-2345-6789</code> or <code>1 2345 6789</code>, or an 11-12 digit DIMEX; any other spelling is refused with <code>400</code> before a lookup), DOM, ECU, ESP (DNI/NIE), MEX (CURP), PAN (Cédula), PER (DNI), URY. Consider <code>identification_number</code> instead.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -838,7 +838,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
   }
 
   /**
-   * What a <code>partial_match</code> does to <code>database_validation.status</code>. Defaults to <code>NO_ACTION</code> (status stays <code>Approved</code>, with a warning). When the registry confirmed the identification number but returned a different name, <code>NO_ACTION</code> answers <code>In Review</code> instead of <code>Approved</code>; <code>DECLINE</code> still declines.
+   * What a <code>partial_match</code> does to <code>database_validation.status</code>. Defaults to <code>NO_ACTION</code> (the partial-match warning does not change the status). When the partial-match warning carries a name mismatch from a registry that returns the holder's own name (<code>per_dni</code> or <code>bra_cpf</code> confirmed the identification number but returned a different name), <code>NO_ACTION</code> sends it to review instead; otherwise <code>NO_ACTION</code> records the warning without changing the status. A name so different that the aggregate <code>match_type</code> is <code>no_match</code> raises the no-match warning instead, which follows <code>no_match_action</code>. The final status still follows every other warning in the response (an inconclusive or unavailable service can send it to <code>In Review</code>). <code>DECLINE</code> still declines.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1023,7 +1023,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
     }
 
     /**
-     * Government-issued unique personal identifier. Used by: CHL (RUT), COL (Cédula), CRI, DOM, ECU, ESP (DNI/NIE), MEX (CURP), PAN (Cédula), PER (DNI), URY. Consider <code>identification_number</code> instead.
+     * Government-issued unique personal identifier. Used by: CHL (RUT), COL (Cédula), CRI (after surrounding spaces are trimmed: a 9-digit cédula written <code>123456789</code>, <code>1-2345-6789</code> or <code>1 2345 6789</code>, or an 11-12 digit DIMEX; any other spelling is refused with <code>400</code> before a lookup), DOM, ECU, ESP (DNI/NIE), MEX (CURP), PAN (Cédula), PER (DNI), URY. Consider <code>identification_number</code> instead.
      *
      * @param personalNumber the value
      * @return this builder
@@ -1693,7 +1693,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
     }
 
     /**
-     * What a <code>partial_match</code> does to <code>database_validation.status</code>. Defaults to <code>NO_ACTION</code> (status stays <code>Approved</code>, with a warning). When the registry confirmed the identification number but returned a different name, <code>NO_ACTION</code> answers <code>In Review</code> instead of <code>Approved</code>; <code>DECLINE</code> still declines.
+     * What a <code>partial_match</code> does to <code>database_validation.status</code>. Defaults to <code>NO_ACTION</code> (the partial-match warning does not change the status). When the partial-match warning carries a name mismatch from a registry that returns the holder's own name (<code>per_dni</code> or <code>bra_cpf</code> confirmed the identification number but returned a different name), <code>NO_ACTION</code> sends it to review instead; otherwise <code>NO_ACTION</code> records the warning without changing the status. A name so different that the aggregate <code>match_type</code> is <code>no_match</code> raises the no-match warning instead, which follows <code>no_match_action</code>. The final status still follows every other warning in the response (an inconclusive or unavailable service can send it to <code>In Review</code>). <code>DECLINE</code> still declines.
      *
      * @param partialMatchAction the value
      * @return this builder
@@ -2164,7 +2164,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
   }
 
   /**
-   * What a <code>partial_match</code> does to <code>database_validation.status</code>. Defaults to <code>NO_ACTION</code> (status stays <code>Approved</code>, with a warning). When the registry confirmed the identification number but returned a different name, <code>NO_ACTION</code> answers <code>In Review</code> instead of <code>Approved</code>; <code>DECLINE</code> still declines.
+   * What a <code>partial_match</code> does to <code>database_validation.status</code>. Defaults to <code>NO_ACTION</code> (the partial-match warning does not change the status). When the partial-match warning carries a name mismatch from a registry that returns the holder's own name (<code>per_dni</code> or <code>bra_cpf</code> confirmed the identification number but returned a different name), <code>NO_ACTION</code> sends it to review instead; otherwise <code>NO_ACTION</code> records the warning without changing the status. A name so different that the aggregate <code>match_type</code> is <code>no_match</code> raises the no-match warning instead, which follows <code>no_match_action</code>. The final status still follows every other warning in the response (an inconclusive or unavailable service can send it to <code>In Review</code>). <code>DECLINE</code> still declines.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
