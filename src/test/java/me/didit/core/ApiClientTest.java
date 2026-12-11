@@ -1012,7 +1012,8 @@ final class ApiClientTest {
         truncatedTarget,
         transport.requests().get(transport.requests().size() - 1).uri(),
         "Actual truncated next-page URI must stay unchanged");
-    assertFalse(truncatedTimeoutEx.getMessage().contains(keyPrefix), truncatedTimeoutEx.getMessage());
+    assertFalse(
+        truncatedTimeoutEx.getMessage().contains(keyPrefix), truncatedTimeoutEx.getMessage());
     assertFalse(
         truncatedTimeoutEx.getMessage().contains(lowerEncodedPrefix),
         truncatedTimeoutEx.getMessage());

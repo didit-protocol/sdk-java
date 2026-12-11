@@ -2190,8 +2190,7 @@ final class AuthenticationTest {
   void returnedOAuthAndBearerErrorResponsesRedactEffectiveCredentials() {
     String refreshTok = "rt-oauth/secret+tok-" + "8".repeat(8);
     String refreshPrefix = refreshTok.substring(0, refreshTok.length() - 3);
-    String formEncodedRefresh =
-        java.net.URLEncoder.encode(refreshTok, StandardCharsets.UTF_8);
+    String formEncodedRefresh = java.net.URLEncoder.encode(refreshTok, StandardCharsets.UTF_8);
     String bearer = "bearer-oauth-token-" + "5".repeat(8);
     String bearerPrefix = bearer.substring(0, bearer.length() - 3);
 
@@ -2251,16 +2250,13 @@ final class AuthenticationTest {
     assertEquals("first", refreshBody.get("k-[redacted]").asText());
     assertEquals("second", refreshBody.get("k-[redacted]2").asText());
     String refreshDump =
-        traceOf(refresh400)
-            + "\n"
-            + refreshBody
-            + "\n"
-            + refresh400.headers().map();
+        traceOf(refresh400) + "\n" + refreshBody + "\n" + refresh400.headers().map();
     assertFalse(refreshDump.contains(refreshTok), refreshDump);
     assertFalse(refreshDump.contains(refreshPrefix), refreshDump);
     assertFalse(refreshDump.contains(formEncodedRefresh), refreshDump);
 
-    // Non-JSON / truncated JSON returned HTTP error responses from refresh() also redact credentials
+    // Non-JSON / truncated JSON returned HTTP error responses from refresh() also redact
+    // credentials
     // while keeping unrelated upstream diagnostics.
     oauthIssuer.routes.put(
         "POST /token/",
@@ -2365,8 +2361,7 @@ final class AuthenticationTest {
           ex.headers().firstValue("WWW-Authenticate").orElseThrow());
       assertTrue(ex.getMessage().contains("invalid_token"), ex.getMessage());
       assertTrue(ex.getMessage().contains("expired bearer [redacted]"), ex.getMessage());
-      String dump =
-          traceOf(ex) + "\n" + ex.body().orElseThrow() + "\n" + ex.headers().map();
+      String dump = traceOf(ex) + "\n" + ex.body().orElseThrow() + "\n" + ex.headers().map();
       assertFalse(dump.contains(bearer), dump);
       assertFalse(dump.contains(bearerPrefix), dump);
       assertFalse(dump.contains("secret-header"), dump);
@@ -2391,7 +2386,8 @@ final class AuthenticationTest {
             BadRequestException.class,
             () ->
                 bearerAuth.submitAgentConsent(
-                    paddedBearer, AgentConsentParams.approve("pending-agent-request-secret").build()));
+                    paddedBearer,
+                    AgentConsentParams.approve("pending-agent-request-secret").build()));
     assertEquals(400, consent400.statusCode());
     assertEquals("[redacted]", consent400.requestId().orElseThrow());
     assertTrue(consent400.getMessage().contains("invalid_grant"), consent400.getMessage());
@@ -2472,8 +2468,7 @@ final class AuthenticationTest {
         "/step-up/echo-" + slashBearer.replace("/", "%2F") + "/", sent2.uri().getRawPath());
     assertFalse(traceOf(slashWsTimeout).contains(slashBearer), traceOf(slashWsTimeout));
     assertFalse(
-        traceOf(slashWsTimeout).contains(slashBearer.replace("/", "%2F")),
-        traceOf(slashWsTimeout));
+        traceOf(slashWsTimeout).contains(slashBearer.replace("/", "%2F")), traceOf(slashWsTimeout));
     assertTrue(
         slashWsTimeout.getMessage().contains("GET /step-up/[redacted]/"),
         slashWsTimeout.getMessage());

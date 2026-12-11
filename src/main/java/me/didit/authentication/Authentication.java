@@ -879,7 +879,8 @@ public final class Authentication {
    * @return a future completed with the session
    */
   public CompletableFuture<AuthenticationSession> getSessionAsync(String accessToken) {
-    return send("GET", runtime("session/"), bearer(accessToken), new byte[0], List.of(), false, true)
+    return send(
+            "GET", runtime("session/"), bearer(accessToken), new byte[0], List.of(), false, true)
         .thenApply(
             response ->
                 new AuthenticationSession(jsonObject(response, "the session", false, true)));
@@ -902,13 +903,7 @@ public final class Authentication {
    */
   public CompletableFuture<Void> revokeSessionAsync(String accessToken) {
     return send(
-            "DELETE",
-            runtime("session/"),
-            bearer(accessToken),
-            new byte[0],
-            List.of(),
-            false,
-            true)
+            "DELETE", runtime("session/"), bearer(accessToken), new byte[0], List.of(), false, true)
         .thenAccept(Authentication::closeQuietly);
   }
 
@@ -1973,10 +1968,7 @@ public final class Authentication {
   }
 
   private static boolean isWordChar(char c) {
-    return (c >= 'a' && c <= 'z')
-        || (c >= 'A' && c <= 'Z')
-        || (c >= '0' && c <= '9')
-        || c == '_';
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
   }
 
   private static boolean matchesBoundary(String text, int start, int end, String needle) {
