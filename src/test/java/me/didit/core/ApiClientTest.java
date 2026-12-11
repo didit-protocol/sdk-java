@@ -976,7 +976,7 @@ final class ApiClientTest {
     String lowerEncodedKey = key.replace("/", "%2f");
     ApiClient c = new ApiClient(options().apiKey(key).maxRetries(0).debugLogging(false).build());
 
-    // Same-origin next-page URI containing raw, truncated, or lowercase percent-encoded credential.
+    // Same-origin next-page URI containing a lowercase percent-encoded full credential.
     URI echoedTarget =
         URI.create("https://verification.didit.me/v3/pets/" + lowerEncodedKey + "/next?offset=2");
     ApiRequest listReq = ApiRequest.builder("GET", "/v3/pets/").build();
@@ -995,6 +995,56 @@ final class ApiClientTest {
     assertFalse(timeoutEx.getMessage().contains(lowerEncodedKey), timeoutEx.getMessage());
     assertFalse(timeoutEx.getMessage().contains(keyPrefix), timeoutEx.getMessage());
     assertTrue(timeoutEx.getMessage().contains("/v3/pets/[REDACTED]/next"), timeoutEx.getMessage());
+
+    // Same-origin next-page URI containing only a genuinely truncated, lowercase percent-encoded
+    // credential prefix (not the full key) must reach the transport unchanged while the timeout
+    // message redacts it.
+    String lowerEncodedPrefix = keyPrefix.replace("/", "%2f");
+    URI truncatedTarget =
+        URI.create(
+            "https://verification.didit.me/v3/pets/" + lowerEncodedPrefix + "/next?offset=3");
+    transport.fail(new HttpTimeoutException("timed out"));
+    ApiTimeoutException truncatedTimeoutEx =
+        assertThrows(
+            ApiTimeoutException.class,
+            () -> ApiClient.await(c.send(listReq, RequestOptions.none(), JSON, truncatedTarget)));
+    assertEquals(
+        truncatedTarget,
+        transport.requests().get(transport.requests().size() - 1).uri(),
+        "Actual truncated next-page URI must stay unchanged");
+    assertFalse(truncatedTimeoutEx.getMessage().contains(keyPrefix), truncatedTimeoutEx.getMessage());
+    assertFalse(
+        truncatedTimeoutEx.getMessage().contains(lowerEncodedPrefix),
+        truncatedTimeoutEx.getMessage());
+    assertTrue(
+        truncatedTimeoutEx.getMessage().contains("/v3/pets/[REDACTED]/next"),
+        truncatedTimeoutEx.getMessage());
+
+    // EOF-truncated encoded prefix at the end of the path (shorter than interior threshold).
+    String shortPrefix = key.substring(0, 8);
+    String lowerEncodedShortPrefix = shortPrefix.replace("/", "%2f");
+    URI eofTruncatedTarget =
+        URI.create(
+            "https://verification.didit.me/v3/pets/" + lowerEncodedShortPrefix + "?offset=4");
+    transport.fail(new HttpTimeoutException("timed out"));
+    ApiTimeoutException eofTruncatedTimeoutEx =
+        assertThrows(
+            ApiTimeoutException.class,
+            () ->
+                ApiClient.await(c.send(listReq, RequestOptions.none(), JSON, eofTruncatedTarget)));
+    assertEquals(
+        eofTruncatedTarget,
+        transport.requests().get(transport.requests().size() - 1).uri(),
+        "Actual EOF-truncated next-page URI must stay unchanged");
+    assertFalse(
+        eofTruncatedTimeoutEx.getMessage().contains(shortPrefix),
+        eofTruncatedTimeoutEx.getMessage());
+    assertFalse(
+        eofTruncatedTimeoutEx.getMessage().contains(lowerEncodedShortPrefix),
+        eofTruncatedTimeoutEx.getMessage());
+    assertTrue(
+        eofTruncatedTimeoutEx.getMessage().contains("/v3/pets/[REDACTED]"),
+        eofTruncatedTimeoutEx.getMessage());
 
     // Transport-supplied ApiTimeoutException, ApiStatusException, DiditException, 2xx body read
     // failure, 2xx malformed JSON, 2xx handler failure, and 401 status error all use the redacted

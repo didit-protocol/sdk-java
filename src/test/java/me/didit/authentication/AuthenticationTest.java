@@ -2186,6 +2186,346 @@ final class AuthenticationTest {
     assertFalse(traceOf(refreshEx).contains("token stream leak"), traceOf(refreshEx));
   }
 
+  @Test
+  void returnedOAuthAndBearerErrorResponsesRedactEffectiveCredentials() {
+    String refreshTok = "rt-oauth/secret+tok-" + "8".repeat(8);
+    String refreshPrefix = refreshTok.substring(0, refreshTok.length() - 3);
+    String formEncodedRefresh =
+        java.net.URLEncoder.encode(refreshTok, StandardCharsets.UTF_8);
+    String bearer = "bearer-oauth-token-" + "5".repeat(8);
+    String bearerPrefix = bearer.substring(0, bearer.length() - 3);
+
+    // 1. refresh() receiving a returned HTTP 400 TransportResponse that echoes the refresh token
+    // (raw, trimmed from a padded input, form-encoded, and truncated) in error_description,
+    // headers, and X-Request-Id redacts the token while preserving status and unrelated OAuth
+    // details.
+    StubIssuer oauthIssuer = new StubIssuer();
+    oauthIssuer.routes.put(
+        "POST /token/",
+        r ->
+            new TransportResponse(
+                400,
+                Headers.of(
+                    Map.of(
+                        "Content-Type",
+                        List.of("application/json"),
+                        "Retry-After",
+                        List.of("12"),
+                        "X-Request-Id",
+                        List.of("req-" + refreshTok),
+                        "X-Echo",
+                        List.of("token=" + formEncodedRefresh),
+                        "X-" + refreshTok,
+                        List.of("drop-me"))),
+                ("{\"error\":\"invalid_grant\",\"error_description\":\"invalid refresh token "
+                        + refreshTok
+                        + " ("
+                        + refreshPrefix
+                        + ")\",\"k-"
+                        + refreshTok
+                        + "\":\"first\",\"k-"
+                        + refreshPrefix
+                        + "\":\"second\"}")
+                    .getBytes(StandardCharsets.UTF_8)));
+    Authentication oauthAuth =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(oauthIssuer)
+            .clock(clock)
+            .build();
+    BadRequestException refresh400 =
+        assertThrows(BadRequestException.class, () -> oauthAuth.refresh(refreshTok + "  "));
+    assertEquals(400, refresh400.statusCode());
+    assertEquals("12", refresh400.headers().firstValue("Retry-After").orElseThrow());
+    assertEquals("req-[redacted]", refresh400.requestId().orElseThrow());
+    assertEquals("token=[redacted]", refresh400.headers().firstValue("X-Echo").orElseThrow());
+    assertFalse(
+        refresh400.headers().map().toString().contains("drop-me"),
+        refresh400.headers().map().toString());
+    assertTrue(refresh400.getMessage().contains("invalid_grant"), refresh400.getMessage());
+    assertTrue(
+        refresh400.getMessage().contains("invalid refresh token [redacted]"),
+        refresh400.getMessage());
+    JsonNode refreshBody = refresh400.body().orElseThrow();
+    assertEquals("invalid_grant", refreshBody.get("error").asText());
+    assertEquals("first", refreshBody.get("k-[redacted]").asText());
+    assertEquals("second", refreshBody.get("k-[redacted]2").asText());
+    String refreshDump =
+        traceOf(refresh400)
+            + "\n"
+            + refreshBody
+            + "\n"
+            + refresh400.headers().map();
+    assertFalse(refreshDump.contains(refreshTok), refreshDump);
+    assertFalse(refreshDump.contains(refreshPrefix), refreshDump);
+    assertFalse(refreshDump.contains(formEncodedRefresh), refreshDump);
+
+    // Non-JSON / truncated JSON returned HTTP error responses from refresh() also redact credentials
+    // while keeping unrelated upstream diagnostics.
+    oauthIssuer.routes.put(
+        "POST /token/",
+        r ->
+            new TransportResponse(
+                502,
+                Headers.of(Map.of("Content-Type", List.of("text/plain"))),
+                ("Bad Gateway: invalid token " + refreshPrefix).getBytes(StandardCharsets.UTF_8)));
+    me.didit.errors.InternalServerException refresh502 =
+        assertThrows(
+            me.didit.errors.InternalServerException.class, () -> oauthAuth.refresh(refreshTok));
+    assertEquals(502, refresh502.statusCode());
+    assertEquals("Bad Gateway: invalid token [redacted]", refresh502.body().orElseThrow().asText());
+    assertFalse(traceOf(refresh502).contains(refreshPrefix), traceOf(refresh502));
+
+    // 2. exchangeCode() with overlapping code and code_verifier redacts both without exposing any
+    // suffix on a returned HTTP 400 TransportResponse.
+    String overlapCode = "oauth-code-prefix-1234";
+    String overlapVerifier = overlapCode + "-verifier-suffix-9876";
+    oauthIssuer.routes.put(
+        "POST /token/",
+        r ->
+            new TransportResponse(
+                400,
+                Headers.of(
+                    Map.of(
+                        "Content-Type",
+                        List.of("application/json"),
+                        "X-Request-Id",
+                        List.of("req-" + overlapVerifier))),
+                ("{\"error\":\"invalid_grant\",\"error_description\":\"bad "
+                        + overlapVerifier
+                        + " and "
+                        + overlapCode
+                        + "\"}")
+                    .getBytes(StandardCharsets.UTF_8)));
+    BadRequestException exchange400 =
+        assertThrows(
+            BadRequestException.class,
+            () ->
+                oauthAuth.exchangeCode(
+                    overlapCode, overlapVerifier, "https://app.example.com/callback"));
+    assertEquals(400, exchange400.statusCode());
+    assertTrue(exchange400.getMessage().contains("invalid_grant"), exchange400.getMessage());
+    assertEquals("req-[redacted]", exchange400.requestId().orElseThrow());
+    String exchangeDump =
+        traceOf(exchange400)
+            + "\n"
+            + exchange400.body().orElseThrow()
+            + "\n"
+            + exchange400.headers().map();
+    assertFalse(exchangeDump.contains(overlapCode), exchangeDump);
+    assertFalse(exchangeDump.contains("verifier-suffix-9876"), exchangeDump);
+
+    // 3. Bearer-authenticated calls (getSession, revokeSession, createStepUp, retrieveStepUp)
+    // receiving returned HTTP error TransportResponses redact the effective trimmed bearer token
+    // from body, message, request ID, and headers while preserving status and unrelated details.
+    StubIssuer bearerIssuer = new StubIssuer();
+    java.util.function.Function<TransportRequest, TransportResponse> bearerErrorRoute =
+        r ->
+            new TransportResponse(
+                401,
+                Headers.of(
+                    Map.of(
+                        "Content-Type",
+                        List.of("application/json"),
+                        "WWW-Authenticate",
+                        List.of("Bearer error=\"invalid_token\""),
+                        "X-Request-Id",
+                        List.of("req-" + bearer),
+                        "X-Echo",
+                        List.of("Bearer " + bearer + " (" + bearerPrefix + ")"),
+                        "X-" + bearer.toUpperCase(Locale.ROOT),
+                        List.of("secret-header"))),
+                ("{\"error\":\"invalid_token\",\"error_description\":\"expired bearer "
+                        + bearer
+                        + "\"}")
+                    .getBytes(StandardCharsets.UTF_8));
+    bearerIssuer.routes.put("GET /session/", bearerErrorRoute);
+    bearerIssuer.routes.put("DELETE /session/", bearerErrorRoute);
+    bearerIssuer.routes.put("POST /step-up/", bearerErrorRoute);
+    bearerIssuer.routes.put("GET /step-up/step-42/", bearerErrorRoute);
+    Authentication bearerAuth =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(bearerIssuer)
+            .clock(clock)
+            .build();
+    String paddedBearer = "  " + bearer + "  ";
+    List<org.junit.jupiter.api.function.Executable> bearerCalls =
+        List.of(
+            () -> bearerAuth.getSession(paddedBearer),
+            () -> bearerAuth.revokeSession(paddedBearer),
+            () -> bearerAuth.createStepUp(paddedBearer, StepUpParams.builder("payout").build()),
+            () -> bearerAuth.retrieveStepUp(paddedBearer, "step-42"));
+    for (org.junit.jupiter.api.function.Executable call : bearerCalls) {
+      AuthenticationException ex = assertThrows(AuthenticationException.class, call);
+      assertEquals(401, ex.statusCode());
+      assertEquals("req-[redacted]", ex.requestId().orElseThrow());
+      assertEquals(
+          "Bearer error=\"invalid_token\"",
+          ex.headers().firstValue("WWW-Authenticate").orElseThrow());
+      assertTrue(ex.getMessage().contains("invalid_token"), ex.getMessage());
+      assertTrue(ex.getMessage().contains("expired bearer [redacted]"), ex.getMessage());
+      String dump =
+          traceOf(ex) + "\n" + ex.body().orElseThrow() + "\n" + ex.headers().map();
+      assertFalse(dump.contains(bearer), dump);
+      assertFalse(dump.contains(bearerPrefix), dump);
+      assertFalse(dump.contains("secret-header"), dump);
+    }
+
+    // 4. Consent calls with a padded bearer token also redact the trimmed effective token.
+    bearerIssuer.routes.put(
+        "POST /agents/consent/",
+        r ->
+            new TransportResponse(
+                400,
+                Headers.of(
+                    Map.of(
+                        "Content-Type",
+                        List.of("application/json"),
+                        "X-Request-Id",
+                        List.of("req-" + bearer))),
+                ("{\"error\":\"invalid_grant\",\"error_description\":\"bad " + bearer + "\"}")
+                    .getBytes(StandardCharsets.UTF_8)));
+    BadRequestException consent400 =
+        assertThrows(
+            BadRequestException.class,
+            () ->
+                bearerAuth.submitAgentConsent(
+                    paddedBearer, AgentConsentParams.approve("pending-agent-request-secret").build()));
+    assertEquals(400, consent400.statusCode());
+    assertEquals("[redacted]", consent400.requestId().orElseThrow());
+    assertTrue(consent400.getMessage().contains("invalid_grant"), consent400.getMessage());
+    assertFalse(
+        (traceOf(consent400) + consent400.body().orElseThrow() + consent400.headers().map())
+            .contains(bearer));
+
+    // 5. Failed-future ApiStatusException on refresh() also redacts form secrets consistently.
+    Authentication failedStatusAuth =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(
+                r -> {
+                  if (r.uri().getRawPath().endsWith("openid-configuration")) {
+                    return CompletableFuture.completedFuture(
+                        StubIssuer.json(200, oauthIssuer.discovery, oauthIssuer.cacheControl));
+                  }
+                  return CompletableFuture.failedFuture(
+                      new BadRequestException(
+                          "400 leaking " + refreshTok,
+                          Json.parse(
+                              "{\"error\":\"invalid_grant\",\"error_description\":\"bad "
+                                  + refreshTok
+                                  + "\"}"),
+                          Headers.of(Map.of("X-Request-Id", List.of("req-" + refreshTok)))));
+                })
+            .clock(clock)
+            .build();
+    BadRequestException failedRefresh400 =
+        assertThrows(BadRequestException.class, () -> failedStatusAuth.refresh(refreshTok));
+    assertEquals(400, failedRefresh400.statusCode());
+    assertEquals("req-[redacted]", failedRefresh400.requestId().orElseThrow());
+    assertTrue(
+        failedRefresh400.getMessage().contains("invalid_grant: bad [redacted]"),
+        failedRefresh400.getMessage());
+    assertFalse(traceOf(failedRefresh400).contains(refreshTok), traceOf(failedRefresh400));
+  }
+
+  @Test
+  void retrieveStepUpRedactsDiagnosticPathAgainstEffectiveBearerToken() {
+    String bearer = "stepup-bearer-token-" + "6".repeat(8);
+    String bearerPrefix = bearer.substring(0, bearer.length() - 3);
+    String slashBearer = "stepup/bearer-token-" + "7".repeat(8);
+
+    // 1. Trailing whitespace on the bearer token with the unpadded token in stepUpId: outgoing URI
+    // and Authorization header stay unchanged while timeout and HTTP status errors redact the path.
+    List<TransportRequest> timeoutRequests = new ArrayList<>();
+    Authentication timeoutAuth =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(
+                r -> {
+                  timeoutRequests.add(r);
+                  return CompletableFuture.failedFuture(
+                      new java.net.http.HttpTimeoutException("timed out"));
+                })
+            .clock(clock)
+            .build();
+    ApiTimeoutException trailingWsTimeout =
+        assertThrows(
+            ApiTimeoutException.class,
+            () -> timeoutAuth.retrieveStepUp(bearer + "   ", "echo-" + bearer));
+    TransportRequest sent1 = timeoutRequests.get(0);
+    assertEquals("/step-up/echo-" + bearer + "/", sent1.uri().getRawPath());
+    assertEquals("Bearer " + bearer + "   ", sent1.headers().get("Authorization").get(0));
+    assertFalse(traceOf(trailingWsTimeout).contains(bearer), traceOf(trailingWsTimeout));
+    assertTrue(
+        trailingWsTimeout.getMessage().contains("GET /step-up/[redacted]/"),
+        trailingWsTimeout.getMessage());
+
+    // 2. Leading spaces, trailing tab, and slash in the bearer token (percent-encoded in the URI).
+    ApiTimeoutException slashWsTimeout =
+        assertThrows(
+            ApiTimeoutException.class,
+            () -> timeoutAuth.retrieveStepUp("  " + slashBearer + "\t", "echo-" + slashBearer));
+    TransportRequest sent2 = timeoutRequests.get(1);
+    assertEquals(
+        "/step-up/echo-" + slashBearer.replace("/", "%2F") + "/", sent2.uri().getRawPath());
+    assertFalse(traceOf(slashWsTimeout).contains(slashBearer), traceOf(slashWsTimeout));
+    assertFalse(
+        traceOf(slashWsTimeout).contains(slashBearer.replace("/", "%2F")),
+        traceOf(slashWsTimeout));
+    assertTrue(
+        slashWsTimeout.getMessage().contains("GET /step-up/[redacted]/"),
+        slashWsTimeout.getMessage());
+
+    // 3. Truncated unpadded effective bearer token in stepUpId is also redacted from the path.
+    ApiTimeoutException truncatedTimeout =
+        assertThrows(
+            ApiTimeoutException.class,
+            () -> timeoutAuth.retrieveStepUp(bearer + " ", "echo-" + bearerPrefix));
+    assertEquals("/step-up/echo-" + bearerPrefix + "/", timeoutRequests.get(2).uri().getRawPath());
+    assertFalse(traceOf(truncatedTimeout).contains(bearerPrefix), traceOf(truncatedTimeout));
+    assertTrue(
+        truncatedTimeout.getMessage().contains("GET /step-up/[redacted]/"),
+        truncatedTimeout.getMessage());
+
+    // 4. Returned HTTP 404 TransportResponse for the same padded bearer + unpadded stepUpId also
+    // redacts the diagnostic path and echoed body while preserving 404.
+    StubIssuer stepUpIssuer = new StubIssuer();
+    stepUpIssuer.routes.put(
+        "GET /step-up/echo-" + bearer + "/",
+        r ->
+            new TransportResponse(
+                404,
+                Headers.of(
+                    Map.of(
+                        "Content-Type",
+                        List.of("application/json"),
+                        "X-Request-Id",
+                        List.of("req-" + bearer))),
+                ("{\"detail\":\"step-up not found for " + bearer + "\"}")
+                    .getBytes(StandardCharsets.UTF_8)));
+    Authentication stepUp404Auth =
+        Authentication.builder()
+            .issuer(StubIssuer.ISSUER)
+            .transport(stepUpIssuer)
+            .clock(clock)
+            .build();
+    me.didit.errors.NotFoundException notFound =
+        assertThrows(
+            me.didit.errors.NotFoundException.class,
+            () -> stepUp404Auth.retrieveStepUp(bearer + "  ", "echo-" + bearer));
+    assertEquals(404, notFound.statusCode());
+    assertEquals("/step-up/echo-" + bearer + "/", stepUpIssuer.requests.get(0).uri().getRawPath());
+    assertEquals("req-[redacted]", notFound.requestId().orElseThrow());
+    assertTrue(notFound.getMessage().contains("GET /step-up/[redacted]/"), notFound.getMessage());
+    assertTrue(
+        notFound.getMessage().contains("step-up not found for [redacted]"), notFound.getMessage());
+    assertFalse(
+        (traceOf(notFound) + notFound.body().orElseThrow() + notFound.headers().map())
+            .contains(bearer));
+  }
+
   private static String traceOf(Throwable t) {
     java.io.StringWriter sw = new java.io.StringWriter();
     t.printStackTrace(new java.io.PrintWriter(sw));
