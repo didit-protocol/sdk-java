@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.math.BigInteger;
@@ -29,16 +30,20 @@ import java.security.spec.ECPublicKeySpec;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
@@ -836,12 +841,9 @@ public final class Authentication {
           .append(URLEncoder.encode(field.getValue(), StandardCharsets.UTF_8));
     }
     byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
-    List<String> formSecrets = new java.util.ArrayList<>(2);
+    Set<String> formSecrets = new LinkedHashSet<>(4);
     for (String key : List.of("refresh_token", "code", "code_verifier")) {
-      String value = form.get(key);
-      if (value != null && !value.isEmpty()) {
-        formSecrets.add(value);
-      }
+      addSecret(formSecrets, form.get(key));
     }
     return discoveryAsync()
         .thenCompose(
@@ -851,10 +853,9 @@ public final class Authentication {
                     d.tokenEndpoint,
                     Map.of("Content-Type", "application/x-www-form-urlencoded"),
                     bytes,
-                    List.of(),
-                    formSecrets,
-                    true,
-                    null))
+                    List.copyOf(formSecrets),
+                    false,
+                    true))
         .thenApply(
             response -> new TokenResponse(jsonObject(response, "the token response", false, true)));
   }
@@ -878,7 +879,8 @@ public final class Authentication {
    * @return a future completed with the session
    */
   public CompletableFuture<AuthenticationSession> getSessionAsync(String accessToken) {
-    return send("GET", runtime("session/"), bearer(accessToken), new byte[0], List.of(), true, null)
+    return send(
+            "GET", runtime("session/"), bearer(accessToken), new byte[0], List.of(), false, true)
         .thenApply(
             response ->
                 new AuthenticationSession(jsonObject(response, "the session", false, true)));
@@ -901,7 +903,7 @@ public final class Authentication {
    */
   public CompletableFuture<Void> revokeSessionAsync(String accessToken) {
     return send(
-            "DELETE", runtime("session/"), bearer(accessToken), new byte[0], List.of(), true, null)
+            "DELETE", runtime("session/"), bearer(accessToken), new byte[0], List.of(), false, true)
         .thenAccept(Authentication::closeQuietly);
   }
 
@@ -937,8 +939,8 @@ public final class Authentication {
             jsonHeaders(accessToken),
             jsonBody(body),
             List.of(),
-            true,
-            null)
+            false,
+            true)
         .thenApply(response -> new StepUp(jsonObject(response, "the step-up", false, true)));
   }
 
@@ -966,17 +968,8 @@ public final class Authentication {
           new ConfigurationException("The step-up id must not be empty, '.' or '..'"));
     }
     String encoded = URLEncoder.encode(stepUpId, StandardCharsets.UTF_8).replace("+", "%20");
-    String encodedToken =
-        URLEncoder.encode(accessToken, StandardCharsets.UTF_8).replace("+", "%20");
     URI uri = runtime("step-up/" + encoded + "/");
-    String diagnosticPath =
-        !accessToken.isEmpty()
-                && (stepUpId.contains(accessToken)
-                    || encoded.contains(accessToken)
-                    || encoded.contains(encodedToken))
-            ? runtime("step-up/").getRawPath() + REDACTED + "/"
-            : null;
-    return send("GET", uri, bearer(accessToken), new byte[0], List.of(), true, diagnosticPath)
+    return send("GET", uri, bearer(accessToken), new byte[0], List.of(), false, true)
         .thenApply(response -> new StepUp(jsonObject(response, "the step-up", false, true)));
   }
 
@@ -1096,58 +1089,38 @@ public final class Authentication {
 
   private CompletableFuture<TransportResponse> send(
       String method, URI uri, Map<String, String> extraHeaders, byte[] body) {
-    return send(method, uri, extraHeaders, body, List.of(), false, null);
+    return send(method, uri, extraHeaders, body, List.of(), false, false);
   }
 
   private CompletableFuture<TransportResponse> send(
       String method, URI uri, Map<String, String> extraHeaders, byte[] body, List<String> secrets) {
-    return send(method, uri, extraHeaders, body, secrets, !secrets.isEmpty(), null);
+    boolean strictConsent = !secrets.isEmpty();
+    return send(method, uri, extraHeaders, body, secrets, strictConsent, strictConsent);
   }
 
   /**
-   * Sends the request. An error answer keeps its status and headers, but when {@code secrets} is
-   * not empty the exception is built from the redacted response, never from its raw text: the
-   * parsed body has every string (object key or value) that contains a secret replaced by {@code
-   * [redacted]} as a whole, and a body that is not JSON is replaced by {@code [redacted]}.
+   * Sends the request. Error responses preserve status and unrelated OAuth details while redacting
+   * effective request credentials from bodies, headers, request IDs and diagnostic paths. When
+   * {@code strictConsent} is true (agent consent endpoints), the exception is built from a strict
+   * sanitized copy where any string containing a secret becomes {@code [redacted]} as a whole and
+   * any non-JSON or empty body becomes {@code [redacted]}.
    */
   private CompletableFuture<TransportResponse> send(
       String method,
       URI uri,
       Map<String, String> extraHeaders,
       byte[] body,
-      List<String> secrets,
-      boolean sanitizeTransport,
-      @Nullable String diagnosticPath) {
-    return send(
-        method,
-        uri,
-        extraHeaders,
-        body,
-        secrets,
-        !secrets.isEmpty() ? secrets : bearerSecret(extraHeaders),
-        sanitizeTransport,
-        diagnosticPath);
-  }
-
-  private CompletableFuture<TransportResponse> send(
-      String method,
-      URI uri,
-      Map<String, String> extraHeaders,
-      byte[] body,
-      List<String> secrets,
-      List<String> statusSecrets,
-      boolean sanitizeTransport,
-      @Nullable String diagnosticPath) {
+      List<String> extraSecrets,
+      boolean strictConsent,
+      boolean sanitizeTransport) {
     Map<String, List<String>> headers = new LinkedHashMap<>();
     headers.put("Accept", List.of("application/json"));
     headers.put("User-Agent", List.of(userAgent()));
     headers.put("X-Didit-Client", List.of("java/" + Version.VERSION));
     extraHeaders.forEach((k, v) -> headers.put(k, List.of(v)));
+    List<String> effectiveSecrets = collectEffectiveSecrets(extraSecrets, extraHeaders);
     String rawPath = uri.getRawPath();
-    String path = diagnosticPath != null ? diagnosticPath : (rawPath == null ? "" : rawPath);
-    if (!secrets.isEmpty() && !redact(path, secrets).equals(path)) {
-      path = REDACTED;
-    }
+    String path = redactPath(rawPath == null ? "" : rawPath, effectiveSecrets);
     String where = method + " " + path;
     me.didit.core.TransportRequest request =
         me.didit.core.TransportRequest.of(method, uri, headers, body, timeout);
@@ -1162,34 +1135,79 @@ public final class Authentication {
             (response, error) -> {
               if (error != null) {
                 throw new CompletionException(
-                    connectionError(where, error, secrets, statusSecrets, sanitizeTransport));
+                    connectionError(
+                        where, error, effectiveSecrets, strictConsent, sanitizeTransport));
               }
               int status = response.statusCode();
               if (status >= 200 && status < 300) {
                 // A successful response reaches the caller unchanged.
                 return response;
               }
-              // Every error of a consent call is built from a sanitized copy only.
-              TransportResponse answer =
-                  secrets.isEmpty() ? response : sanitized(response, secrets);
-              byte[] bytes;
-              try (TransportResponse r = answer) {
-                bytes = r.body().readAllBytes();
-              } catch (IOException | RuntimeException e) {
-                bytes = new byte[0];
-              }
-              JsonNode parsed = null;
-              if (bytes.length > 0) {
-                String text = new String(bytes, StandardCharsets.UTF_8);
-                try {
-                  parsed = Json.parse(text);
-                } catch (UnexpectedResponseException e) {
-                  parsed = Json.nodes().textNode(text);
-                }
-              }
               throw new CompletionException(
-                  ApiStatusException.create(status, oauthDetail(parsed), answer.headers(), where));
+                  statusError(response, status, where, effectiveSecrets, strictConsent));
             });
+  }
+
+  private static ApiStatusException statusError(
+      TransportResponse response,
+      int status,
+      String where,
+      List<String> secrets,
+      boolean strictConsent) {
+    if (strictConsent) {
+      // Every error of a consent call is built from a sanitized copy only.
+      TransportResponse answer = sanitized(response, secrets);
+      byte[] bytes;
+      try (TransportResponse r = answer) {
+        bytes = r.body().readAllBytes();
+      } catch (IOException | RuntimeException e) {
+        bytes = new byte[0];
+      }
+      JsonNode parsed = null;
+      if (bytes.length > 0) {
+        String text = new String(bytes, StandardCharsets.UTF_8);
+        try {
+          parsed = Json.parse(text);
+        } catch (UnexpectedResponseException e) {
+          parsed = Json.nodes().textNode(text);
+        }
+      }
+      return ApiStatusException.create(status, oauthDetail(parsed), answer.headers(), where);
+    }
+    byte[] bytes;
+    try (TransportResponse r = response) {
+      bytes = r.body().readAllBytes();
+    } catch (IOException | RuntimeException e) {
+      bytes = new byte[0];
+    }
+    JsonNode parsed = null;
+    if (bytes.length > 0) {
+      if (secrets.isEmpty()) {
+        String text = new String(bytes, StandardCharsets.UTF_8);
+        try {
+          parsed = Json.parse(text);
+        } catch (UnexpectedResponseException e) {
+          parsed = Json.nodes().textNode(text);
+        }
+      } else {
+        try {
+          JsonNode node = Json.parseStrict(bytes);
+          parsed =
+              node.isMissingNode()
+                  ? Json.nodes()
+                      .textNode(
+                          redactStatusText(new String(bytes, StandardCharsets.UTF_8), secrets))
+                  : redactStatusJson(node, secrets);
+        } catch (UnexpectedResponseException | StackOverflowError e) {
+          parsed =
+              Json.nodes()
+                  .textNode(redactStatusText(new String(bytes, StandardCharsets.UTF_8), secrets));
+        }
+      }
+    }
+    Headers cleanHeaders =
+        secrets.isEmpty() ? response.headers() : sanitizeStatusHeaders(response.headers(), secrets);
+    return ApiStatusException.create(status, oauthDetail(parsed), cleanHeaders, where);
   }
 
   /**
@@ -1224,7 +1242,10 @@ public final class Authentication {
     String body = REDACTED;
     if (bytes.length > 0) {
       try {
-        body = Json.write(redactNode(Json.parseStrict(bytes), secrets));
+        JsonNode parsed = Json.parseStrict(bytes);
+        if (!parsed.isMissingNode()) {
+          body = Json.write(redactNode(parsed, secrets));
+        }
       } catch (UnexpectedResponseException | StackOverflowError e) {
         // Not JSON, or nested past the parser's depth limit or the walk's stack: not JSON.
         body = REDACTED;
@@ -1381,19 +1402,459 @@ public final class Authentication {
         : new DiditException("Authentication call failed", cause);
   }
 
-  private static List<String> bearerSecret(Map<String, String> extraHeaders) {
+  private static List<String> collectEffectiveSecrets(
+      List<String> extraSecrets, Map<String, String> extraHeaders) {
+    Set<String> out = new LinkedHashSet<>(extraSecrets.size() + 2);
+    for (String secret : extraSecrets) {
+      addSecret(out, secret);
+    }
+    collectBearerSecrets(out, extraHeaders);
+    return out.isEmpty() ? List.of() : List.copyOf(out);
+  }
+
+  private static void addSecret(Set<String> out, @Nullable String value) {
+    if (value == null) {
+      return;
+    }
+    String trimmed = value.trim();
+    if (trimmed.isEmpty()) {
+      return;
+    }
+    out.add(value);
+    out.add(trimmed);
+  }
+
+  private static void collectBearerSecrets(Set<String> out, Map<String, String> extraHeaders) {
     for (Map.Entry<String, String> entry : extraHeaders.entrySet()) {
       if (entry.getKey().equalsIgnoreCase("Authorization")) {
-        String value = entry.getValue().trim();
-        if (value.regionMatches(true, 0, "Bearer ", 0, 7)) {
-          String token = value.substring(7).trim();
-          if (!token.isEmpty()) {
-            return List.of(token);
+        String raw = entry.getValue();
+        int start = 0;
+        while (start < raw.length() && raw.charAt(start) <= ' ') {
+          start++;
+        }
+        if (raw.regionMatches(true, start, "Bearer", 0, 6)
+            && start + 6 < raw.length()
+            && (raw.charAt(start + 6) == ' ' || raw.charAt(start + 6) == '\t')) {
+          addSecret(out, raw.substring(start + 7));
+        }
+      }
+    }
+  }
+
+  private static final int MIN_UNBOUNDED_SECRET_LENGTH = 4;
+  private static final int MIN_FRAGMENT_NEEDLE_LENGTH = 8;
+  private static final int MIN_EOF_FRAGMENT_LENGTH = 6;
+  private static final int MIN_INTERIOR_FRAGMENT_FLOOR = 7;
+  private static final int MAX_INTERIOR_FRAGMENT_THRESHOLD = 12;
+
+  private static int interiorFragmentThreshold(int needleLen) {
+    return Math.min(
+        MAX_INTERIOR_FRAGMENT_THRESHOLD, Math.max(MIN_INTERIOR_FRAGMENT_FLOOR, needleLen / 2));
+  }
+
+  private static List<String> secretSpellings(List<String> secrets) {
+    Set<String> out = new LinkedHashSet<>(secrets.size() * 2);
+    for (String secret : secrets) {
+      if (secret.isEmpty()) {
+        continue;
+      }
+      out.add(secret);
+      String jsonEscaped = Json.write(Json.nodes().textNode(secret));
+      if (jsonEscaped.length() >= 2) {
+        String inner = jsonEscaped.substring(1, jsonEscaped.length() - 1);
+        if (!inner.isEmpty()) {
+          out.add(inner);
+          if (inner.indexOf('/') >= 0) {
+            out.add(inner.replace("/", "\\/"));
+          }
+        }
+      }
+      String formEncoded = URLEncoder.encode(secret, StandardCharsets.UTF_8);
+      if (!formEncoded.isEmpty()) {
+        out.add(formEncoded);
+        out.add(lowercasePercentHex(formEncoded));
+        String rfc3986 = formEncoded.replace("+", "%20").replace("*", "%2A").replace("%7E", "~");
+        out.add(rfc3986);
+        out.add(lowercasePercentHex(rfc3986));
+      }
+    }
+    return new ArrayList<>(out);
+  }
+
+  private static String lowercasePercentHex(String encoded) {
+    if (encoded.indexOf('%') < 0) {
+      return encoded;
+    }
+    int len = encoded.length();
+    StringBuilder out = new StringBuilder(len);
+    for (int i = 0; i < len; i++) {
+      char c = encoded.charAt(i);
+      if (c == '%'
+          && i + 2 < len
+          && hexDigit(encoded.charAt(i + 1)) >= 0
+          && hexDigit(encoded.charAt(i + 2)) >= 0) {
+        out.append('%')
+            .append(Character.toLowerCase(encoded.charAt(i + 1)))
+            .append(Character.toLowerCase(encoded.charAt(i + 2)));
+        i += 2;
+      } else {
+        out.append(c);
+      }
+    }
+    return out.toString();
+  }
+
+  private static String redactPath(String rawPath, List<String> secrets) {
+    if (rawPath.isEmpty() || secrets.isEmpty()) {
+      return rawPath;
+    }
+    List<String> needles = secretSpellings(secrets);
+    String[] segments = rawPath.split("/", -1);
+    boolean segmentChanged = false;
+    for (int i = 0; i < segments.length; i++) {
+      String seg = segments[i];
+      if (!seg.isEmpty() && pathPartHasSecret(seg, needles)) {
+        segments[i] = REDACTED;
+        segmentChanged = true;
+      }
+    }
+    String result = segmentChanged ? String.join("/", segments) : rawPath;
+    return pathPartHasSecret(result, needles) ? REDACTED : result;
+  }
+
+  private static boolean pathPartHasSecret(String part, List<String> needles) {
+    if (hasStatusSecret(part, needles, false)) {
+      return true;
+    }
+    if (part.indexOf('%') >= 0) {
+      String decoded = decodePercent(part);
+      if (!decoded.equals(part)) {
+        if (hasStatusSecret(decoded, needles, false)) {
+          return true;
+        }
+        if (decoded.indexOf('%') >= 0) {
+          String doubleDecoded = decodePercent(decoded);
+          if (!doubleDecoded.equals(decoded) && hasStatusSecret(doubleDecoded, needles, false)) {
+            return true;
           }
         }
       }
     }
-    return List.of();
+    return false;
+  }
+
+  private static String decodePercent(String s) {
+    byte[] raw = s.getBytes(StandardCharsets.UTF_8);
+    byte[] out = new byte[raw.length];
+    int n = 0;
+    for (int i = 0; i < raw.length; ) {
+      if (raw[i] == '%' && i + 2 < raw.length) {
+        int hi = hexDigit((char) raw[i + 1]);
+        int lo = hexDigit((char) raw[i + 2]);
+        if (hi >= 0 && lo >= 0) {
+          out[n++] = (byte) ((hi << 4) | lo);
+          i += 3;
+          continue;
+        }
+      }
+      out[n++] = raw[i++];
+    }
+    return n == raw.length ? s : new String(out, 0, n, StandardCharsets.UTF_8);
+  }
+
+  private static int hexDigit(char c) {
+    if (c >= '0' && c <= '9') {
+      return c - '0';
+    }
+    if (c >= 'a' && c <= 'f') {
+      return c - 'a' + 10;
+    }
+    if (c >= 'A' && c <= 'F') {
+      return c - 'A' + 10;
+    }
+    return -1;
+  }
+
+  private static String redactStatusText(String text, List<String> secrets) {
+    if (text.isEmpty() || secrets.isEmpty()) {
+      return text;
+    }
+    return redactStatusSpans(text, secretSpellings(secrets), false);
+  }
+
+  private static JsonNode redactStatusJson(JsonNode node, List<String> secrets) {
+    if (secrets.isEmpty()) {
+      return node;
+    }
+    List<String> needles = secretSpellings(secrets);
+    if (!containsStatusSecret(node, needles)) {
+      return node;
+    }
+    return redactStatusJsonCopy(node, needles);
+  }
+
+  private static boolean containsStatusSecret(JsonNode node, List<String> needles) {
+    if (node.isTextual()) {
+      return hasStatusSecret(node.asText(), needles, false);
+    }
+    if (node.isObject()) {
+      for (Map.Entry<String, JsonNode> entry : node.properties()) {
+        if (hasStatusSecret(entry.getKey(), needles, false)
+            || containsStatusSecret(entry.getValue(), needles)) {
+          return true;
+        }
+      }
+      return false;
+    }
+    if (node.isArray()) {
+      for (JsonNode child : node) {
+        if (containsStatusSecret(child, needles)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private static JsonNode redactStatusJsonCopy(JsonNode node, List<String> needles) {
+    if (node.isTextual()) {
+      return Json.nodes().textNode(redactStatusSpans(node.asText(), needles, false));
+    }
+    if (node.isObject()) {
+      ObjectNode out = Json.nodes().objectNode();
+      Set<String> taken = new HashSet<>();
+      for (Map.Entry<String, JsonNode> entry : node.properties()) {
+        String key = entry.getKey();
+        if (!hasStatusSecret(key, needles, false)) {
+          taken.add(key);
+        }
+      }
+      for (Map.Entry<String, JsonNode> entry : node.properties()) {
+        String key = entry.getKey();
+        String shown = key;
+        if (hasStatusSecret(key, needles, false)) {
+          String base = redactStatusSpans(key, needles, false);
+          shown = base;
+          int suffix = 2;
+          while (taken.contains(shown)) {
+            shown = base + suffix;
+            suffix++;
+          }
+          taken.add(shown);
+        }
+        out.set(shown, redactStatusJsonCopy(entry.getValue(), needles));
+      }
+      return out;
+    }
+    if (node.isArray()) {
+      ArrayNode out = Json.nodes().arrayNode();
+      for (JsonNode child : node) {
+        out.add(redactStatusJsonCopy(child, needles));
+      }
+      return out;
+    }
+    return node;
+  }
+
+  private static Headers sanitizeStatusHeaders(Headers headers, List<String> secrets) {
+    if (secrets.isEmpty()) {
+      return headers;
+    }
+    List<String> needles = secretSpellings(secrets);
+    boolean needsRedaction = false;
+    for (Map.Entry<String, List<String>> entry : headers.map().entrySet()) {
+      if (hasStatusSecret(entry.getKey(), needles, true)) {
+        needsRedaction = true;
+        break;
+      }
+      for (String value : entry.getValue()) {
+        if (hasStatusSecret(value, needles, false)) {
+          needsRedaction = true;
+          break;
+        }
+      }
+      if (needsRedaction) {
+        break;
+      }
+    }
+    if (!needsRedaction) {
+      return headers;
+    }
+    Map<String, List<String>> cleanHeaders = new LinkedHashMap<>();
+    headers
+        .map()
+        .forEach(
+            (name, values) -> {
+              if (!hasStatusSecret(name, needles, true)) {
+                List<String> clean = new ArrayList<>(values.size());
+                for (String value : values) {
+                  clean.add(redactStatusSpans(value, needles, false));
+                }
+                cleanHeaders.put(name, clean);
+              }
+            });
+    return Headers.of(cleanHeaders);
+  }
+
+  private static String redactStatusSpans(String text, List<String> needles, boolean ignoreCase) {
+    return applySpans(text, findStatusSpans(text, needles, ignoreCase));
+  }
+
+  private static boolean hasStatusSecret(String text, List<String> needles, boolean ignoreCase) {
+    return findStatusSpans(text, needles, ignoreCase) != null;
+  }
+
+  private static @Nullable List<int[]> findStatusSpans(
+      String text, List<String> needles, boolean ignoreCase) {
+    int textLen = text.length();
+    if (textLen == 0 || needles.isEmpty()) {
+      return null;
+    }
+    int effectiveEnd = textLen;
+    while (effectiveEnd > 0 && text.charAt(effectiveEnd - 1) == '\uFFFD') {
+      effectiveEnd--;
+    }
+    List<int[]> spans = null;
+    for (String needle : needles) {
+      int needleLen = needle.length();
+      if (needleLen == 0) {
+        continue;
+      }
+      if (needleLen <= textLen) {
+        int idx = indexOf(text, needle, 0, ignoreCase);
+        while (idx >= 0) {
+          if (matchesBoundary(text, idx, idx + needleLen, needle)) {
+            if (spans == null) {
+              spans = new ArrayList<>();
+            }
+            spans.add(new int[] {idx, idx + needleLen});
+          }
+          idx = indexOf(text, needle, idx + 1, ignoreCase);
+        }
+      }
+      if (needleLen >= MIN_FRAGMENT_NEEDLE_LENGTH) {
+        int minInterior = interiorFragmentThreshold(needleLen);
+        if (minInterior < needleLen && minInterior <= textLen) {
+          String prefixSeed = needle.substring(0, minInterior);
+          int idx = indexOf(text, prefixSeed, 0, ignoreCase);
+          while (idx >= 0) {
+            int matched = minInterior;
+            while (matched < needleLen
+                && idx + matched < textLen
+                && charsMatch(text.charAt(idx + matched), needle.charAt(matched), ignoreCase)) {
+              matched++;
+            }
+            if (spans == null) {
+              spans = new ArrayList<>();
+            }
+            spans.add(new int[] {idx, idx + matched});
+            idx = indexOf(text, prefixSeed, idx + 1, ignoreCase);
+          }
+          String suffixSeed = needle.substring(needleLen - minInterior);
+          idx = indexOf(text, suffixSeed, 0, ignoreCase);
+          while (idx >= 0) {
+            int end = idx + minInterior;
+            int start = idx;
+            int matched = minInterior;
+            while (matched < needleLen
+                && start > 0
+                && charsMatch(
+                    text.charAt(start - 1), needle.charAt(needleLen - 1 - matched), ignoreCase)) {
+              start--;
+              matched++;
+            }
+            if (spans == null) {
+              spans = new ArrayList<>();
+            }
+            spans.add(new int[] {start, end});
+            idx = indexOf(text, suffixSeed, idx + 1, ignoreCase);
+          }
+        }
+        int maxEof = Math.min(needleLen - 1, effectiveEnd);
+        for (int len = maxEof; len >= MIN_EOF_FRAGMENT_LENGTH; len--) {
+          int start = effectiveEnd - len;
+          if (text.regionMatches(ignoreCase, start, needle, 0, len)) {
+            if (spans == null) {
+              spans = new ArrayList<>();
+            }
+            spans.add(new int[] {start, textLen});
+            break;
+          }
+        }
+      }
+    }
+    return spans;
+  }
+
+  private static String applySpans(String text, @Nullable List<int[]> spans) {
+    if (spans == null || spans.isEmpty()) {
+      return text;
+    }
+    int textLen = text.length();
+    spans.sort((a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(b[1], a[1]));
+    StringBuilder out = new StringBuilder(textLen);
+    int pos = 0;
+    int curStart = spans.get(0)[0];
+    int curEnd = spans.get(0)[1];
+    for (int i = 1; i < spans.size(); i++) {
+      int[] next = spans.get(i);
+      if (next[0] <= curEnd) {
+        if (next[1] > curEnd) {
+          curEnd = next[1];
+        }
+      } else {
+        out.append(text, pos, curStart).append(REDACTED);
+        pos = curEnd;
+        curStart = next[0];
+        curEnd = next[1];
+      }
+    }
+    out.append(text, pos, curStart).append(REDACTED);
+    out.append(text, curEnd, textLen);
+    return out.toString();
+  }
+
+  private static boolean isWordChar(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+  }
+
+  private static boolean matchesBoundary(String text, int start, int end, String needle) {
+    if (needle.length() >= MIN_UNBOUNDED_SECRET_LENGTH) {
+      return true;
+    }
+    if (start > 0 && isWordChar(needle.charAt(0)) && isWordChar(text.charAt(start - 1))) {
+      return false;
+    }
+    if (end < text.length()
+        && isWordChar(needle.charAt(needle.length() - 1))
+        && isWordChar(text.charAt(end))) {
+      return false;
+    }
+    return true;
+  }
+
+  private static boolean charsMatch(char a, char b, boolean ignoreCase) {
+    if (a == b) {
+      return true;
+    }
+    if (!ignoreCase) {
+      return false;
+    }
+    return Character.toLowerCase(a) == Character.toLowerCase(b)
+        || Character.toUpperCase(a) == Character.toUpperCase(b);
+  }
+
+  private static int indexOf(String text, String needle, int fromIndex, boolean ignoreCase) {
+    if (!ignoreCase) {
+      return text.indexOf(needle, fromIndex);
+    }
+    int max = text.length() - needle.length();
+    for (int i = fromIndex; i <= max; i++) {
+      if (text.regionMatches(true, i, needle, 0, needle.length())) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   private static IOException sanitizedTransportCause() {
@@ -1412,7 +1873,7 @@ public final class Authentication {
       String where,
       Throwable error,
       List<String> secrets,
-      List<String> statusSecrets,
+      boolean strictConsent,
       boolean sanitizeTransport) {
     Throwable cause = unwrap(error);
     if (!sanitizeTransport) {
@@ -1429,7 +1890,7 @@ public final class Authentication {
       ApiStatusException statusEx = (ApiStatusException) cause;
       JsonNode cleanBody;
       Headers cleanHeaders;
-      if (!secrets.isEmpty()) {
+      if (strictConsent) {
         cleanBody =
             statusEx
                 .body()
@@ -1446,20 +1907,20 @@ public final class Authentication {
                     })
                 .orElse(null);
         cleanHeaders = sanitizeHeaders(statusEx.headers(), secrets);
-      } else if (!statusSecrets.isEmpty()) {
+      } else if (!secrets.isEmpty()) {
         cleanBody =
             statusEx
                 .body()
                 .map(
                     body -> {
                       try {
-                        return oauthDetail(redactNode(body, statusSecrets));
+                        return oauthDetail(redactStatusJson(body, secrets));
                       } catch (StackOverflowError e) {
                         return Json.nodes().textNode(REDACTED);
                       }
                     })
                 .orElse(null);
-        cleanHeaders = sanitizeHeaders(statusEx.headers(), statusSecrets);
+        cleanHeaders = sanitizeStatusHeaders(statusEx.headers(), secrets);
       } else {
         cleanBody = statusEx.body().map(Authentication::oauthDetail).orElse(null);
         cleanHeaders = statusEx.headers();
