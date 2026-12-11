@@ -353,7 +353,7 @@ public final class SessionDecision extends JsonModel {
   }
 
   /**
-   * <b>Array of Device &amp; IP Analysis reports</b> — always a JSON array, never a singular <code>ip_analysis</code> object. <code>null</code> until at least one IP-analysis step has produced data. Each item is the full report, including <code>node_id</code>, feature-level <code>status</code>, IP and geolocation data, device fingerprint, and <code>warnings[]</code>. Entries with duplicate <code>(node_id, ip_address, device_fingerprint)</code> are deduplicated server-side.
+   * <b>Array of Device &amp; IP Analysis reports</b> — always a JSON array, never a singular <code>ip_analysis</code> object. <code>null</code> until at least one IP-analysis step has produced data. Each item is the full report, including <code>node_id</code>, feature-level <code>status</code>, IP and geolocation data, device fingerprint, and <code>warnings[]</code>. Entries with duplicate <code>(node_id, ip_address, device_fingerprint)</code> are deduplicated server-side: the entry kept is the most recent observation, in this decision and in the webhooks that carry it, for user and Business Verification sessions alike.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -395,7 +395,7 @@ public final class SessionDecision extends JsonModel {
    *
    * <p><b>COL (Colombia)</b>: screened_data: {personal_number, date_of_issue, first_name, last_name}. source_data: {identification_number, first_name, last_name, cedula_status}
    *
-   * <p><b>CRI (Costa Rica)</b>: screened_data: {personal_number, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name}
+   * <p><b>CRI (Costa Rica)</b>: screened_data: {personal_number, first_name, last_name}; <code>personal_number</code> is the 9-digit cédula as submitted, after surrounding spaces are trimmed (<code>123456789</code>, <code>1-2345-6789</code> or <code>1 2345 6789</code>), or an 11-12 digit DIMEX. source_data: {identification_number, first_name, last_name, full_name}; a DIMEX, or a cédula the electoral roll does not hold, is looked up in the national taxpayer registry: when it holds the number, source_data carries the holder's <code>full_name</code> from the registry and <code>identification_number</code>, the identifier used for the lookup (no separate <code>first_name</code> or <code>last_name</code>); when neither register holds it, the check ends <code>INCONCLUSIVE</code> with empty source_data, goes to review and is not billed. Besides the match outcomes it can end <code>INVALID_DOCUMENT_FORMAT</code> (the registry rejected the number) or <code>REGISTRY_UNAVAILABLE</code> (no answer, not billed)
    *
    * <p><b>DOM (Dominican Republic)</b>: screened_data: {personal_number}. source_data: {identification_number} (returns valid/invalid only)
    *
@@ -932,7 +932,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * <b>Array of Device &amp; IP Analysis reports</b> — always a JSON array, never a singular <code>ip_analysis</code> object. <code>null</code> until at least one IP-analysis step has produced data. Each item is the full report, including <code>node_id</code>, feature-level <code>status</code>, IP and geolocation data, device fingerprint, and <code>warnings[]</code>. Entries with duplicate <code>(node_id, ip_address, device_fingerprint)</code> are deduplicated server-side.
+     * <b>Array of Device &amp; IP Analysis reports</b> — always a JSON array, never a singular <code>ip_analysis</code> object. <code>null</code> until at least one IP-analysis step has produced data. Each item is the full report, including <code>node_id</code>, feature-level <code>status</code>, IP and geolocation data, device fingerprint, and <code>warnings[]</code>. Entries with duplicate <code>(node_id, ip_address, device_fingerprint)</code> are deduplicated server-side: the entry kept is the most recent observation, in this decision and in the webhooks that carry it, for user and Business Verification sessions alike.
      *
      * @param ipAnalyses the value, or {@code null} to send JSON null
      * @return this builder
@@ -974,7 +974,7 @@ public final class SessionDecision extends JsonModel {
      *
      * <p><b>COL (Colombia)</b>: screened_data: {personal_number, date_of_issue, first_name, last_name}. source_data: {identification_number, first_name, last_name, cedula_status}
      *
-     * <p><b>CRI (Costa Rica)</b>: screened_data: {personal_number, first_name, last_name}. source_data: {identification_number, first_name, last_name, full_name}
+     * <p><b>CRI (Costa Rica)</b>: screened_data: {personal_number, first_name, last_name}; <code>personal_number</code> is the 9-digit cédula as submitted, after surrounding spaces are trimmed (<code>123456789</code>, <code>1-2345-6789</code> or <code>1 2345 6789</code>), or an 11-12 digit DIMEX. source_data: {identification_number, first_name, last_name, full_name}; a DIMEX, or a cédula the electoral roll does not hold, is looked up in the national taxpayer registry: when it holds the number, source_data carries the holder's <code>full_name</code> from the registry and <code>identification_number</code>, the identifier used for the lookup (no separate <code>first_name</code> or <code>last_name</code>); when neither register holds it, the check ends <code>INCONCLUSIVE</code> with empty source_data, goes to review and is not billed. Besides the match outcomes it can end <code>INVALID_DOCUMENT_FORMAT</code> (the registry rejected the number) or <code>REGISTRY_UNAVAILABLE</code> (no answer, not billed)
      *
      * <p><b>DOM (Dominican Republic)</b>: screened_data: {personal_number}. source_data: {identification_number} (returns valid/invalid only)
      *
@@ -25098,7 +25098,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * ISO 3166-1 alpha-3 code of the country whose government/registry sources were queried (e.g. <code>BRA</code>, <code>MEX</code>, <code>ESP</code>, <code>NGA</code>, <code>IDN</code>). Database Validation covers 60+ countries across the Americas, Europe, Africa, the Middle East and Asia-Pacific, plus global multi-country sources — coverage expands regularly, so treat the value as an open set rather than a fixed enum.
+     * ISO 3166-1 alpha-3 code of the country whose government/registry sources were queried (e.g. <code>BRA</code>, <code>MEX</code>, <code>ESP</code>, <code>NGA</code>, <code>IDN</code>). Database Validation covers 41 countries across the Americas, Europe, Africa and Asia-Pacific, plus global multi-country sources, and more countries are activated on demand — coverage expands regularly, so treat the value as an open set rather than a fixed enum.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -25201,7 +25201,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * ISO 3166-1 alpha-3 code of the country whose government/registry sources were queried (e.g. <code>BRA</code>, <code>MEX</code>, <code>ESP</code>, <code>NGA</code>, <code>IDN</code>). Database Validation covers 60+ countries across the Americas, Europe, Africa, the Middle East and Asia-Pacific, plus global multi-country sources — coverage expands regularly, so treat the value as an open set rather than a fixed enum.
+       * ISO 3166-1 alpha-3 code of the country whose government/registry sources were queried (e.g. <code>BRA</code>, <code>MEX</code>, <code>ESP</code>, <code>NGA</code>, <code>IDN</code>). Database Validation covers 41 countries across the Americas, Europe, Africa and Asia-Pacific, plus global multi-country sources, and more countries are activated on demand — coverage expands regularly, so treat the value as an open set rather than a fixed enum.
        *
        * @param issuingState the value
        * @return this builder

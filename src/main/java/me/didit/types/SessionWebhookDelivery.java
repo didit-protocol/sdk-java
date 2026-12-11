@@ -15,10 +15,10 @@ import me.didit.core.JsonModel;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One webhook delivery attempt recorded for a verification session, with the exact request headers and body Didit sent.
+ * One webhook delivery attempt recorded for a verification session, with the request headers and body recorded for it; <code>request_body_as_sent</code> says whether the API shows them unchanged.
  */
 public final class SessionWebhookDelivery extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "session_id", "request_url", "response_status", "status", "webhook_type", "request_header", "request_body", "created_at");
+  private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "session_id", "request_url", "response_status", "status", "webhook_type", "request_header", "request_body", "request_body_as_sent", "created_at");
 
   private SessionWebhookDelivery(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -114,7 +114,7 @@ public final class SessionWebhookDelivery extends JsonModel {
   }
 
   /**
-   * JSON text (a string) of the request headers Didit sent: <code>Content-Type</code>, <code>X-Signature</code>, <code>X-Signature-V2</code>, <code>X-Signature-Simple</code>, <code>X-Timestamp</code> and <code>User-Agent</code>. Parse it with a JSON parser. It holds signatures, never the signing secret.
+   * JSON text (a string) of the request headers recorded for the attempt: <code>Content-Type</code>, <code>X-Signature</code>, <code>X-Signature-V2</code>, <code>X-Signature-Simple</code>, <code>X-Timestamp</code> and <code>User-Agent</code>. Parse it with a JSON parser. It holds signatures, never the signing secret. When the body shown was rewritten (a delivery recorded before an internal document name was removed from webhook payloads, or one whose biometric data was erased), the <code>X-Signature*</code> headers are left out, because they signed the body as sent. The signatures cover the body only, not headers such as <code>User-Agent</code>.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -124,13 +124,23 @@ public final class SessionWebhookDelivery extends JsonModel {
   }
 
   /**
-   * JSON text (a string) of the exact payload Didit sent, keys sorted, including <code>event_id</code> and <code>timestamp</code>. Parse it with a JSON parser; see <a href="https://docs.didit.me/integration/webhooks#payload-shape">Payload shape</a>. For a scoped key without <code>media: read</code>, media URLs inside it are <code>null</code>; without <code>sessions: write</code>, session tokens and hosted verification links are <code>null</code>. A body changed that way no longer matches its signatures. Didit does not record the response body your endpoint returned.
+   * JSON text (a string) of the payload recorded for the attempt, keys sorted, including <code>event_id</code> and <code>timestamp</code>, unless <code>request_body_as_sent</code> is <code>false</code>. Parse it with a JSON parser; see <a href="https://docs.didit.me/integration/webhooks#payload-shape">Payload shape</a>. For a scoped key without <code>media: read</code>, media URLs inside it are <code>null</code>; without <code>sessions: write</code>, session tokens and hosted verification links are <code>null</code>; <code>request_body_as_sent</code> is then <code>false</code> and the copy cannot verify the original full payload. Didit does not record the response body your endpoint returned.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
    */
   public String requestBody() {
     return Json.required(json, "request_body", Conv.STRING);
+  }
+
+  /**
+   * <code>true</code> when the API shows the recorded <code>request_body</code> and <code>request_header</code> unchanged. It does not show that your endpoint received the request (a queued attempt has not been sent yet, and sandbox example deliveries are never sent), and the signatures cover the body only, not headers such as <code>User-Agent</code>. <code>false</code> when the body shown was rewritten after it was sent, so the copy cannot verify the original full payload: for a delivery recorded before an internal document name was removed from webhook payloads (its <code>X-Signature*</code> headers are left out too), for a delivery whose biometric data was erased afterwards (its <code>X-Signature*</code> headers are left out too), and for a scoped key whose permissions null media URLs or session links inside it (the signature headers stay, and <code>X-Signature-Simple</code> can still match, but it cannot authenticate the redacted body). Verify signatures against the raw bytes your endpoint received, never against this copy.
+   *
+   * @return the value
+   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+   */
+  public boolean requestBodyAsSent() {
+    return Json.required(json, "request_body_as_sent", Conv.BOOLEAN);
   }
 
   /**
@@ -217,7 +227,7 @@ public final class SessionWebhookDelivery extends JsonModel {
     }
 
     /**
-     * JSON text (a string) of the request headers Didit sent: <code>Content-Type</code>, <code>X-Signature</code>, <code>X-Signature-V2</code>, <code>X-Signature-Simple</code>, <code>X-Timestamp</code> and <code>User-Agent</code>. Parse it with a JSON parser. It holds signatures, never the signing secret.
+     * JSON text (a string) of the request headers recorded for the attempt: <code>Content-Type</code>, <code>X-Signature</code>, <code>X-Signature-V2</code>, <code>X-Signature-Simple</code>, <code>X-Timestamp</code> and <code>User-Agent</code>. Parse it with a JSON parser. It holds signatures, never the signing secret. When the body shown was rewritten (a delivery recorded before an internal document name was removed from webhook payloads, or one whose biometric data was erased), the <code>X-Signature*</code> headers are left out, because they signed the body as sent. The signatures cover the body only, not headers such as <code>User-Agent</code>.
      *
      * @param requestHeader the value
      * @return this builder
@@ -227,13 +237,23 @@ public final class SessionWebhookDelivery extends JsonModel {
     }
 
     /**
-     * JSON text (a string) of the exact payload Didit sent, keys sorted, including <code>event_id</code> and <code>timestamp</code>. Parse it with a JSON parser; see <a href="https://docs.didit.me/integration/webhooks#payload-shape">Payload shape</a>. For a scoped key without <code>media: read</code>, media URLs inside it are <code>null</code>; without <code>sessions: write</code>, session tokens and hosted verification links are <code>null</code>. A body changed that way no longer matches its signatures. Didit does not record the response body your endpoint returned.
+     * JSON text (a string) of the payload recorded for the attempt, keys sorted, including <code>event_id</code> and <code>timestamp</code>, unless <code>request_body_as_sent</code> is <code>false</code>. Parse it with a JSON parser; see <a href="https://docs.didit.me/integration/webhooks#payload-shape">Payload shape</a>. For a scoped key without <code>media: read</code>, media URLs inside it are <code>null</code>; without <code>sessions: write</code>, session tokens and hosted verification links are <code>null</code>; <code>request_body_as_sent</code> is then <code>false</code> and the copy cannot verify the original full payload. Didit does not record the response body your endpoint returned.
      *
      * @param requestBody the value
      * @return this builder
      */
     public Builder requestBody(String requestBody) {
       return set("request_body", Conv.STRING, requestBody);
+    }
+
+    /**
+     * <code>true</code> when the API shows the recorded <code>request_body</code> and <code>request_header</code> unchanged. It does not show that your endpoint received the request (a queued attempt has not been sent yet, and sandbox example deliveries are never sent), and the signatures cover the body only, not headers such as <code>User-Agent</code>. <code>false</code> when the body shown was rewritten after it was sent, so the copy cannot verify the original full payload: for a delivery recorded before an internal document name was removed from webhook payloads (its <code>X-Signature*</code> headers are left out too), for a delivery whose biometric data was erased afterwards (its <code>X-Signature*</code> headers are left out too), and for a scoped key whose permissions null media URLs or session links inside it (the signature headers stay, and <code>X-Signature-Simple</code> can still match, but it cannot authenticate the redacted body). Verify signatures against the raw bytes your endpoint received, never against this copy.
+     *
+     * @param requestBodyAsSent the value
+     * @return this builder
+     */
+    public Builder requestBodyAsSent(boolean requestBodyAsSent) {
+      return set("request_body_as_sent", Conv.BOOLEAN, requestBodyAsSent);
     }
 
     /**
@@ -261,6 +281,7 @@ public final class SessionWebhookDelivery extends JsonModel {
       require("webhook_type", false);
       require("request_header", false);
       require("request_body", false);
+      require("request_body_as_sent", false);
       require("created_at", false);
       return new SessionWebhookDelivery(buildJson(), buildFiles());
     }
