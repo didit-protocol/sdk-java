@@ -2222,7 +2222,9 @@ final class AuthenticationTest {
                         + refreshTok
                         + " ("
                         + refreshPrefix
-                        + ")\",\"k-"
+                        + ")\",\"errors\":[\"echo "
+                        + refreshTok
+                        + "\"],\"k-"
                         + refreshTok
                         + "\":\"first\",\"k-"
                         + refreshPrefix
@@ -2249,6 +2251,7 @@ final class AuthenticationTest {
         refresh400.getMessage());
     JsonNode refreshBody = refresh400.body().orElseThrow();
     assertEquals("invalid_grant", refreshBody.get("error").asText());
+    assertEquals("echo [redacted]", refreshBody.get("errors").get(0).asText());
     assertEquals("first", refreshBody.get("k-[redacted]").asText());
     assertEquals("second", refreshBody.get("k-[redacted]2").asText());
     String refreshDump =
@@ -2460,17 +2463,22 @@ final class AuthenticationTest {
         trailingWsTimeout.getMessage().contains("GET /step-up/[redacted]/"),
         trailingWsTimeout.getMessage());
 
-    // 2. Leading spaces, trailing tab, and slash in the bearer token (percent-encoded in the URI).
+    // 2. Leading spaces, trailing tab, UTF-8, and slash in the bearer token (percent-encoded in
+    // the URI).
+    String utfSlashBearer = "caf\u00e9/" + slashBearer;
     ApiTimeoutException slashWsTimeout =
         assertThrows(
             ApiTimeoutException.class,
-            () -> timeoutAuth.retrieveStepUp("  " + slashBearer + "\t", "echo-" + slashBearer));
+            () ->
+                timeoutAuth.retrieveStepUp("  " + utfSlashBearer + "\t", "echo-" + utfSlashBearer));
     TransportRequest sent2 = timeoutRequests.get(1);
-    assertEquals(
-        "/step-up/echo-" + slashBearer.replace("/", "%2F") + "/", sent2.uri().getRawPath());
+    String expectedEncodedUtfSlash =
+        java.net.URLEncoder.encode("echo-" + utfSlashBearer, StandardCharsets.UTF_8)
+            .replace("+", "%20");
+    assertEquals("/step-up/" + expectedEncodedUtfSlash + "/", sent2.uri().getRawPath());
+    assertFalse(traceOf(slashWsTimeout).contains(utfSlashBearer), traceOf(slashWsTimeout));
     assertFalse(traceOf(slashWsTimeout).contains(slashBearer), traceOf(slashWsTimeout));
-    assertFalse(
-        traceOf(slashWsTimeout).contains(slashBearer.replace("/", "%2F")), traceOf(slashWsTimeout));
+    assertFalse(traceOf(slashWsTimeout).contains("caf"), traceOf(slashWsTimeout));
     assertTrue(
         slashWsTimeout.getMessage().contains("GET /step-up/[redacted]/"),
         slashWsTimeout.getMessage());
