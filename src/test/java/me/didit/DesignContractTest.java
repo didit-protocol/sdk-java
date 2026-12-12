@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -16,6 +17,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -87,6 +89,32 @@ final class DesignContractTest {
               + "|dow jones|refinitiv|world-check|tink|truelayer|plaid|yodlee|opensanctions)\\b");
 
   private static final Pattern NON_TEST_WHSEC = Pattern.compile("whsec_(?!test_)[A-Za-z0-9_]+");
+
+  private static final Pattern LIVE_KEY_LITERAL = Pattern.compile("didit_live_[A-Za-z0-9_]+");
+
+  private static final Pattern COMMIT_SHA = Pattern.compile("^[0-9a-f]{40}$");
+
+  // SHA-256 of the anchored regex literals pinned in .gitleaks.toml (hashed here so the contract
+  // test never embeds a synthetic credential literal of its own).
+  private static final Set<List<String>> EXPECTED_PERMANENT_JAVA_ALLOWLISTS =
+      Set.of(
+          List.of(
+              "generic-api-key",
+              "^src/test/java/me/didit/authentication/AuthenticationTest\\.java$",
+              "cb486db0869b14556c1d123fbcce04baf533ca7ec5e09da87872cbe40eb0bca2"));
+
+  private static final Set<List<String>> EXPECTED_HISTORICAL_COMMIT_ALLOWLISTS =
+      Set.of(
+          List.of(
+              "9352afb6583d1024abff7d7e42529a705074441b",
+              "generic-api-key",
+              "^src/test/java/me/didit/core/ApiClientTest\\.java$",
+              "2ce3f47d50befbdae659f13bb066249872aec720f06f2a9f3a8f91766ebd11e8"),
+          List.of(
+              "d3b04352a2b513d6e31ae841f2b017ce4ce1abde",
+              "generic-api-key",
+              "^src/test/java/me/didit/core/ApiClientTest\\.java$",
+              "d716ef6caad4e310dd0557dd85472fd31910af5dd17572df05b7798b61099d48"));
 
   @Test
   void agentInstructionsDoNotDivergeAndStayWithinBudget() throws IOException {
@@ -409,16 +437,316 @@ final class DesignContractTest {
   }
 
   @Test
-  void coreDependenciesStayMinimalPerDesign12() throws IOException {
-    String build =
-        Files.readString(
-            SpecExamples.repoRoot().resolve("build.gradle.kts"), StandardCharsets.UTF_8);
-    // Core SDK ships with Jackson + JSpecify only (no web frameworks or third-party HTTP clients).
-    for (String forbidden :
-        List.of("spring-boot", "javalin", "ktor", "okhttp", "httpclient5", "netty")) {
-      assertFalse(
-          build.contains(forbidden),
-          "Core build.gradle.kts must not depend on framework/HTTP library: " + forbidden);
+  void handwrittenSourcesAndGitleaksConfigPreventCredentialLiterals()
+      throws IOException, NoSuchAlgorithmException {
+    Path root = SpecExamples.repoRoot();
+    List<Path> handwrittenJava = new ArrayList<>();
+    Path generatedResourcesMain = root.resolve("src/main/java/me/didit/resources");
+    Path generatedTypesMain = root.resolve("src/main/java/me/didit/types");
+    Path generatedResourcesTest = root.resolve("src/test/java/me/didit/resources");
+    for (Path dir : List.of(root.resolve("src/main/java"), root.resolve("src/test/java"))) {
+      try (Stream<Path> walk = Files.walk(dir)) {
+        walk.filter(f -> f.toString().endsWith(".java"))
+            .filter(
+                f ->
+                    !f.startsWith(generatedResourcesMain)
+                        && !f.startsWith(generatedTypesMain)
+                        && !f.startsWith(generatedResourcesTest))
+            .forEach(handwrittenJava::add);
+      }
     }
+    assertFalse(handwrittenJava.isEmpty(), "Expected hand-written Java source and test files");
+    List<String> handwrittenRelPaths = new ArrayList<>(handwrittenJava.size());
+    for (Path file : handwrittenJava) {
+      String content = Files.readString(file, StandardCharsets.UTF_8);
+      String rel = root.relativize(file).toString().replace('\\', '/');
+      handwrittenRelPaths.add(rel);
+      assertFalse(
+          NON_TEST_WHSEC.matcher(content).find(), "Non-test whsec_ literal found in " + rel);
+      assertFalse(
+          LIVE_KEY_LITERAL.matcher(content).find(), "Live-shaped API key literal found in " + rel);
+    }
+
+    Path gitleaksPath = root.resolve(".gitleaks.toml");
+    assertTrue(Files.exists(gitleaksPath), ".gitleaks.toml must exist");
+    String gitleaksToml = Files.readString(gitleaksPath, StandardCharsets.UTF_8);
+    assertGitleaksConfigStrict(gitleaksToml, handwrittenJava, handwrittenRelPaths);
+
+    // Regression guard: dropping commits = [...] from either historical exception must fail.
+    String missingCommitScope =
+        gitleaksToml.replaceFirst(
+            "(?s)commits\\s*=\\s*\\[\\s*\"9352afb6583d1024abff7d7e42529a705074441b\",?\\s*]", "");
+    assertNotEquals(gitleaksToml, missingCommitScope);
+    assertThrows(
+        AssertionError.class,
+        () -> assertGitleaksConfigStrict(missingCommitScope, handwrittenJava, handwrittenRelPaths));
+  }
+
+  private static void assertGitleaksConfigStrict(
+      String gitleaksToml, List<Path> handwrittenJava, List<String> handwrittenRelPaths)
+      throws IOException, NoSuchAlgorithmException {
+    String stripped = stripTomlComments(gitleaksToml);
+    List<Map<String, List<String>>> allowlists = new ArrayList<>();
+    Map<String, List<String>> extendSection = new LinkedHashMap<>();
+    parseGitleaksToml(stripped, extendSection, allowlists);
+
+    assertEquals(
+        List.of("true"),
+        extendSection.get("useDefault"),
+        ".gitleaks.toml [extend] must keep useDefault = true");
+    assertFalse(allowlists.isEmpty(), ".gitleaks.toml must define allowlists");
+
+    Set<List<String>> actualPermanentJava = new LinkedHashSet<>();
+    Set<List<String>> actualHistoricalCommit = new LinkedHashSet<>();
+
+    for (Map<String, List<String>> block : allowlists) {
+      List<String> paths = block.getOrDefault("paths", List.of());
+      List<String> commits = block.getOrDefault("commits", List.of());
+      List<Pattern> pathPatterns =
+          paths.stream().map(Pattern::compile).collect(Collectors.toList());
+      boolean touchesJavaSources =
+          pathPatterns.stream()
+              .anyMatch(p -> handwrittenRelPaths.stream().anyMatch(rel -> p.matcher(rel).find()));
+      if (touchesJavaSources || !commits.isEmpty()) {
+        assertEquals(
+            List.of("AND"),
+            block.get("condition"),
+            "Java/commit allowlist in .gitleaks.toml must use condition = \"AND\"");
+        List<String> rules = block.getOrDefault("targetRules", List.of());
+        List<String> regexes = block.getOrDefault("regexes", List.of());
+        assertEquals(1, rules.size(), "Java/commit allowlist must scope exactly one targetRule");
+        assertEquals(1, paths.size(), "Java/commit allowlist must scope exactly one path");
+        assertEquals(1, regexes.size(), "Java/commit allowlist must scope exactly one regex");
+        String regex = regexes.get(0);
+        assertTrue(
+            regex.startsWith("^") && regex.endsWith("$") && regex.length() > 2,
+            "Java/commit allowlist regex must be anchored: " + regex);
+        String regexDigest = sha256Hex(regex.getBytes(StandardCharsets.UTF_8));
+        if (commits.isEmpty()) {
+          assertTrue(
+              actualPermanentJava.add(List.of(rules.get(0), paths.get(0), regexDigest)),
+              "Duplicate permanent Java allowlist in .gitleaks.toml");
+        } else {
+          assertEquals(1, commits.size(), "Historical allowlist must scope exactly one commit");
+          String sha = commits.get(0);
+          assertTrue(
+              COMMIT_SHA.matcher(sha).matches(),
+              "Commit-scoped allowlist must use full 40-char SHA: " + sha);
+          assertTrue(
+              actualHistoricalCommit.add(List.of(sha, rules.get(0), paths.get(0), regexDigest)),
+              "Duplicate historical allowlist in .gitleaks.toml");
+          Pattern superseded = Pattern.compile(regex.substring(1, regex.length() - 1));
+          for (int idx = 0; idx < handwrittenJava.size(); idx++) {
+            String rel = handwrittenRelPaths.get(idx);
+            if (pathPatterns.stream().anyMatch(p -> p.matcher(rel).find())) {
+              String content = Files.readString(handwrittenJava.get(idx), StandardCharsets.UTF_8);
+              assertFalse(
+                  superseded.matcher(content).find(),
+                  "Superseded commit-allowlisted literal reappeared at HEAD in " + rel);
+            }
+          }
+        }
+      }
+    }
+
+    assertEquals(
+        EXPECTED_PERMANENT_JAVA_ALLOWLISTS,
+        actualPermanentJava,
+        "Permanent Java allowlists in .gitleaks.toml must contain only the intentional consent fixture");
+    assertEquals(
+        EXPECTED_HISTORICAL_COMMIT_ALLOWLISTS,
+        actualHistoricalCommit,
+        "Historical commit-scoped allowlists in .gitleaks.toml must retain exact commit, rule, path, and value");
+  }
+
+  private static String stripTomlComments(String raw) {
+    StringBuilder out = new StringBuilder(raw.length());
+    int i = 0;
+    int len = raw.length();
+    while (i < len) {
+      if (raw.startsWith("'''", i)) {
+        int end = raw.indexOf("'''", i + 3);
+        int stop = end < 0 ? len : end + 3;
+        out.append(raw, i, stop);
+        i = stop;
+      } else if (raw.charAt(i) == '\'') {
+        int end = raw.indexOf('\'', i + 1);
+        int stop = end < 0 ? len : end + 1;
+        out.append(raw, i, stop);
+        i = stop;
+      } else if (raw.charAt(i) == '"') {
+        out.append('"');
+        i++;
+        while (i < len) {
+          char c = raw.charAt(i);
+          out.append(c);
+          i++;
+          if (c == '\\' && i < len) {
+            out.append(raw.charAt(i));
+            i++;
+          } else if (c == '"') {
+            break;
+          }
+        }
+      } else if (raw.charAt(i) == '#') {
+        while (i < len && raw.charAt(i) != '\n') {
+          i++;
+        }
+      } else {
+        out.append(raw.charAt(i));
+        i++;
+      }
+    }
+    return out.toString();
+  }
+
+  private static void parseGitleaksToml(
+      String stripped,
+      Map<String, List<String>> extendSection,
+      List<Map<String, List<String>>> allowlists) {
+    Map<String, List<String>> current = null;
+    StringBuilder pending = new StringBuilder();
+    int bracketDepth = 0;
+    for (String rawLine : stripped.split("\\R")) {
+      String line = rawLine.trim();
+      if (line.isEmpty()) {
+        continue;
+      }
+      if (bracketDepth == 0 && line.startsWith("[")) {
+        if (line.equals("[extend]")) {
+          current = extendSection;
+        } else if (line.equals("[[allowlists]]")) {
+          current = new LinkedHashMap<>();
+          allowlists.add(current);
+        } else {
+          current = null;
+        }
+        continue;
+      }
+      if (current == null) {
+        continue;
+      }
+      if (pending.length() > 0) {
+        pending.append('\n');
+      }
+      pending.append(line);
+      bracketDepth += tomlBracketDelta(line);
+      if (bracketDepth <= 0) {
+        String entry = pending.toString();
+        pending.setLength(0);
+        bracketDepth = 0;
+        int eq = entry.indexOf('=');
+        if (eq > 0) {
+          String key = entry.substring(0, eq).trim();
+          String val = entry.substring(eq + 1).trim();
+          current.put(key, parseTomlValue(val));
+        }
+      }
+    }
+  }
+
+  private static int tomlBracketDelta(String line) {
+    int delta = 0;
+    int i = 0;
+    int len = line.length();
+    while (i < len) {
+      if (line.startsWith("'''", i)) {
+        int end = line.indexOf("'''", i + 3);
+        i = end < 0 ? len : end + 3;
+      } else if (line.charAt(i) == '\'') {
+        int end = line.indexOf('\'', i + 1);
+        i = end < 0 ? len : end + 1;
+      } else if (line.charAt(i) == '"') {
+        i++;
+        while (i < len) {
+          char c = line.charAt(i++);
+          if (c == '\\' && i < len) {
+            i++;
+          } else if (c == '"') {
+            break;
+          }
+        }
+      } else {
+        char c = line.charAt(i++);
+        if (c == '[') {
+          delta++;
+        } else if (c == ']') {
+          delta--;
+        }
+      }
+    }
+    return delta;
+  }
+
+  private static List<String> parseTomlValue(String val) {
+    if (val.startsWith("[") && val.endsWith("]")) {
+      String inner = val.substring(1, val.length() - 1);
+      List<String> items = new ArrayList<>();
+      int i = 0;
+      int len = inner.length();
+      while (i < len) {
+        if (inner.startsWith("'''", i)) {
+          int end = inner.indexOf("'''", i + 3);
+          if (end < 0) {
+            break;
+          }
+          items.add(inner.substring(i + 3, end));
+          i = end + 3;
+        } else if (inner.charAt(i) == '\'') {
+          int end = inner.indexOf('\'', i + 1);
+          if (end < 0) {
+            break;
+          }
+          items.add(inner.substring(i + 1, end));
+          i = end + 1;
+        } else if (inner.charAt(i) == '"') {
+          StringBuilder sb = new StringBuilder();
+          i++;
+          while (i < len) {
+            char c = inner.charAt(i++);
+            if (c == '\\' && i < len) {
+              sb.append(inner.charAt(i++));
+            } else if (c == '"') {
+              break;
+            } else {
+              sb.append(c);
+            }
+          }
+          items.add(sb.toString());
+        } else {
+          i++;
+        }
+      }
+      return items;
+    }
+    if (val.startsWith("\"") && val.endsWith("\"") && val.length() >= 2) {
+      return List.of(val.substring(1, val.length() - 1));
+    }
+    if (val.startsWith("'''") && val.endsWith("'''") && val.length() >= 6) {
+      return List.of(val.substring(3, val.length() - 3));
+    }
+    return List.of(val);
+  }
+
+  @Test
+  void coreDependenciesStayMinimalPerDesign12() {
+    String raw = System.getProperty("didit.runtimeDependencies");
+    assertNotNull(raw, "didit.runtimeDependencies must be provided by Gradle");
+    Set<String> actual =
+        Arrays.stream(raw.split(","))
+            .map(String::trim)
+            .filter(s -> !s.isEmpty())
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    // Core SDK ships with Jackson + JSpecify only (no web frameworks or third-party HTTP clients).
+    Set<String> allowed =
+        Set.of(
+            "com.fasterxml.jackson.core:jackson-annotations",
+            "com.fasterxml.jackson.core:jackson-core",
+            "com.fasterxml.jackson.core:jackson-databind",
+            "org.jspecify:jspecify");
+    assertEquals(
+        allowed,
+        actual,
+        "Core runtime dependency graph must stay minimal (Jackson + JSpecify only)");
   }
 }

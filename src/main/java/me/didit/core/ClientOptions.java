@@ -1,13 +1,19 @@
 package me.didit.core;
 
+import java.io.IOException;
 import java.net.InetAddress;
+import java.net.Proxy;
+import java.net.ProxySelector;
+import java.net.SocketAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.UnknownHostException;
 import java.net.http.HttpClient;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -16,6 +22,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import javax.net.ssl.SSLContext;
 import me.didit.errors.ConfigurationException;
 import org.jspecify.annotations.Nullable;
 
@@ -490,7 +497,7 @@ public final class ClientOptions {
         if (httpClient != null) {
           chosen = new JdkHttpTransport(httpClient);
         } else if (timeout.compareTo(DEFAULT_CONNECT_TIMEOUT) >= 0) {
-          chosen = DefaultTransport.INSTANCE;
+          chosen = sharedDefaultTransport();
         } else {
           chosen = JdkHttpTransport.create(timeout);
         }
@@ -500,11 +507,103 @@ public final class ClientOptions {
   }
 
   private static final Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(30);
+  private static final ProxySelector UNAVAILABLE_PROXY =
+      new ProxySelector() {
+        @Override
+        public List<Proxy> select(URI uri) {
+          return List.of(Proxy.NO_PROXY);
+        }
+
+        @Override
+        public void connectFailed(URI uri, SocketAddress sa, IOException ioe) {}
+      };
+  private static volatile @Nullable SharedTransport defaultTransport;
+
+  @FunctionalInterface
+  interface ProxySelectorLookup {
+    @Nullable ProxySelector get();
+  }
+
+  private static JdkHttpTransport sharedDefaultTransport() {
+    return sharedDefaultTransport(ProxySelector::getDefault);
+  }
+
+  @SuppressWarnings("ReferenceEquality")
+  static JdkHttpTransport sharedDefaultTransport(ProxySelectorLookup proxyLookup) {
+    SSLContext ssl = currentDefaultSslContext();
+    if (ssl == null) {
+      return JdkHttpTransport.create(DEFAULT_CONNECT_TIMEOUT);
+    }
+    ProxySelector proxy = currentDefaultProxySelector(proxyLookup);
+    if (proxy == UNAVAILABLE_PROXY) {
+      return JdkHttpTransport.create(DEFAULT_CONNECT_TIMEOUT);
+    }
+    SharedTransport cached = defaultTransport;
+    if (cached != null && cached.matches(ssl, proxy)) {
+      return cached.transport;
+    }
+    synchronized (ClientOptions.class) {
+      ssl = currentDefaultSslContext();
+      if (ssl == null) {
+        return JdkHttpTransport.create(DEFAULT_CONNECT_TIMEOUT);
+      }
+      proxy = currentDefaultProxySelector(proxyLookup);
+      if (proxy == UNAVAILABLE_PROXY) {
+        return JdkHttpTransport.create(DEFAULT_CONNECT_TIMEOUT);
+      }
+      cached = defaultTransport;
+      if (cached != null && cached.matches(ssl, proxy)) {
+        return cached.transport;
+      }
+      JdkHttpTransport created =
+          new JdkHttpTransport(
+              HttpClient.newBuilder()
+                  .connectTimeout(DEFAULT_CONNECT_TIMEOUT)
+                  .followRedirects(HttpClient.Redirect.NEVER)
+                  .sslContext(ssl)
+                  .proxy(proxy == null ? HttpClient.Builder.NO_PROXY : proxy)
+                  .build());
+      defaultTransport = new SharedTransport(created, ssl, proxy);
+      return created;
+    }
+  }
+
+  private static @Nullable SSLContext currentDefaultSslContext() {
+    try {
+      return SSLContext.getDefault();
+    } catch (NoSuchAlgorithmException | SecurityException e) {
+      return null;
+    }
+  }
+
+  private static @Nullable ProxySelector currentDefaultProxySelector(
+      ProxySelectorLookup proxyLookup) {
+    try {
+      return proxyLookup.get();
+    } catch (SecurityException e) {
+      return UNAVAILABLE_PROXY;
+    }
+  }
 
   /**
-   * Shared thread-safe default transport so repeated default client builds reuse one HttpClient.
+   * Shared thread-safe default transport, reused only while the JVM default {@link SSLContext} and
+   * {@link ProxySelector} are unchanged.
    */
-  private static final class DefaultTransport {
-    static final JdkHttpTransport INSTANCE = JdkHttpTransport.create(DEFAULT_CONNECT_TIMEOUT);
+  private static final class SharedTransport {
+    final JdkHttpTransport transport;
+    final SSLContext sslContext;
+    final @Nullable ProxySelector proxySelector;
+
+    SharedTransport(
+        JdkHttpTransport transport, SSLContext sslContext, @Nullable ProxySelector proxySelector) {
+      this.transport = transport;
+      this.sslContext = sslContext;
+      this.proxySelector = proxySelector;
+    }
+
+    @SuppressWarnings("ReferenceEquality")
+    boolean matches(SSLContext currentSsl, @Nullable ProxySelector currentProxy) {
+      return sslContext == currentSsl && proxySelector == currentProxy;
+    }
   }
 }

@@ -156,16 +156,18 @@ public final class Page<T> implements Iterable<T> {
       URI resolved = ApiClient.Paths.sameOrigin(client.baseFor(request), link);
       target = resolved;
       key = key(resolved);
-    } catch (URISyntaxException e) {
+    } catch (URISyntaxException | IllegalArgumentException e) {
       return CompletableFuture.failedFuture(
-          new UnexpectedResponseException("The next page link is not a valid URL", e));
+          new UnexpectedResponseException("The next page link is not a valid URL"));
+    } catch (UnexpectedResponseException e) {
+      return CompletableFuture.failedFuture(client.sanitizeUnexpectedForRequest(e, options));
     } catch (RuntimeException e) {
       return CompletableFuture.failedFuture(e);
     }
     if (seen.contains(key)) {
       return CompletableFuture.failedFuture(
           new UnexpectedResponseException(
-              "The next page link points back to a page already fetched: " + key));
+              "The next page link points back to a page already fetched"));
     }
     Set<String> nextSeen = new HashSet<>(seen);
     nextSeen.add(key);

@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.net.ConnectException;
 import java.net.NoRouteToHostException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.UnknownHostException;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
@@ -17,10 +18,14 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -47,6 +52,7 @@ public final class ApiClient {
   static final Duration MAX_BACKOFF = Duration.ofSeconds(8);
   static final Duration MAX_RETRY_AFTER = Duration.ofSeconds(60);
   private static final byte[] EMPTY_BODY = new byte[0];
+  private static final String REDACTED = "[REDACTED]";
   private static final System.Logger LOGGER = System.getLogger("me.didit");
 
   private final ClientOptions options;
@@ -149,6 +155,7 @@ public final class ApiClient {
     final boolean streaming;
     final String logPath;
     final boolean hasIdempotencyKey;
+    final List<String> secrets;
 
     Prepared(
         String method,
@@ -159,7 +166,8 @@ public final class ApiClient {
         int maxRetries,
         boolean streaming,
         String logPath,
-        boolean hasIdempotencyKey) {
+        boolean hasIdempotencyKey,
+        List<String> secrets) {
       this.method = method;
       this.uri = uri;
       this.headers = headers;
@@ -169,6 +177,7 @@ public final class ApiClient {
       this.streaming = streaming;
       this.logPath = logPath;
       this.hasIdempotencyKey = hasIdempotencyKey;
+      this.secrets = secrets;
     }
   }
 
@@ -284,6 +293,9 @@ public final class ApiClient {
     }
     ro.idempotencyKey().ifPresent(key -> replace(headers, IDEMPOTENCY_KEY, key));
     boolean keyed = settleIdempotencyKey(headers, request.method);
+    List<String> secrets = collectSecrets(ro, options, headers);
+    String rawPath = uri.getRawPath();
+    String diagnosticPath = redactPath(rawPath == null ? "" : rawPath, secrets);
     return new Prepared(
         request.method,
         uri,
@@ -292,8 +304,73 @@ public final class ApiClient {
         ro.timeout().orElse(options.timeout()),
         ro.maxRetries().orElse(options.maxRetries()),
         streaming,
-        request.method + " " + uri.getRawPath(),
-        keyed);
+        request.method + " " + diagnosticPath,
+        keyed,
+        secrets);
+  }
+
+  private static List<String> collectSecrets(
+      RequestOptions ro, ClientOptions options, Map<String, List<String>> headers) {
+    Set<String> secrets = new LinkedHashSet<>(4);
+    addSecret(secrets, ro.apiKey().or(options::apiKey).orElse(null));
+    addSecret(secrets, ro.accountToken().or(options::accountToken).orElse(null));
+    for (Map.Entry<String, List<String>> entry : headers.entrySet()) {
+      String name = entry.getKey();
+      if (name.equalsIgnoreCase("x-api-key")) {
+        for (String value : entry.getValue()) {
+          addSecret(secrets, value);
+        }
+      } else if (name.equalsIgnoreCase("authorization")
+          || name.equalsIgnoreCase("proxy-authorization")) {
+        for (String value : entry.getValue()) {
+          addAuthHeaderSecret(secrets, value);
+        }
+      }
+    }
+    return secrets.isEmpty() ? List.of() : List.copyOf(secrets);
+  }
+
+  private static void addSecret(Set<String> secrets, @Nullable String value) {
+    if (value == null) {
+      return;
+    }
+    String trimmed = value.trim();
+    if (trimmed.isEmpty()) {
+      return;
+    }
+    secrets.add(value);
+    secrets.add(trimmed);
+  }
+
+  private static void addAuthHeaderSecret(Set<String> secrets, @Nullable String value) {
+    if (value == null) {
+      return;
+    }
+    String trimmed = value.trim();
+    if (trimmed.isEmpty()) {
+      return;
+    }
+    int sep = firstSpaceOrTab(trimmed, 0);
+    if (sep >= 0) {
+      int credStart = sep + 1;
+      while (credStart < trimmed.length()
+          && (trimmed.charAt(credStart) == ' ' || trimmed.charAt(credStart) == '\t')) {
+        credStart++;
+      }
+      addSecret(secrets, trimmed.substring(credStart));
+    } else if (!trimmed.equalsIgnoreCase("Bearer") && !trimmed.equalsIgnoreCase("Basic")) {
+      addSecret(secrets, value);
+    }
+  }
+
+  private static int firstSpaceOrTab(String value, int fromIndex) {
+    for (int i = fromIndex; i < value.length(); i++) {
+      char c = value.charAt(i);
+      if (c == ' ' || c == '\t') {
+        return i;
+      }
+    }
+    return -1;
   }
 
   private static final String IDEMPOTENCY_KEY = "Idempotency-Key";
@@ -407,11 +484,17 @@ public final class ApiClient {
         sent.orTimeout(prepared.timeout.toMillis() + 50, TimeUnit.MILLISECONDS)
             .whenComplete(
                 (response, error) -> {
-                  if (error != null) {
-                    inFlight.cancel(true);
-                    onFailure(prepared, request, ro, handler, retry, started, result, error);
-                  } else {
-                    onResponse(prepared, request, ro, handler, retry, started, result, response);
+                  try {
+                    if (error != null) {
+                      inFlight.cancel(true);
+                      onFailure(prepared, request, ro, handler, retry, started, result, error);
+                    } else {
+                      onResponse(prepared, request, ro, handler, retry, started, result, response);
+                    }
+                  } catch (RuntimeException t) {
+                    result.completeExceptionally(sanitizeCallbackFailure(t, prepared));
+                  } catch (Throwable t) {
+                    result.completeExceptionally(t);
                   }
                 });
   }
@@ -441,15 +524,22 @@ public final class ApiClient {
       failure =
           new ApiTimeoutException(
               "Request timed out after " + prepared.timeout.toMillis() + " ms: " + prepared.logPath,
-              cause);
+              sanitizeTransportCause(cause, prepared.secrets));
     } else if (cause instanceof IOException || cause instanceof TimeoutException) {
+      String detail =
+          prepared.secrets.isEmpty() ? describe(cause) : cause.getClass().getSimpleName();
       failure =
           new ApiConnectionException(
-              "Connection error on " + prepared.logPath + ": " + describe(cause), cause);
+              "Connection error on " + prepared.logPath + ": " + detail,
+              sanitizeTransportCause(cause, prepared.secrets));
     } else if (cause instanceof DiditException) {
-      failure = (DiditException) cause;
+      failure = sanitizeDiditFailure((DiditException) cause, prepared);
     } else {
-      failure = new ApiConnectionException("Request failed: " + prepared.logPath, cause);
+      String detail = prepared.secrets.isEmpty() ? "" : ": " + cause.getClass().getSimpleName();
+      failure =
+          new ApiConnectionException(
+              "Request failed: " + prepared.logPath + detail,
+              sanitizeTransportCause(cause, prepared.secrets));
     }
     log(prepared, retry, started, failure.getClass().getSimpleName(), Optional.empty());
     result.completeExceptionally(failure);
@@ -468,18 +558,31 @@ public final class ApiClient {
     Headers headers = response.headers();
     if (status >= 200 && status < 300) {
       log(prepared, retry, started, Integer.toString(status), headers.requestId());
+      SuccessResponse success;
       try {
-        SuccessResponse success =
-            new SuccessResponse(this, request, ro, prepared.uri, response, handler.streaming());
+        success =
+            new SuccessResponse(
+                this,
+                request,
+                ro,
+                prepared.uri,
+                response,
+                handler.streaming(),
+                !prepared.secrets.isEmpty());
+      } catch (IOException | RuntimeException e) {
+        closeQuietly(response);
+        result.completeExceptionally(sanitizeBodyReadFailure(e, prepared));
+        return;
+      }
+      try {
         T data = handler.handle(success);
         result.complete(new RawResponse<>(status, headers, data));
+      } catch (UnexpectedResponseException e) {
+        closeQuietly(response);
+        result.completeExceptionally(sanitizeUnexpectedResponse(e, prepared));
       } catch (RuntimeException e) {
-        response.close();
-        result.completeExceptionally(e);
-      } catch (IOException e) {
-        response.close();
-        result.completeExceptionally(
-            new ApiConnectionException("Failed to read the response of " + prepared.logPath, e));
+        closeQuietly(response);
+        result.completeExceptionally(sanitizeDecodeFailure(e, prepared));
       }
       return;
     }
@@ -501,7 +604,7 @@ public final class ApiClient {
       }
     }
     if (RetryPolicy.retryableStatus(status, safeToRepeat) && retry < prepared.maxRetries) {
-      response.close();
+      closeQuietly(response);
       scheduleRetry(
           prepared,
           request,
@@ -518,22 +621,49 @@ public final class ApiClient {
     }
     JsonNode body = null;
     if (bytes.length > 0) {
-      try {
-        body = Json.parse(bytes);
-      } catch (UnexpectedResponseException e) {
-        body = Json.nodes().textNode(new String(bytes, StandardCharsets.UTF_8));
+      if (prepared.secrets.isEmpty()) {
+        try {
+          body = Json.parse(bytes);
+        } catch (UnexpectedResponseException e) {
+          body = Json.nodes().textNode(new String(bytes, StandardCharsets.UTF_8));
+        }
+      } else {
+        try {
+          JsonNode parsed = Json.parseStrict(bytes);
+          body =
+              parsed.isMissingNode()
+                  ? Json.nodes()
+                      .textNode(
+                          redactText(new String(bytes, StandardCharsets.UTF_8), prepared.secrets))
+                  : redactJson(parsed, prepared.secrets);
+        } catch (UnexpectedResponseException | StackOverflowError e) {
+          body =
+              Json.nodes()
+                  .textNode(
+                      redactText(new String(bytes, StandardCharsets.UTF_8), prepared.secrets));
+        }
       }
     }
-    log(prepared, retry, started, Integer.toString(status), headers.requestId());
+    Headers cleanHeaders = redactHeaders(headers, prepared.secrets);
+    log(prepared, retry, started, Integer.toString(status), cleanHeaders.requestId());
     result.completeExceptionally(
-        ApiStatusException.create(status, body, headers, prepared.logPath));
+        ApiStatusException.create(status, body, cleanHeaders, prepared.logPath));
   }
 
   private static byte[] readBodyQuietly(TransportResponse response) {
     try {
       return response.readBody();
-    } catch (IOException e) {
-      return new byte[0];
+    } catch (IOException | RuntimeException e) {
+      closeQuietly(response);
+      return EMPTY_BODY;
+    }
+  }
+
+  private static void closeQuietly(TransportResponse response) {
+    try {
+      response.close();
+    } catch (RuntimeException e) {
+      // Nothing useful to do: the response is being discarded.
     }
   }
 
@@ -595,7 +725,7 @@ public final class ApiClient {
         outcome,
         millis,
         retry,
-        requestId.orElse("none"));
+        requestId.map(id -> redactText(id, prepared.secrets)).orElse("none"));
   }
 
   private static Throwable unwrap(Throwable error) {
@@ -610,6 +740,575 @@ public final class ApiClient {
   private static String describe(Throwable cause) {
     String message = cause.getMessage();
     return cause.getClass().getSimpleName() + (message == null ? "" : " (" + message + ")");
+  }
+
+  private static Throwable sanitizeTransportCause(Throwable cause, List<String> secrets) {
+    if (secrets.isEmpty()) {
+      return cause;
+    }
+    return new IOException("transport failure (details withheld)");
+  }
+
+  private static DiditException sanitizeDiditFailure(DiditException cause, Prepared prepared) {
+    if (prepared.secrets.isEmpty()) {
+      return cause;
+    }
+    if (cause instanceof ApiStatusException) {
+      return sanitizeStatusException((ApiStatusException) cause, prepared);
+    }
+    if (cause instanceof ApiTimeoutException) {
+      return new ApiTimeoutException(
+          "Request timed out after " + prepared.timeout.toMillis() + " ms: " + prepared.logPath,
+          sanitizeTransportCause(cause, prepared.secrets));
+    }
+    if (cause instanceof UnexpectedResponseException) {
+      return sanitizeUnexpectedResponse((UnexpectedResponseException) cause, prepared);
+    }
+    return new ApiConnectionException(
+        "Request failed: " + prepared.logPath + ": " + cause.getClass().getSimpleName(),
+        sanitizeTransportCause(cause, prepared.secrets));
+  }
+
+  private static ApiStatusException sanitizeStatusException(
+      ApiStatusException e, Prepared prepared) {
+    JsonNode cleanBody =
+        e.body()
+            .map(
+                body -> {
+                  try {
+                    return redactJson(body, prepared.secrets);
+                  } catch (StackOverflowError err) {
+                    return Json.nodes().textNode(REDACTED);
+                  }
+                })
+            .orElse(null);
+    Headers cleanHeaders = redactHeaders(e.headers(), prepared.secrets);
+    return ApiStatusException.create(e.statusCode(), cleanBody, cleanHeaders, prepared.logPath);
+  }
+
+  private static DiditException sanitizeBodyReadFailure(Exception e, Prepared prepared) {
+    if (e instanceof DiditException) {
+      return sanitizeDiditFailure((DiditException) e, prepared);
+    }
+    return new ApiConnectionException(
+        "Failed to read the response of " + prepared.logPath,
+        sanitizeTransportCause(e, prepared.secrets));
+  }
+
+  private static RuntimeException sanitizeDecodeFailure(RuntimeException e, Prepared prepared) {
+    if (prepared.secrets.isEmpty()) {
+      return e;
+    }
+    if (e instanceof ApiStatusException) {
+      return sanitizeStatusException((ApiStatusException) e, prepared);
+    }
+    if (e instanceof ApiTimeoutException || e instanceof ApiConnectionException) {
+      return sanitizeDiditFailure((DiditException) e, prepared);
+    }
+    if (e instanceof UnexpectedResponseException) {
+      return sanitizeUnexpectedResponse((UnexpectedResponseException) e, prepared);
+    }
+    return new UnexpectedResponseException(
+        "Failed to decode response from " + prepared.logPath + ": " + e.getClass().getSimpleName());
+  }
+
+  private static RuntimeException sanitizeCallbackFailure(RuntimeException e, Prepared prepared) {
+    if (prepared.secrets.isEmpty()) {
+      return e;
+    }
+    if (e instanceof DiditException) {
+      return sanitizeDiditFailure((DiditException) e, prepared);
+    }
+    return new ApiConnectionException(
+        "Request failed: " + prepared.logPath + ": " + e.getClass().getSimpleName(),
+        sanitizeTransportCause(e, prepared.secrets));
+  }
+
+  UnexpectedResponseException sanitizeUnexpectedForRequest(
+      UnexpectedResponseException e, RequestOptions ro) {
+    List<String> secrets = collectSecrets(ro, options, mergedAuthHeaders(ro, options));
+    if (secrets.isEmpty()) {
+      return e;
+    }
+    return redactUnexpectedChain(e, secretSpellings(secrets));
+  }
+
+  private static Map<String, List<String>> mergedAuthHeaders(
+      RequestOptions ro, ClientOptions options) {
+    Map<String, List<String>> headers = new LinkedHashMap<>();
+    for (Map.Entry<String, String> header : options.defaultHeaders().entrySet()) {
+      replace(headers, header.getKey(), header.getValue());
+    }
+    for (Map.Entry<String, String> header : ro.headers().entrySet()) {
+      replace(headers, header.getKey(), header.getValue());
+    }
+    return headers;
+  }
+
+  private static UnexpectedResponseException sanitizeUnexpectedResponse(
+      UnexpectedResponseException e, Prepared prepared) {
+    if (prepared.secrets.isEmpty()) {
+      return e;
+    }
+    for (Throwable t = e.getCause(); t != null; t = t.getCause()) {
+      if (t instanceof IOException) {
+        // Jackson parser exceptions can quote unquoted fragments of echoed credentials.
+        return new UnexpectedResponseException("Invalid JSON response from " + prepared.logPath);
+      }
+    }
+    return redactUnexpectedChain(e, secretSpellings(prepared.secrets));
+  }
+
+  private static UnexpectedResponseException redactUnexpectedChain(
+      UnexpectedResponseException e, List<String> needles) {
+    String message =
+        e.getMessage() == null ? "Unexpected response" : redactSpans(e.getMessage(), needles, true);
+    Throwable cause = e.getCause();
+    if (cause instanceof UnexpectedResponseException) {
+      return new UnexpectedResponseException(
+          message, redactUnexpectedChain((UnexpectedResponseException) cause, needles));
+    }
+    return new UnexpectedResponseException(message);
+  }
+
+  private static List<String> secretSpellings(List<String> secrets) {
+    Set<String> out = new LinkedHashSet<>(secrets.size() * 2);
+    for (String secret : secrets) {
+      if (secret.isEmpty()) {
+        continue;
+      }
+      out.add(secret);
+      String jsonEscaped = Json.write(Json.nodes().textNode(secret));
+      if (jsonEscaped.length() >= 2) {
+        String inner = jsonEscaped.substring(1, jsonEscaped.length() - 1);
+        if (!inner.isEmpty()) {
+          out.add(inner);
+          if (inner.indexOf('/') >= 0) {
+            out.add(inner.replace("/", "\\/"));
+          }
+        }
+      }
+      String rfc3986 = Paths.encode(secret);
+      if (!rfc3986.isEmpty()) {
+        out.add(rfc3986);
+      }
+      String formEncoded = URLEncoder.encode(secret, StandardCharsets.UTF_8);
+      if (!formEncoded.isEmpty()) {
+        out.add(formEncoded);
+        if (formEncoded.indexOf('+') >= 0) {
+          out.add(formEncoded.replace("+", "%20"));
+        }
+      }
+    }
+    return new ArrayList<>(out);
+  }
+
+  private static String redactText(String text, List<String> secrets) {
+    if (text.isEmpty() || secrets.isEmpty()) {
+      return text;
+    }
+    return redactSpans(text, secretSpellings(secrets), false);
+  }
+
+  private static final int MIN_FRAGMENT_NEEDLE_LENGTH = 8;
+  private static final int MIN_EOF_FRAGMENT_LENGTH = 6;
+  private static final int MIN_INTERIOR_FRAGMENT_FLOOR = 7;
+  private static final int MAX_INTERIOR_FRAGMENT_THRESHOLD = 12;
+
+  private static int interiorFragmentThreshold(int needleLen) {
+    return Math.min(
+        MAX_INTERIOR_FRAGMENT_THRESHOLD, Math.max(MIN_INTERIOR_FRAGMENT_FLOOR, needleLen / 2));
+  }
+
+  private static final class DecodedPath {
+    final String text;
+    final int[] rawStart;
+    final int[] rawEnd;
+
+    DecodedPath(String text, int[] rawStart, int[] rawEnd) {
+      this.text = text;
+      this.rawStart = rawStart;
+      this.rawEnd = rawEnd;
+    }
+  }
+
+  private static String redactPath(String rawPath, List<String> secrets) {
+    if (rawPath.isEmpty() || secrets.isEmpty()) {
+      return rawPath;
+    }
+    List<String> needles = secretSpellings(secrets);
+    @Nullable List<int[]> spans = findSpans(rawPath, needles, false);
+    if (rawPath.indexOf('%') >= 0) {
+      DecodedPath decoded = decodePercent(rawPath);
+      @Nullable List<int[]> decodedSpans = findSpans(decoded.text, needles, false);
+      if (decodedSpans != null) {
+        if (spans == null) {
+          spans = new ArrayList<>(decodedSpans.size());
+        }
+        for (int[] span : decodedSpans) {
+          spans.add(new int[] {decoded.rawStart[span[0]], decoded.rawEnd[span[1] - 1]});
+        }
+      }
+    }
+    return applySpans(rawPath, spans);
+  }
+
+  private static DecodedPath decodePercent(String rawPath) {
+    int len = rawPath.length();
+    StringBuilder out = new StringBuilder(len);
+    int[] rawStart = new int[len];
+    int[] rawEnd = new int[len];
+    int outLen = 0;
+    byte[] utf8 = null;
+    int i = 0;
+    while (i < len) {
+      int b = percentByte(rawPath, i);
+      if (b < 0) {
+        out.append(rawPath.charAt(i));
+        rawStart[outLen] = i;
+        rawEnd[outLen] = i + 1;
+        outLen++;
+        i++;
+      } else if (b < 0x80) {
+        out.append((char) b);
+        rawStart[outLen] = i;
+        rawEnd[outLen] = i + 3;
+        outLen++;
+        i += 3;
+      } else {
+        int runStart = i;
+        int n = 0;
+        if (utf8 == null) {
+          utf8 = new byte[Math.min(len / 3 + 1, 64)];
+        }
+        while (i < len) {
+          int next = percentByte(rawPath, i);
+          if (next < 0x80) {
+            break;
+          }
+          if (n == utf8.length) {
+            utf8 = java.util.Arrays.copyOf(utf8, utf8.length * 2);
+          }
+          utf8[n++] = (byte) next;
+          i += 3;
+        }
+        String chunk = new String(utf8, 0, n, StandardCharsets.UTF_8);
+        for (int k = 0; k < chunk.length(); k++) {
+          out.append(chunk.charAt(k));
+          rawStart[outLen] = runStart;
+          rawEnd[outLen] = i;
+          outLen++;
+        }
+      }
+    }
+    return new DecodedPath(out.toString(), rawStart, rawEnd);
+  }
+
+  private static int percentByte(String s, int index) {
+    if (index + 2 >= s.length() || s.charAt(index) != '%') {
+      return -1;
+    }
+    int hi = hexDigit(s.charAt(index + 1));
+    int lo = hexDigit(s.charAt(index + 2));
+    return hi < 0 || lo < 0 ? -1 : (hi << 4) | lo;
+  }
+
+  private static int hexDigit(char c) {
+    if (c >= '0' && c <= '9') {
+      return c - '0';
+    }
+    if (c >= 'a' && c <= 'f') {
+      return c - 'a' + 10;
+    }
+    if (c >= 'A' && c <= 'F') {
+      return c - 'A' + 10;
+    }
+    return -1;
+  }
+
+  private static String redactSpans(String text, List<String> needles, boolean ignoreCase) {
+    return applySpans(text, findSpans(text, needles, ignoreCase));
+  }
+
+  private static @Nullable List<int[]> findSpans(
+      String text, List<String> needles, boolean ignoreCase) {
+    int textLen = text.length();
+    if (textLen == 0 || needles.isEmpty()) {
+      return null;
+    }
+    int effectiveEnd = textLen;
+    while (effectiveEnd > 0 && text.charAt(effectiveEnd - 1) == '\uFFFD') {
+      effectiveEnd--;
+    }
+    List<int[]> spans = null;
+    for (String needle : needles) {
+      int needleLen = needle.length();
+      if (needleLen == 0) {
+        continue;
+      }
+      if (needleLen <= textLen) {
+        int idx = indexOf(text, needle, 0, ignoreCase);
+        while (idx >= 0) {
+          if (spans == null) {
+            spans = new ArrayList<>();
+          }
+          spans.add(new int[] {idx, idx + needleLen});
+          idx = indexOf(text, needle, idx + 1, ignoreCase);
+        }
+      }
+      if (needleLen >= MIN_FRAGMENT_NEEDLE_LENGTH) {
+        int minInterior = interiorFragmentThreshold(needleLen);
+        if (minInterior < needleLen && minInterior <= textLen) {
+          String prefixSeed = needle.substring(0, minInterior);
+          int idx = indexOf(text, prefixSeed, 0, ignoreCase);
+          while (idx >= 0) {
+            int matched = minInterior;
+            while (matched < needleLen
+                && idx + matched < textLen
+                && charsMatch(text.charAt(idx + matched), needle.charAt(matched), ignoreCase)) {
+              matched++;
+            }
+            if (spans == null) {
+              spans = new ArrayList<>();
+            }
+            spans.add(new int[] {idx, idx + matched});
+            idx = indexOf(text, prefixSeed, idx + 1, ignoreCase);
+          }
+          String suffixSeed = needle.substring(needleLen - minInterior);
+          idx = indexOf(text, suffixSeed, 0, ignoreCase);
+          while (idx >= 0) {
+            int end = idx + minInterior;
+            int start = idx;
+            int matched = minInterior;
+            while (matched < needleLen
+                && start > 0
+                && charsMatch(
+                    text.charAt(start - 1), needle.charAt(needleLen - 1 - matched), ignoreCase)) {
+              start--;
+              matched++;
+            }
+            if (spans == null) {
+              spans = new ArrayList<>();
+            }
+            spans.add(new int[] {start, end});
+            idx = indexOf(text, suffixSeed, idx + 1, ignoreCase);
+          }
+        }
+        int maxEof = Math.min(needleLen - 1, effectiveEnd);
+        for (int len = maxEof; len >= MIN_EOF_FRAGMENT_LENGTH; len--) {
+          int start = effectiveEnd - len;
+          if (text.regionMatches(ignoreCase, start, needle, 0, len)) {
+            if (spans == null) {
+              spans = new ArrayList<>();
+            }
+            spans.add(new int[] {start, textLen});
+            break;
+          }
+        }
+      }
+    }
+    return spans;
+  }
+
+  private static String applySpans(String text, @Nullable List<int[]> spans) {
+    if (spans == null || spans.isEmpty()) {
+      return text;
+    }
+    int textLen = text.length();
+    spans.sort((a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(b[1], a[1]));
+    StringBuilder out = new StringBuilder(textLen);
+    int pos = 0;
+    int curStart = spans.get(0)[0];
+    int curEnd = spans.get(0)[1];
+    for (int i = 1; i < spans.size(); i++) {
+      int[] next = spans.get(i);
+      if (next[0] <= curEnd) {
+        if (next[1] > curEnd) {
+          curEnd = next[1];
+        }
+      } else {
+        out.append(text, pos, curStart).append(REDACTED);
+        pos = curEnd;
+        curStart = next[0];
+        curEnd = next[1];
+      }
+    }
+    out.append(text, pos, curStart).append(REDACTED);
+    out.append(text, curEnd, textLen);
+    return out.toString();
+  }
+
+  private static boolean charsMatch(char a, char b, boolean ignoreCase) {
+    if (a == b) {
+      return true;
+    }
+    if (!ignoreCase) {
+      return false;
+    }
+    return Character.toLowerCase(a) == Character.toLowerCase(b)
+        || Character.toUpperCase(a) == Character.toUpperCase(b);
+  }
+
+  private static int indexOf(String text, String needle, int fromIndex, boolean ignoreCase) {
+    if (!ignoreCase) {
+      return text.indexOf(needle, fromIndex);
+    }
+    int max = text.length() - needle.length();
+    for (int i = fromIndex; i <= max; i++) {
+      if (text.regionMatches(true, i, needle, 0, needle.length())) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  private static JsonNode redactJson(JsonNode node, List<String> secrets) {
+    if (secrets.isEmpty()) {
+      return node;
+    }
+    List<String> needles = secretSpellings(secrets);
+    if (!containsSecret(node, needles)) {
+      return node;
+    }
+    return redactJsonCopy(node, needles);
+  }
+
+  private static boolean containsSecret(JsonNode node, List<String> needles) {
+    if (node.isTextual()) {
+      return hasSecret(node.asText(), needles, false);
+    }
+    if (node.isObject()) {
+      for (Map.Entry<String, JsonNode> entry : node.properties()) {
+        if (hasSecret(entry.getKey(), needles, false)
+            || containsSecret(entry.getValue(), needles)) {
+          return true;
+        }
+      }
+      return false;
+    }
+    if (node.isArray()) {
+      for (JsonNode child : node) {
+        if (containsSecret(child, needles)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private static boolean hasSecret(String text, List<String> needles, boolean ignoreCase) {
+    int textLen = text.length();
+    if (textLen == 0 || needles.isEmpty()) {
+      return false;
+    }
+    int effectiveEnd = textLen;
+    while (effectiveEnd > 0 && text.charAt(effectiveEnd - 1) == '\uFFFD') {
+      effectiveEnd--;
+    }
+    for (String needle : needles) {
+      int needleLen = needle.length();
+      if (needleLen == 0) {
+        continue;
+      }
+      if (needleLen <= textLen && indexOf(text, needle, 0, ignoreCase) >= 0) {
+        return true;
+      }
+      if (needleLen >= MIN_FRAGMENT_NEEDLE_LENGTH) {
+        int minInterior = interiorFragmentThreshold(needleLen);
+        if (minInterior < needleLen && minInterior <= textLen) {
+          if (indexOf(text, needle.substring(0, minInterior), 0, ignoreCase) >= 0
+              || indexOf(text, needle.substring(needleLen - minInterior), 0, ignoreCase) >= 0) {
+            return true;
+          }
+        }
+        int maxEof = Math.min(needleLen - 1, effectiveEnd);
+        for (int len = maxEof; len >= MIN_EOF_FRAGMENT_LENGTH; len--) {
+          if (text.regionMatches(ignoreCase, effectiveEnd - len, needle, 0, len)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  private static JsonNode redactJsonCopy(JsonNode node, List<String> needles) {
+    if (node.isTextual()) {
+      return Json.nodes().textNode(redactSpans(node.asText(), needles, false));
+    }
+    if (node.isObject()) {
+      ObjectNode out = Json.nodes().objectNode();
+      // Reserve every safe key name first, so a redacted key never overwrites one.
+      Set<String> taken = new HashSet<>();
+      for (Map.Entry<String, JsonNode> entry : node.properties()) {
+        String key = entry.getKey();
+        if (!hasSecret(key, needles, false)) {
+          taken.add(key);
+        }
+      }
+      for (Map.Entry<String, JsonNode> entry : node.properties()) {
+        String key = entry.getKey();
+        String shown = key;
+        if (hasSecret(key, needles, false)) {
+          String base = redactSpans(key, needles, false);
+          shown = base;
+          int suffix = 2;
+          while (taken.contains(shown)) {
+            shown = base + suffix;
+            suffix++;
+          }
+          taken.add(shown);
+        }
+        out.set(shown, redactJsonCopy(entry.getValue(), needles));
+      }
+      return out;
+    }
+    if (node.isArray()) {
+      com.fasterxml.jackson.databind.node.ArrayNode out = Json.nodes().arrayNode();
+      for (JsonNode child : node) {
+        out.add(redactJsonCopy(child, needles));
+      }
+      return out;
+    }
+    return node;
+  }
+
+  private static Headers redactHeaders(Headers headers, List<String> secrets) {
+    if (secrets.isEmpty()) {
+      return headers;
+    }
+    List<String> needles = secretSpellings(secrets);
+    boolean needsRedaction = false;
+    for (Map.Entry<String, List<String>> entry : headers.map().entrySet()) {
+      if (hasSecret(entry.getKey(), needles, true)) {
+        needsRedaction = true;
+        break;
+      }
+      for (String value : entry.getValue()) {
+        if (hasSecret(value, needles, false)) {
+          needsRedaction = true;
+          break;
+        }
+      }
+      if (needsRedaction) {
+        break;
+      }
+    }
+    if (!needsRedaction) {
+      return headers;
+    }
+    Map<String, List<String>> clean = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    headers
+        .map()
+        .forEach(
+            (name, values) -> {
+              String cleanName = redactSpans(name, needles, true);
+              List<String> target = clean.computeIfAbsent(cleanName, k -> new ArrayList<>());
+              for (String value : values) {
+                target.add(redactSpans(value, needles, false));
+              }
+            });
+    return Headers.of(clean);
   }
 
   /** Retry decisions (DESIGN 7). */
@@ -789,11 +1488,13 @@ public final class ApiClient {
       if (host == null
           || !host.equalsIgnoreCase(base.getHost())
           || (port(resolved) != port(base) && !(isDefault(resolved) && isDefault(base)))) {
-        throw new UnexpectedResponseException(
-            "Refusing to follow a next page link to another origin: "
-                + resolved.getScheme()
+        String targetOrigin =
+            resolved.getScheme()
                 + "://"
-                + resolved.getAuthority());
+                + (host == null ? "" : host)
+                + (resolved.getPort() == -1 ? "" : ":" + resolved.getPort());
+        throw new UnexpectedResponseException(
+            "Refusing to follow a next page link to another origin: " + targetOrigin);
       }
       String query = resolved.getRawQuery();
       return URI.create(

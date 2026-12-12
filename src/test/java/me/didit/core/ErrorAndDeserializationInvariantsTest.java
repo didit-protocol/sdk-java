@@ -43,27 +43,12 @@ final class ErrorAndDeserializationInvariantsTest {
 
   @Provide
   Arbitrary<String> unknownKeys() {
+    // Use a synthetic extension prefix so generated keys never collide with schema-declared fields.
     return Arbitraries.strings()
         .all()
-        .ofMinLength(1)
-        .ofMaxLength(40)
-        .filter(
-            k ->
-                !k.equals("session_id")
-                    && !k.equals("session_number")
-                    && !k.equals("session_token")
-                    && !k.equals("vendor_data")
-                    && !k.equals("metadata")
-                    && !k.equals("status")
-                    && !k.equals("workflow_id")
-                    && !k.equals("callback")
-                    && !k.equals("url")
-                    && !k.equals("name")
-                    && !k.equals("age")
-                    && !k.equals("nickname")
-                    && !k.equals("kind")
-                    && !k.equals("api_token")
-                    && !k.equals("extra"));
+        .ofMinLength(0)
+        .ofMaxLength(32)
+        .map(suffix -> "x_unknown_" + suffix);
   }
 
   @Provide
@@ -158,41 +143,113 @@ final class ErrorAndDeserializationInvariantsTest {
       @ForAll @IntRange(min = 400, max = 599) int status,
       @ForAll("malformedOrArbitraryErrorBodies") byte[] errorBody,
       @ForAll("secretApiKeys") String apiKey) {
-    HttpTransport transport =
-        req ->
-            CompletableFuture.completedFuture(
-                new TransportResponse(
-                    status,
-                    MockTransport.headers(Map.of("Content-Type", "application/json")),
-                    errorBody));
-    ApiClient client =
-        new ApiClient(
-            ClientOptions.builder()
-                .apiKey(apiKey)
-                .maxRetries(0)
-                .environment(n -> null)
-                .transport(transport)
-                .build());
+    String truncatedKey = apiKey.substring(0, apiKey.length() - 3);
+    String prefixHalf = apiKey.substring(0, apiKey.length() / 2);
+    ObjectNode echoedDetail = Json.nodes().objectNode();
+    echoedDetail.put("detail", "upstream rejected credential " + apiKey);
+    byte[] echoedMalformed =
+        ("{\"detail\":\"truncated " + apiKey + " " + new String(errorBody, StandardCharsets.UTF_8))
+            .getBytes(StandardCharsets.UTF_8);
+    byte[] truncatedMidKey =
+        ("{\"detail\":\"upstream rejected credential " + truncatedKey)
+            .getBytes(StandardCharsets.UTF_8);
+    byte[] plainTextEcho =
+        ("<html>502 Bad Gateway: " + apiKey + "</html>").getBytes(StandardCharsets.UTF_8);
+    byte[] plainTextTruncated =
+        ("<html>502 Bad Gateway: " + truncatedKey + "</html>").getBytes(StandardCharsets.UTF_8);
+    byte[] truncatedAtBoundary =
+        ("<html>502 Bad Gateway: " + "x".repeat(290) + apiKey + "</html>")
+            .getBytes(StandardCharsets.UTF_8);
+    byte[] trailingTokens =
+        ("{\"detail\":\"ok\"}{\"leak\":\"" + truncatedKey + "\"}").getBytes(StandardCharsets.UTF_8);
 
-    ApiStatusException ex =
-        assertThrows(
-            ApiStatusException.class,
-            () ->
-                client.execute(
-                    ApiRequest.builder("GET", "/v3/sessions/").build(),
-                    RequestOptions.none(),
-                    Responses.jsonNode()));
+    List<byte[]> allCandidates =
+        List.of(
+            errorBody,
+            Json.writeBytes(echoedDetail),
+            echoedMalformed,
+            truncatedMidKey,
+            plainTextEcho,
+            plainTextTruncated,
+            truncatedAtBoundary,
+            trailingTokens);
 
-    assertEquals(status, ex.statusCode());
-    assertStatusSubclass(status, ex);
-    assertFalse(
-        ex.getMessage().contains(apiKey), "Exception message must never leak API key: " + ex);
+    for (byte[] candidate : allCandidates) {
+      HttpTransport transport =
+          req ->
+              CompletableFuture.completedFuture(
+                  new TransportResponse(
+                      status,
+                      MockTransport.headers(Map.of("Content-Type", "application/json")),
+                      candidate));
+      ApiClient client =
+          new ApiClient(
+              ClientOptions.builder()
+                  .apiKey(apiKey)
+                  .maxRetries(0)
+                  .environment(n -> null)
+                  .transport(transport)
+                  .build());
+
+      ApiStatusException ex =
+          assertThrows(
+              ApiStatusException.class,
+              () ->
+                  client.execute(
+                      ApiRequest.builder("GET", "/v3/sessions/").build(),
+                      RequestOptions.none(),
+                      Responses.jsonNode()));
+
+      assertEquals(status, ex.statusCode());
+      assertStatusSubclass(status, ex);
+      assertFalse(
+          ex.getMessage().contains(apiKey), "Exception message must never leak API key: " + ex);
+      assertFalse(
+          ex.toString().contains(apiKey), "Exception toString must never leak API key: " + ex);
+      assertFalse(
+          ex.getMessage().contains(truncatedKey),
+          "Exception message must never leak truncated API key: " + ex);
+      assertFalse(
+          ex.toString().contains(truncatedKey),
+          "Exception toString must never leak truncated API key: " + ex);
+      if (java.util.Arrays.equals(candidate, truncatedAtBoundary)) {
+        assertFalse(
+            ex.getMessage().contains(prefixHalf),
+            "Message truncation must happen after redaction: " + ex);
+      }
+      if (java.util.Arrays.equals(candidate, truncatedMidKey)) {
+        String bodyText = ex.body().orElseThrow().asText();
+        assertTrue(bodyText.contains("upstream rejected credential"), bodyText);
+        assertTrue(bodyText.contains("[REDACTED]"), bodyText);
+      }
+      if (java.util.Arrays.equals(candidate, plainTextTruncated)) {
+        String bodyText = ex.body().orElseThrow().asText();
+        assertTrue(bodyText.contains("502 Bad Gateway"), bodyText);
+        assertTrue(bodyText.contains("[REDACTED]"), bodyText);
+      }
+      ex.body()
+          .ifPresent(
+              body -> {
+                String rendered = body.toString();
+                assertFalse(rendered.contains(apiKey), "Body must never leak API key: " + rendered);
+                assertFalse(
+                    rendered.contains(truncatedKey),
+                    "Body must never leak truncated API key: " + rendered);
+              });
+    }
   }
 
   @Property(tries = 100)
   void connectionFailureAndToStringNeverLeakSecrets(@ForAll("secretApiKeys") String secret) {
+    String truncatedSecret = secret.substring(0, secret.length() - 3);
     HttpTransport failing =
-        req -> CompletableFuture.failedFuture(new IOException("connection reset"));
+        req ->
+            CompletableFuture.failedFuture(
+                new IOException(
+                    "connection reset while sending x-api-key="
+                        + truncatedSecret
+                        + " full="
+                        + secret));
     ClientOptions options =
         ClientOptions.builder()
             .apiKey(secret)
@@ -225,7 +282,36 @@ final class ErrorAndDeserializationInvariantsTest {
                     ApiRequest.builder("GET", "/v3/sessions/").build(),
                     RequestOptions.none(),
                     Responses.jsonNode()));
-    assertFalse(ex.getMessage().contains(secret), "ApiConnectionException must never leak API key");
+    for (Throwable t = ex; t != null; t = t.getCause()) {
+      String text = t.toString();
+      assertFalse(text.contains(secret), "ApiConnectionException chain must never leak API key");
+      assertFalse(
+          text.contains(truncatedSecret),
+          "ApiConnectionException chain must never leak truncated API key");
+    }
+
+    HttpTransport uncheckedFailing =
+        req -> {
+          throw new IllegalArgumentException(
+              "invalid header value: \"" + truncatedSecret + " " + secret + "\"");
+        };
+    ApiClient uncheckedClient =
+        new ApiClient(options.toBuilder().transport(uncheckedFailing).build());
+    ApiConnectionException uncheckedEx =
+        assertThrows(
+            ApiConnectionException.class,
+            () ->
+                uncheckedClient.execute(
+                    ApiRequest.builder("GET", "/v3/sessions/").build(),
+                    RequestOptions.none(),
+                    Responses.jsonNode()));
+    for (Throwable t = uncheckedEx; t != null; t = t.getCause()) {
+      String text = t.toString();
+      assertFalse(text.contains(secret), "Unchecked transport failure must never leak API key");
+      assertFalse(
+          text.contains(truncatedSecret),
+          "Unchecked transport failure must never leak truncated API key");
+    }
   }
 
   private static void assertStatusSubclass(int status, ApiStatusException ex) {

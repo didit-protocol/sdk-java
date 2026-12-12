@@ -298,27 +298,30 @@ final class WebhookInvariantsTest {
   void singleBitPayloadTamperAlwaysRejected(
       @ForAll("nonBlankSecrets") String secret,
       @ForAll @Size(min = 1, max = 48) String asciiPayload,
+      @ForAll @IntRange(min = 0, max = 47) int charPosition,
       @ForAll @IntRange(min = 0, max = 6) int bitInAsciiChar) {
     // Keep the tampered string valid ASCII JSON so we exercise cryptographic rejection directly.
     String safe = asciiPayload.replaceAll("[^A-Za-z0-9]", "a");
     if (safe.isEmpty()) {
       safe = "a";
     }
-    String json =
-        "{\"webhook_type\":\"status.updated\",\"timestamp\":"
-            + BASE_NOW
-            + ",\"vendor_data\":\""
-            + safe
-            + "\"}";
+    int targetIdx = charPosition % safe.length();
+    int flipped = safe.charAt(targetIdx) ^ (1 << bitInAsciiChar);
+    if (flipped < 0x20 || flipped == '"' || flipped == '\\') {
+      // 'a' (0x61) stays a valid unescaped JSON string character for every bit 0..6.
+      safe = safe.substring(0, targetIdx) + 'a' + safe.substring(targetIdx + 1);
+    }
+    String prefix =
+        "{\"webhook_type\":\"status.updated\",\"timestamp\":" + BASE_NOW + ",\"vendor_data\":\"";
+    String json = prefix + safe + "\"}";
     byte[] raw = json.getBytes(StandardCharsets.UTF_8);
     String sigV1 = Webhooks.hmac(secret, raw);
     String sigV2 =
         Webhooks.hmac(secret, Webhooks.canonicalJson(json).getBytes(StandardCharsets.UTF_8));
 
-    // Flip one bit inside the vendor_data string region (guaranteed inside raw).
-    int prefixLen = json.indexOf(safe);
+    // Flip one bit strictly inside the vendor_data string value (leaving JSON syntax valid).
     byte[] tampered = raw.clone();
-    tampered[prefixLen] ^= (byte) (1 << bitInAsciiChar);
+    tampered[prefix.length() + targetIdx] ^= (byte) (1 << bitInAsciiChar);
 
     WebhookVerificationException ex =
         assertThrows(
@@ -328,9 +331,7 @@ final class WebhookInvariantsTest {
                     tampered,
                     Map.of("X-Signature", sigV1, "X-Signature-V2", sigV2),
                     fixedOptions(secret, BASE_NOW, 300)));
-    assertTrue(
-        ex.reason() == Reason.INVALID_SIGNATURE || ex.reason() == Reason.INVALID_PAYLOAD,
-        "Unexpected reason: " + ex.reason());
+    assertEquals(Reason.INVALID_SIGNATURE, ex.reason());
   }
 
   @Property(tries = 250)

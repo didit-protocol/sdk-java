@@ -131,6 +131,9 @@ public final class FileUpload {
    * @throws UncheckedIOException when the file or stream cannot be read
    */
   public synchronized byte[] read() {
+    if (path != null) {
+      return readPath(path);
+    }
     byte[] raw = rawBytes();
     return raw.length == 0 ? raw : raw.clone();
   }
@@ -141,11 +144,7 @@ public final class FileUpload {
       return bytes;
     }
     if (path != null) {
-      try {
-        return Files.readAllBytes(path);
-      } catch (IOException e) {
-        throw new UncheckedIOException("Cannot read " + path, e);
-      }
+      return readPath(path);
     }
     if (streamBytes == null) {
       try {
@@ -155,6 +154,14 @@ public final class FileUpload {
       }
     }
     return streamBytes;
+  }
+
+  private static byte[] readPath(Path path) {
+    try {
+      return Files.readAllBytes(path);
+    } catch (IOException e) {
+      throw new UncheckedIOException("Cannot read " + path, e);
+    }
   }
 
   static Optional<String> guessContentType(String fileName) {

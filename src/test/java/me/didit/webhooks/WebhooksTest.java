@@ -428,4 +428,54 @@ final class WebhooksTest {
         VerifiedBy.SIGNATURE,
         Webhooks.verify(body.getBytes(StandardCharsets.UTF_8), signed::get, SECRET).verifiedBy());
   }
+
+  @Test
+  void malformedV2HeaderSkipsCanonicalizationWhileWellFormedV2ValidatesPayload() {
+    String loneSurrogateBody = body("status.updated", NOW, ",\"vendor_data\":\"\\uD800\"");
+    ObjectNode payload = Webhooks.parse(loneSurrogateBody.getBytes(StandardCharsets.UTF_8));
+    String simpleSig =
+        Webhooks.hmac(SECRET, Webhooks.simpleString(payload).getBytes(StandardCharsets.UTF_8));
+    String wellFormedHex = "0".repeat(64);
+
+    // Malformed V2 headers are ignored before canonicalization (parity with sdk-node, sdk-go,
+    // sdk-dotnet, sdk-ruby, sdk-php): reject as INVALID_SIGNATURE without Simple, and allow
+    // valid Simple fallback when enabled.
+    assertEquals(
+        WebhookVerificationException.Reason.INVALID_SIGNATURE,
+        reject(
+            loneSurrogateBody, Map.of("X-Signature-V2", "not-valid-hex"), options(SECRET).build()));
+    assertEquals(
+        WebhookVerificationException.Reason.INVALID_SIGNATURE,
+        reject(
+            loneSurrogateBody,
+            Map.of("X-Signature-V2-Previous", "not-valid-hex"),
+            options(SECRET).build()));
+    WebhookEvent simpleEvent =
+        Webhooks.verify(
+            loneSurrogateBody,
+            Map.of("X-Signature-V2", "not-valid-hex", "X-Signature-Simple", simpleSig),
+            options(SECRET).allowSimple(true).build());
+    assertEquals(VerifiedBy.SIGNATURE_SIMPLE, simpleEvent.verifiedBy());
+
+    // Well-formed 64-char hex V2 headers canonicalize the payload and reject lone surrogates.
+    assertEquals(
+        WebhookVerificationException.Reason.INVALID_PAYLOAD,
+        reject(
+            loneSurrogateBody, Map.of("X-Signature-V2", wellFormedHex), options(SECRET).build()));
+    assertEquals(
+        WebhookVerificationException.Reason.INVALID_PAYLOAD,
+        reject(
+            loneSurrogateBody,
+            Map.of("X-Signature-V2-Previous", wellFormedHex),
+            options(SECRET).build()));
+  }
+
+  @Test
+  void doesNotRetainThreadLocalKeyMaterial() {
+    for (java.lang.reflect.Field field : Webhooks.class.getDeclaredFields()) {
+      assertFalse(
+          ThreadLocal.class.isAssignableFrom(field.getType()),
+          "Webhooks must not retain ThreadLocal state: " + field.getName());
+    }
+  }
 }

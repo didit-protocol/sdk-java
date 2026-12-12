@@ -37,3 +37,33 @@ paths = [
 regexes = [
   '''^Y3JlZGVudGlhbC1pZC0xMjM0NTY3ODkw$''',
 ]
+
+# Superseded synthetic redaction test values from earlier commits on PR #266 (replaced at HEAD):
+# scoped by commit, rule, file and exact value so future commits cannot reuse them.
+[[allowlists]]
+description = "Superseded synthetic redaction test value in ApiClientTest commit 9352afb6"
+condition = "AND"
+targetRules = ["generic-api-key"]
+commits = [
+  "9352afb6583d1024abff7d7e42529a705074441b",
+]
+paths = [
+  '''^src/test/java/me/didit/core/ApiClientTest\.java$''',
+]
+regexes = [
+  '''^didit_test_key_secret_123456$''',
+]
+
+[[allowlists]]
+description = "Superseded synthetic redaction test value in ApiClientTest commit d3b04352"
+condition = "AND"
+targetRules = ["generic-api-key"]
+commits = [
+  "d3b04352a2b513d6e31ae841f2b017ce4ce1abde",
+]
+paths = [
+  '''^src/test/java/me/didit/core/ApiClientTest\.java$''',
+]
+regexes = [
+  '''^didit_live_0123456789abcdef$''',
+]

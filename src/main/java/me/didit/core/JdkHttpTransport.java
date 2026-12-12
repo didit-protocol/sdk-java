@@ -40,6 +40,10 @@ public final class JdkHttpTransport implements HttpTransport {
             .build());
   }
 
+  HttpClient httpClient() {
+    return client;
+  }
+
   @Override
   public CompletableFuture<TransportResponse> send(TransportRequest request) {
     byte[] body = request.rawBody();
