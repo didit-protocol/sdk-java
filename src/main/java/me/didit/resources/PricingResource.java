@@ -14,9 +14,11 @@ import me.didit.types.BankVerificationCountryCoverage;
 import me.didit.types.BankVerificationCoverage;
 import me.didit.types.BankVerificationPricing;
 import me.didit.types.KYBRegistryCountryPricing;
+import me.didit.types.PhoneVerificationCountryPricing;
 import me.didit.types.PricingBankVerificationCountryCoverageParams;
 import me.didit.types.PricingBankVerificationCoverageParams;
 import me.didit.types.PricingKybRegistryParams;
+import me.didit.types.PricingPhoneVerificationParams;
 import me.didit.types.PricingPriceBookParams;
 import me.didit.types.PublicPriceBook;
 
@@ -443,6 +445,100 @@ public final class PricingResource {
     return client.executeAsync(bankVerificationCountryCoverageRequest(country, PricingBankVerificationCountryCoverageParams.builder().build()), RequestOptions.none(), BANK_VERIFICATION_COUNTRY_COVERAGE_RESPONSE).thenApply(RawResponse::data);
   }
 
+  /**
+   * Get phone verification and message prices by country (public, unauthenticated)
+   *
+   * <p>Returns, for each destination in Didit's phone catalog, a list quote for one phone verification code on each channel and for one transactional message: an SMS segment and a WhatsApp message. Use it to quote phone verification or Messages before you build a workflow, or to show phone prices in your own product.
+   *
+   * <p>The response is keyed by the catalog's two-letter destination code: ISO 3166-1 alpha-2 country codes, plus <code>XK</code> for Kosovo. A country the catalog does not list (for example <code>AX</code>) has no entry, so check that a key exists before you read it.
+   *
+   * <p>Public: send no auth header. The response contains no organization data and is the same for every caller. It is cached publicly for five minutes, may be served stale for five more while it refreshes, and carries an <code>ETag</code>. A server-side client can send it back in <code>If-None-Match</code> to get a <code>304 Not Modified</code> when nothing changed. From a browser, make a normal <code>GET</code> and let the browser's HTTP cache revalidate it: a page's JavaScript cannot read <code>ETag</code> or send <code>If-None-Match</code> to this endpoint across origins. The same response is served at <code>/v1/organization/phone-verification-pricing/</code>.
+   *
+   * <p>Each price is a total in USD and EUR: the carrier's part, passed through at cost, plus Didit's fee. <code>channels</code> is a list quote per channel, not the settled charge of a code: the carrier part of a quote can be a recent average for the route in use, and a code that falls back from one channel to another (WhatsApp to SMS, for example) can be charged for both attempts. To reconcile what a code cost, read <code>attempts[].price</code> on <code>GET /v3/phone/verifications/{verification_id}/</code> and rely on <code>price.amount</code> only once <code>price.final</code> is <code>true</code>: until billing has recorded the attempt's charge, the amount is provisional. The <code>fee</code> of a send event in the phone verification report is the same amount without that flag, so it can still be the estimate. Under a contract, your invoice prices each code at the contract's rate, which the attempt amount does not show. A channel with <code>available: false</code> cannot send a code to that destination, and its prices are <code>null</code>.
+   *
+   * <p><code>messages</code> quotes one message at list: <code>sms_per_segment</code> is a list quote for one SMS segment, and <code>whatsapp_per_message</code> is one WhatsApp message from Didit's number in the utility category, at the applicable WhatsApp utility rate plus Didit's fee. These quotes are not the settled charge. At standard pricing, a sent SMS is billed its carrier cost plus Didit's fee for each of its segments, and the total is rounded after that. The carrier cost is the delivery cost the carrier reports for the whole message when there is one; otherwise it is the list carrier rate multiplied by the segment count. Didit's fee applies per segment in both cases, so a longer text can differ from this quote times its segments. A negotiated or contract SMS price is a rate per segment instead: the charge is that rate multiplied by the segment count, with no separate fee, whatever the carrier reports. Where Didit does not know the carrier's or WhatsApp's price for a destination, for example before a WhatsApp rate card is in effect, that entry is still present and both of its fields are <code>null</code> (<code>{"price_usd": null, "price_eur": null}</code>); no estimate is published.
+   *
+   * <p>These are list prices before your plan discount, which applies to Didit's fee only. A negotiated or contract price replaces the list price for your organization.
+   *
+   * <p>{@code GET /v3/organization/phone-verification-pricing/}
+   *
+   * @param params the request parameters
+   * @param options per-request options that override the client options
+   * @return the response body
+   */
+  public Map<String, PhoneVerificationCountryPricing> phoneVerification(PricingPhoneVerificationParams params, RequestOptions options) {
+    return client.execute(phoneVerificationRequest(params), options, PHONE_VERIFICATION_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)}.
+   *
+   * @param params the request parameters
+   * @param options per-request options
+   * @return a future completed with the result
+   */
+  public CompletableFuture<Map<String, PhoneVerificationCountryPricing>> phoneVerificationAsync(PricingPhoneVerificationParams params, RequestOptions options) {
+    return client.executeAsync(phoneVerificationRequest(params), options, PHONE_VERIFICATION_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)}, with the client's options.
+   *
+   * @param params the request parameters
+   * @return the result
+   */
+  public Map<String, PhoneVerificationCountryPricing> phoneVerification(PricingPhoneVerificationParams params) {
+    return client.execute(phoneVerificationRequest(params), RequestOptions.none(), PHONE_VERIFICATION_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)}, with the client's options.
+   *
+   * @param params the request parameters
+   * @return a future completed with the result
+   */
+  public CompletableFuture<Map<String, PhoneVerificationCountryPricing>> phoneVerificationAsync(PricingPhoneVerificationParams params) {
+    return client.executeAsync(phoneVerificationRequest(params), RequestOptions.none(), PHONE_VERIFICATION_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)}, without parameters.
+   *
+   * @param options per-request options
+   * @return the result
+   */
+  public Map<String, PhoneVerificationCountryPricing> phoneVerification(RequestOptions options) {
+    return client.execute(phoneVerificationRequest(PricingPhoneVerificationParams.builder().build()), options, PHONE_VERIFICATION_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)}, without parameters.
+   *
+   * @param options per-request options
+   * @return a future completed with the result
+   */
+  public CompletableFuture<Map<String, PhoneVerificationCountryPricing>> phoneVerificationAsync(RequestOptions options) {
+    return client.executeAsync(phoneVerificationRequest(PricingPhoneVerificationParams.builder().build()), options, PHONE_VERIFICATION_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)}, without parameters, with the client's options.
+   *
+   * @return the result
+   */
+  public Map<String, PhoneVerificationCountryPricing> phoneVerification() {
+    return client.execute(phoneVerificationRequest(PricingPhoneVerificationParams.builder().build()), RequestOptions.none(), PHONE_VERIFICATION_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)}, without parameters, with the client's options.
+   *
+   * @return a future completed with the result
+   */
+  public CompletableFuture<Map<String, PhoneVerificationCountryPricing>> phoneVerificationAsync() {
+    return client.executeAsync(phoneVerificationRequest(PricingPhoneVerificationParams.builder().build()), RequestOptions.none(), PHONE_VERIFICATION_RESPONSE).thenApply(RawResponse::data);
+  }
+
   private static final ResponseHandler<BankVerificationPricing> BANK_VERIFICATION_RESPONSE = Responses.json(Conv.model(BankVerificationPricing::fromJson));
 
   private static ApiRequest bankVerificationRequest() {
@@ -487,6 +583,16 @@ public final class PricingResource {
     return ApiRequest.builder("GET", "/v3/organization/bank-verification-coverage/{country}/")
         .auth(ApiRequest.Auth.NONE)
         .pathParam("country", country)
+        .params(params)
+        .headerField("If-None-Match", "If-None-Match")
+        .build();
+  }
+
+  private static final ResponseHandler<Map<String, PhoneVerificationCountryPricing>> PHONE_VERIFICATION_RESPONSE = Responses.json(Conv.map(Conv.model(PhoneVerificationCountryPricing::fromJson)));
+
+  private static ApiRequest phoneVerificationRequest(PricingPhoneVerificationParams params) {
+    return ApiRequest.builder("GET", "/v3/organization/phone-verification-pricing/")
+        .auth(ApiRequest.Auth.NONE)
         .params(params)
         .headerField("If-None-Match", "If-None-Match")
         .build();
@@ -864,6 +970,86 @@ public final class PricingResource {
      */
     public CompletableFuture<RawResponse<BankVerificationCountryCoverage>> bankVerificationCountryCoverageAsync(String country) {
       return client.executeAsync(bankVerificationCountryCoverageRequest(country, PricingBankVerificationCountryCoverageParams.builder().build()), RequestOptions.none(), BANK_VERIFICATION_COUNTRY_COVERAGE_RESPONSE);
+    }
+
+    /**
+     * {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)} with the raw response.
+     *
+     * @param params the request parameters
+     * @param options per-request options
+     * @return the result
+     */
+    public RawResponse<Map<String, PhoneVerificationCountryPricing>> phoneVerification(PricingPhoneVerificationParams params, RequestOptions options) {
+      return client.execute(phoneVerificationRequest(params), options, PHONE_VERIFICATION_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)} with the raw response.
+     *
+     * @param params the request parameters
+     * @param options per-request options
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<Map<String, PhoneVerificationCountryPricing>>> phoneVerificationAsync(PricingPhoneVerificationParams params, RequestOptions options) {
+      return client.executeAsync(phoneVerificationRequest(params), options, PHONE_VERIFICATION_RESPONSE);
+    }
+
+    /**
+     * {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param params the request parameters
+     * @return the result
+     */
+    public RawResponse<Map<String, PhoneVerificationCountryPricing>> phoneVerification(PricingPhoneVerificationParams params) {
+      return client.execute(phoneVerificationRequest(params), RequestOptions.none(), PHONE_VERIFICATION_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param params the request parameters
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<Map<String, PhoneVerificationCountryPricing>>> phoneVerificationAsync(PricingPhoneVerificationParams params) {
+      return client.executeAsync(phoneVerificationRequest(params), RequestOptions.none(), PHONE_VERIFICATION_RESPONSE);
+    }
+
+    /**
+     * {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)} with the raw response, without parameters.
+     *
+     * @param options per-request options
+     * @return the result
+     */
+    public RawResponse<Map<String, PhoneVerificationCountryPricing>> phoneVerification(RequestOptions options) {
+      return client.execute(phoneVerificationRequest(PricingPhoneVerificationParams.builder().build()), options, PHONE_VERIFICATION_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)} with the raw response, without parameters.
+     *
+     * @param options per-request options
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<Map<String, PhoneVerificationCountryPricing>>> phoneVerificationAsync(RequestOptions options) {
+      return client.executeAsync(phoneVerificationRequest(PricingPhoneVerificationParams.builder().build()), options, PHONE_VERIFICATION_RESPONSE);
+    }
+
+    /**
+     * {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)} with the raw response, without parameters, with the client's options.
+     *
+     * @return the result
+     */
+    public RawResponse<Map<String, PhoneVerificationCountryPricing>> phoneVerification() {
+      return client.execute(phoneVerificationRequest(PricingPhoneVerificationParams.builder().build()), RequestOptions.none(), PHONE_VERIFICATION_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #phoneVerification(PricingPhoneVerificationParams, RequestOptions)} with the raw response, without parameters, with the client's options.
+     *
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<Map<String, PhoneVerificationCountryPricing>>> phoneVerificationAsync() {
+      return client.executeAsync(phoneVerificationRequest(PricingPhoneVerificationParams.builder().build()), RequestOptions.none(), PHONE_VERIFICATION_RESPONSE);
     }
   }
 }
