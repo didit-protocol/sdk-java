@@ -73,10 +73,10 @@ final class DesignContractTest {
   private static final int MAX_CLAUDE_POINTER_BYTES = 160;
   // Shared across all 7 server SDKs and verified cross-repo by
   // didit-protocol/product-automations/scripts/server-sdks/design_check.py.
-  private static final int EXPECTED_DESIGN_DOC_BYTES = 39_340;
+  private static final int EXPECTED_DESIGN_DOC_BYTES = 42_542;
   private static final String EXPECTED_DESIGN_DOC_VERSION = "Version 3, 2026-11-25.";
   private static final String EXPECTED_DESIGN_DOC_SHA256 =
-      "5fdd88cf6a65292048269dbffa03466f082f066bc1449afb573fa506d07e618c";
+      "844e8916e3fe2ecf601114f824cd6c183e85024ed5de807bb6ecbc6061c77b31";
 
   private static final Pattern USER_AGENT_PATTERN =
       Pattern.compile("^didit-java/\\d+\\.\\d+\\.\\d+(-[^\\s]+)? \\(Java [^;()]+; [^;()]+\\)$");

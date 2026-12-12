@@ -61,4 +61,30 @@ public abstract class WebhookMethods {
   public final WebhookEvent verifyParsed(JsonNode payload, Map<String, ?> headers, String secret) {
     return Webhooks.verifyParsed(payload, headers, secret);
   }
+
+  /**
+   * Verifies an alert webhook delivery. See {@link Webhooks#verifyAlert(byte[], Map, String)}.
+   *
+   * @param rawBody the request body exactly as received
+   * @param headers the request headers
+   * @param secret the destination's full signing secret, including {@code whsec_}
+   * @return the typed alert
+   */
+  public final AlertEvent verifyAlert(byte[] rawBody, Map<String, ?> headers, String secret) {
+    return Webhooks.verifyAlert(rawBody, headers, secret);
+  }
+
+  /**
+   * Verifies an alert webhook delivery. See {@link Webhooks#verifyAlert(byte[], Function,
+   * VerifyOptions)}.
+   *
+   * @param rawBody the request body exactly as received
+   * @param headers returns a header's value by name, or {@code null}
+   * @param options the secrets and tolerance
+   * @return the typed alert
+   */
+  public final AlertEvent verifyAlert(
+      byte[] rawBody, Function<String, @Nullable String> headers, VerifyOptions options) {
+    return Webhooks.verifyAlert(rawBody, headers, options);
+  }
 }
