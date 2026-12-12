@@ -37,3 +37,17 @@ paths = [
 regexes = [
   '''^Y3JlZGVudGlhbC1pZC0xMjM0NTY3ODkw$''',
 ]
+
+# Synthetic API-client test values kept in the history of an unmerged branch: these two exact
+# values, in this one test file, for this one rule.
+[[allowlists]]
+description = "Synthetic ApiClient test key values"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = [
+  '''^src/test/java/me/didit/core/ApiClientTest\.java$''',
+]
+regexes = [
+  '''^didit_test_key_secret_123456$''',
+  '''^didit_live_0123456789abcdef$''',
+]
