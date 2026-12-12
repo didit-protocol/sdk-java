@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  * Ids and statuses of a link. No personal data. <code>renews_connection_id</code> is optional and names the connection a renewal link targets; an older stored failed, cancelled or expired renewal event does not have it and carries that connection in <code>connection_id</code>. Every delivery attempt of one event carries the same body.
  */
 public final class BankLinkEventData extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("link_id", "status", "connection_id", "renews_connection_id", "check_id", "error_code");
+  private static final Set<String> KNOWN_FIELDS = Set.of("link_id", "status", "connection_id", "connection_ids", "renews_connection_id", "check_id", "error_code");
 
   private BankLinkEventData(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -81,6 +81,16 @@ public final class BankLinkEventData extends JsonModel {
    */
   public Optional<String> connectionId() {
     return Json.optional(json, "connection_id", Conv.STRING);
+  }
+
+  /**
+   * Every connection the link produced, first one first. <code>[connection_id]</code> for a link that shares one bank; one per bank for a link created with <code>allow_multiple_institutions</code>. Empty until the link completes. Optional: an event stored before this field existed does not have the key.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<List<String>> connectionIds() {
+    return Json.optional(json, "connection_ids", Conv.list(Conv.STRING));
   }
 
   /**
@@ -154,6 +164,16 @@ public final class BankLinkEventData extends JsonModel {
      */
     public Builder connectionId(@Nullable String connectionId) {
       return setNullable("connection_id", Conv.STRING, connectionId);
+    }
+
+    /**
+     * Every connection the link produced, first one first. <code>[connection_id]</code> for a link that shares one bank; one per bank for a link created with <code>allow_multiple_institutions</code>. Empty until the link completes. Optional: an event stored before this field existed does not have the key.
+     *
+     * @param connectionIds the value
+     * @return this builder
+     */
+    public Builder connectionIds(List<String> connectionIds) {
+      return set("connection_ids", Conv.list(Conv.STRING), connectionIds);
     }
 
     /**

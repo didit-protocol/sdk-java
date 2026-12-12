@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  * One run of Bank Link for one person: connect a bank, or renew a connection. Confirm a link yourself with <code>get_link</code>: never trust an id sent by the browser.
  */
 public final class BankLink extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("id", "mode", "access", "status", "url", "client_token", "expires_at", "connection_id", "renews_connection_id", "check_id", "reused", "error", "quote", "vendor_data");
+  private static final Set<String> KNOWN_FIELDS = Set.of("id", "mode", "access", "status", "url", "client_token", "expires_at", "connection_id", "connection_ids", "allow_multiple_institutions", "renews_connection_id", "check_id", "reused", "error", "quote", "vendor_data");
 
   private BankLink(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -85,7 +85,7 @@ public final class BankLink extends JsonModel {
   }
 
   /**
-   * State of the link. <code>completed</code>, <code>cancelled</code>, <code>expired</code> and <code>failed</code> are final. A person who cancels or declines at the bank, whose bank cannot be reached or does not accept the sign-in, or who meets an unexpected error while the connection is completed, does not end the link: it stays <code>opened</code> and the person can try again. A first connection returns to the list of banks. A renewal returns to its own step, where the person can try the same bank again or choose Not now, which ends the link as <code>cancelled</code>. The link ends <code>failed</code> when the tries are used up (the fifth attempt at the bank) or when the failure cannot be fixed by trying again.
+   * State of the link. <code>completed</code>, <code>cancelled</code>, <code>expired</code> and <code>failed</code> are final. If the last surviving bank of a link that is still open is erased, the link ends <code>cancelled</code> (<code>bank.link.cancelled</code>, <code>connection_ids</code> empty). A link that already completed stays <code>completed</code> after the erasure of its last bank, and its <code>connection_ids</code> falls back to <code>[connection_id]</code>. A person who cancels or declines at the bank, whose bank cannot be reached or does not accept the sign-in, or who meets an unexpected error while the connection is completed, does not end the link: it stays <code>opened</code> and the person can try again. A first connection returns to the list of banks. A renewal returns to its own step, where the person can try the same bank again or choose Not now, which ends the link as <code>cancelled</code>. The link ends <code>failed</code> when the tries are used up (the fifth attempt at the bank) or when the failure cannot be fixed by trying again - except on a multi-bank link (<code>allow_multiple_institutions: true</code>) that already connected at least one bank, where cancelling, expiring, exhausting tries or hitting an unrecoverable error on a later bank completes the link instead (<code>completed</code>, keeping every already-connected bank in <code>connection_ids</code>).
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -132,6 +132,26 @@ public final class BankLink extends JsonModel {
    */
   public Optional<String> connectionId() {
     return Json.optional(json, "connection_id", Conv.STRING);
+  }
+
+  /**
+   * Every connection the link produced, first one first. <code>[connection_id]</code> for a link that shares one bank; one per bank for a link created with <code>allow_multiple_institutions</code>. Empty until the link completes, and for an open link whose last surviving bank was erased (it ends <code>cancelled</code>). A completed link whose banks were all erased lists only <code>[connection_id]</code>, the first connection (a deleted one).
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<List<String>> connectionIds() {
+    return Json.optional(json, "connection_ids", Conv.list(Conv.STRING));
+  }
+
+  /**
+   * Whether the person may share several banks through this link. A link that already connected a bank completes with what was shared when it is cancelled, expires or fails; erasing the last surviving bank of a link that is still open ends it <code>cancelled</code> (<code>bank.link.cancelled</code>, <code>connection_ids</code> empty), and a link that already completed stays <code>completed</code> with <code>connection_ids</code> <code>[connection_id]</code>.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> allowMultipleInstitutions() {
+    return Json.optional(json, "allow_multiple_institutions", Conv.BOOLEAN);
   }
 
   /**
@@ -238,7 +258,7 @@ public final class BankLink extends JsonModel {
     }
 
     /**
-     * State of the link. <code>completed</code>, <code>cancelled</code>, <code>expired</code> and <code>failed</code> are final. A person who cancels or declines at the bank, whose bank cannot be reached or does not accept the sign-in, or who meets an unexpected error while the connection is completed, does not end the link: it stays <code>opened</code> and the person can try again. A first connection returns to the list of banks. A renewal returns to its own step, where the person can try the same bank again or choose Not now, which ends the link as <code>cancelled</code>. The link ends <code>failed</code> when the tries are used up (the fifth attempt at the bank) or when the failure cannot be fixed by trying again.
+     * State of the link. <code>completed</code>, <code>cancelled</code>, <code>expired</code> and <code>failed</code> are final. If the last surviving bank of a link that is still open is erased, the link ends <code>cancelled</code> (<code>bank.link.cancelled</code>, <code>connection_ids</code> empty). A link that already completed stays <code>completed</code> after the erasure of its last bank, and its <code>connection_ids</code> falls back to <code>[connection_id]</code>. A person who cancels or declines at the bank, whose bank cannot be reached or does not accept the sign-in, or who meets an unexpected error while the connection is completed, does not end the link: it stays <code>opened</code> and the person can try again. A first connection returns to the list of banks. A renewal returns to its own step, where the person can try the same bank again or choose Not now, which ends the link as <code>cancelled</code>. The link ends <code>failed</code> when the tries are used up (the fifth attempt at the bank) or when the failure cannot be fixed by trying again - except on a multi-bank link (<code>allow_multiple_institutions: true</code>) that already connected at least one bank, where cancelling, expiring, exhausting tries or hitting an unrecoverable error on a later bank completes the link instead (<code>completed</code>, keeping every already-connected bank in <code>connection_ids</code>).
      *
      * @param status the value
      * @return this builder
@@ -285,6 +305,26 @@ public final class BankLink extends JsonModel {
      */
     public Builder connectionId(@Nullable String connectionId) {
       return setNullable("connection_id", Conv.STRING, connectionId);
+    }
+
+    /**
+     * Every connection the link produced, first one first. <code>[connection_id]</code> for a link that shares one bank; one per bank for a link created with <code>allow_multiple_institutions</code>. Empty until the link completes, and for an open link whose last surviving bank was erased (it ends <code>cancelled</code>). A completed link whose banks were all erased lists only <code>[connection_id]</code>, the first connection (a deleted one).
+     *
+     * @param connectionIds the value
+     * @return this builder
+     */
+    public Builder connectionIds(List<String> connectionIds) {
+      return set("connection_ids", Conv.list(Conv.STRING), connectionIds);
+    }
+
+    /**
+     * Whether the person may share several banks through this link. A link that already connected a bank completes with what was shared when it is cancelled, expires or fails; erasing the last surviving bank of a link that is still open ends it <code>cancelled</code> (<code>bank.link.cancelled</code>, <code>connection_ids</code> empty), and a link that already completed stays <code>completed</code> with <code>connection_ids</code> <code>[connection_id]</code>.
+     *
+     * @param allowMultipleInstitutions the value
+     * @return this builder
+     */
+    public Builder allowMultipleInstitutions(boolean allowMultipleInstitutions) {
+      return set("allow_multiple_institutions", Conv.BOOLEAN, allowMultipleInstitutions);
     }
 
     /**
@@ -462,7 +502,7 @@ public final class BankLink extends JsonModel {
   }
 
   /**
-   * State of the link. <code>completed</code>, <code>cancelled</code>, <code>expired</code> and <code>failed</code> are final. A person who cancels or declines at the bank, whose bank cannot be reached or does not accept the sign-in, or who meets an unexpected error while the connection is completed, does not end the link: it stays <code>opened</code> and the person can try again. A first connection returns to the list of banks. A renewal returns to its own step, where the person can try the same bank again or choose Not now, which ends the link as <code>cancelled</code>. The link ends <code>failed</code> when the tries are used up (the fifth attempt at the bank) or when the failure cannot be fixed by trying again.
+   * State of the link. <code>completed</code>, <code>cancelled</code>, <code>expired</code> and <code>failed</code> are final. If the last surviving bank of a link that is still open is erased, the link ends <code>cancelled</code> (<code>bank.link.cancelled</code>, <code>connection_ids</code> empty). A link that already completed stays <code>completed</code> after the erasure of its last bank, and its <code>connection_ids</code> falls back to <code>[connection_id]</code>. A person who cancels or declines at the bank, whose bank cannot be reached or does not accept the sign-in, or who meets an unexpected error while the connection is completed, does not end the link: it stays <code>opened</code> and the person can try again. A first connection returns to the list of banks. A renewal returns to its own step, where the person can try the same bank again or choose Not now, which ends the link as <code>cancelled</code>. The link ends <code>failed</code> when the tries are used up (the fifth attempt at the bank) or when the failure cannot be fixed by trying again - except on a multi-bank link (<code>allow_multiple_institutions: true</code>) that already connected at least one bank, where cancelling, expiring, exhausting tries or hitting an unrecoverable error on a later bank completes the link instead (<code>completed</code>, keeping every already-connected bank in <code>connection_ids</code>).
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
