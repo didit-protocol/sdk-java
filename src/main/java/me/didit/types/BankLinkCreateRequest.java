@@ -18,7 +18,7 @@ import me.didit.core.StringEnum;
  * Create a Bank Link. The smallest request is <code>{}</code> plus what you want: every field has a default.
  */
 public final class BankLinkCreateRequest extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("mode", "connection_id", "access", "country", "institution_id", "segment", "data", "history_days", "history_from", "extended_history", "consent_days", "ownership", "end_user", "redirect_url", "allowed_origins", "language", "vendor_data", "expires_in", "duplicates", "allow_one_time_fallback", "accept_reduced_grant", "sandbox");
+  private static final Set<String> KNOWN_FIELDS = Set.of("mode", "connection_id", "access", "country", "institution_id", "segment", "data", "history_days", "history_from", "extended_history", "consent_days", "ownership", "end_user", "redirect_url", "allowed_origins", "language", "vendor_data", "expires_in", "duplicates", "allow_one_time_fallback", "accept_reduced_grant", "allow_multiple_institutions", "sandbox");
 
   private BankLinkCreateRequest(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -264,6 +264,16 @@ public final class BankLinkCreateRequest extends JsonModel {
   }
 
   /**
+   * Let the person share more than one bank through this link (at most 10, each billed on its own: the link's quote applies to each bank). Each connected bank keeps the link open until the person chooses Done sharing, and the link then completes with every connection (<code>connection_ids</code>). <code>connection_id</code> stays the first bank. Not for <code>mode: renew</code>. Default <code>false</code>: the link completes after one bank. If the last surviving bank of a link that is still open is erased, the link ends <code>cancelled</code> (<code>bank.link.cancelled</code>, <code>connection_ids</code> empty); a link that already completed stays <code>completed</code>.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> allowMultipleInstitutions() {
+    return Json.optional(json, "allow_multiple_institutions", Conv.BOOLEAN);
+  }
+
+  /**
    * Sandbox applications only: picks the Didit Test Bank customer. A live application that sends it, with any key, answers <code>400 invalid_request</code> with <code>field: sandbox</code> and no link is created.
    *
    * @return the value, or empty when the field is absent or null
@@ -494,6 +504,16 @@ public final class BankLinkCreateRequest extends JsonModel {
      */
     public Builder acceptReducedGrant(boolean acceptReducedGrant) {
       return set("accept_reduced_grant", Conv.BOOLEAN, acceptReducedGrant);
+    }
+
+    /**
+     * Let the person share more than one bank through this link (at most 10, each billed on its own: the link's quote applies to each bank). Each connected bank keeps the link open until the person chooses Done sharing, and the link then completes with every connection (<code>connection_ids</code>). <code>connection_id</code> stays the first bank. Not for <code>mode: renew</code>. Default <code>false</code>: the link completes after one bank. If the last surviving bank of a link that is still open is erased, the link ends <code>cancelled</code> (<code>bank.link.cancelled</code>, <code>connection_ids</code> empty); a link that already completed stays <code>completed</code>.
+     *
+     * @param allowMultipleInstitutions the value
+     * @return this builder
+     */
+    public Builder allowMultipleInstitutions(boolean allowMultipleInstitutions) {
+      return set("allow_multiple_institutions", Conv.BOOLEAN, allowMultipleInstitutions);
     }
 
     /**

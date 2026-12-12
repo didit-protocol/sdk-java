@@ -51,7 +51,7 @@ public final class BankInstitutionSummary extends JsonModel {
   }
 
   /**
-   * Didit's identifier of the bank, a stable slug. Use it as <code>institution_id</code>.
+   * Didit's identifier of the bank, a stable slug. Use it as <code>institution_id</code>. A bank published earlier under a slug that carried a supplier's name is returned as a neutral alias; the earlier id is still accepted as input.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -104,7 +104,7 @@ public final class BankInstitutionSummary extends JsonModel {
     }
 
     /**
-     * Didit's identifier of the bank, a stable slug. Use it as <code>institution_id</code>.
+     * Didit's identifier of the bank, a stable slug. Use it as <code>institution_id</code>. A bank published earlier under a slug that carried a supplier's name is returned as a neutral alias; the earlier id is still accepted as input.
      *
      * @param id the value
      * @return this builder

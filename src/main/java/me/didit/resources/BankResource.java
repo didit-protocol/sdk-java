@@ -225,7 +225,7 @@ public final class BankResource {
   /**
    * Cancel a bank link
    *
-   * <p>Cancels a link that is not completed yet; its url and token stop working. Cancelling a link that is already cancelled, expired, failed or completed answers <code>200</code> and returns it unchanged, so it is safe to repeat. A completed link keeps its connection.
+   * <p>Cancels a link that is not completed yet; its url and token stop working. Cancelling a link that is already cancelled, expired, failed or completed answers <code>200</code> and returns it unchanged, so it is safe to repeat. A completed link keeps its connection. On a link created with <code>allow_multiple_institutions</code> that already connected at least one bank, cancelling, expiring or failing it completes it instead (<code>status</code> <code>completed</code>, <code>bank.link.completed</code>, <code>connection_ids</code> of the banks already connected): what the person shared is never undone.
    *
    * <p>{@code POST /v3/bank/links/{id}/cancel/}
    * <p>Accepts an {@code Idempotency-Key}: set it with {@link RequestOptions.Builder#idempotencyKey(String)}.
@@ -272,9 +272,9 @@ public final class BankResource {
   /**
    * Simulate a bank link (sandbox)
    *
-   * <p>Finishes a link of your sandbox application in one call, as if the person had gone through the Didit Test Bank: you choose the Test Bank customer (<code>persona</code>) and how the link ends (<code>outcome</code>). The link goes through the same completion code as a real bank sign-in, so the connection, its accounts, the first sync and the <code>bank.*</code> webhooks happen exactly as they would for a real person. Answers the link, so read <code>status</code> and <code>connection_id</code>.
+   * <p>Finishes a link of your sandbox application in one call, as if the person had gone through the Didit Test Bank: you choose the Test Bank customer (<code>persona</code>) and how the link ends (<code>outcome</code>). The link goes through the same completion code as a real bank sign-in, so the connection, its accounts, the first sync and the <code>bank.*</code> webhooks happen exactly as they would for a real person. Answers the link, so read <code>status</code>, <code>connection_id</code> and <code>connection_ids</code>.
    *
-   * <p><code>outcome</code> is <code>completed</code> (the default: the person agrees and the connection is created), <code>cancelled</code> (the person leaves, the link ends <code>cancelled</code>), <code>failed</code> (the link ends <code>failed</code>; <code>error_code</code> picks the reason, <code>bank_unavailable</code> by default), <code>duplicate_conflict</code> (the person already has a connection with the same bank), <code>reduced_grant</code> (the person shares less than you asked for) or <code>renewal_login_mismatch</code> (a renewal with another bank login; on a connect link it ends as the failure it is). <code>error_code</code> is only accepted with <code>outcome: failed</code>.
+   * <p><code>outcome</code> is <code>completed</code> (the default: the person agrees and the connection is created), <code>cancelled</code> (the person leaves; the link ends <code>cancelled</code>, or <code>completed</code> if a multi-bank link has already connected at least one bank), <code>failed</code> (the link ends <code>failed</code>, or <code>completed</code> if a multi-bank link has already connected at least one bank; <code>error_code</code> picks the reason, <code>bank_unavailable</code> by default), <code>duplicate_conflict</code> (the person already has a connection with the same bank), <code>reduced_grant</code> (the person shares less than you asked for) or <code>renewal_login_mismatch</code> (a renewal with another bank login; on a connect link it ends as the failure it is). <code>error_code</code> is only accepted with <code>outcome: failed</code>.
    *
    * <p>A link that allows the one-time fallback and meets a bank that cannot keep access open accepts the reduced access and finishes in the same call. A link that is no longer open (completed, cancelled, expired or failed) is returned unchanged, so the call is safe to repeat.
    *

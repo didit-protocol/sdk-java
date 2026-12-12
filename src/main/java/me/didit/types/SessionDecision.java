@@ -18329,7 +18329,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Date when the document was issued
+     * Document issue date (<code>YYYY-MM-DD</code>). When a utility bill, bank statement, or other POA document omits an explicit issuance date, falls back in order to the billing/service/statement period end date (or the commencement/effective date on a lease, rental, or insurance agreement), the first day of the billing/reference month (<code>YYYY-MM-01</code>), or (for utility bills only) a conservative estimate 30 days before the payment due date.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -18592,7 +18592,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Date when the document was issued
+       * Document issue date (<code>YYYY-MM-DD</code>). When a utility bill, bank statement, or other POA document omits an explicit issuance date, falls back in order to the billing/service/statement period end date (or the commencement/effective date on a lease, rental, or insurance agreement), the first day of the billing/reference month (<code>YYYY-MM-01</code>), or (for utility bills only) a conservative estimate 30 days before the payment due date.
        *
        * @param issueDate the value
        * @return this builder
