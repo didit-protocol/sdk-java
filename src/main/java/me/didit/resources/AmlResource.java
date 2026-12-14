@@ -47,7 +47,7 @@ public final class AmlResource {
    *
    * <p><b>Idempotency.</b> Send an <code>Idempotency-Key</code> header when retrying after a timeout or transient error. The key is scoped to your application and the exact request body. The first completed request stores its response; later identical retries return that same response and do not run or bill another AML screening. If the original request is still running, retry later with the same key. If the same key is reused with a different body, the API returns <code>409</code>.
    *
-   * <p><b>Billing.</b> One AML API credit is charged after the first successful screening. Replayed idempotent responses are not charged again; an insufficient balance returns <code>403</code> before any new screening happens.
+   * <p><b>Billing.</b> One AML API credit is charged after the first successful screening. Replayed idempotent responses are not charged again; the API returns <code>403</code> if neither eligible credit nor available [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace) covers the call before any new screening happens.
    *
    * <p><b>Sandbox.</b> Keys from sandbox applications skip screening and billing entirely and return a mocked result — <code>Approved</code> with zero hits unless you pass <code>sandbox_scenario</code>. <code>save_api_request</code> works the same as on live keys, so a saved sandbox screening is retrievable through <code>GET /v3/session/{sessionId}/decision/</code> and <code>GET /v3/session/{sessionId}/generate-pdf/</code>.
    *
