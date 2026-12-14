@@ -5,7 +5,7 @@ import java.util.List;
 import me.didit.core.StringEnum;
 
 /**
- * Where the application's verification data is stored and processed, chosen when the application is created. <code>eu</code> is the European Union (Ireland), the default. <code>au</code> (Australia, Sydney), <code>mx</code> (Mexico), <code>ae</code> (United Arab Emirates) and <code>us</code> (United States, N. Virginia) are coming soon: a request that names them answers 400 <code>This data location is not available yet.</code> An organization's Sandbox application is always in the European Union.
+ * Where the application's verification data is stored and processed, chosen when the application is created. <code>eu</code> is the European Union (Ireland), the default. <code>au</code> (Australia, Sydney), <code>mx</code> (Mexico), <code>ae</code> (United Arab Emirates) and <code>us</code> (United States, Ohio) are coming soon: a request that names them answers 400 <code>This data location is not available yet.</code> An organization's Sandbox application is always in the European Union.
  *
  * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
  */
