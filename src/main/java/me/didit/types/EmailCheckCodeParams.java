@@ -101,7 +101,7 @@ public final class EmailCheckCodeParams extends JsonModel {
   }
 
   /**
-   * When <code>true</code>, also run email intelligence on the address: a risk score and its breach history. Billed as one <code>email_intelligence_api</code> unit per request ($0.05 at list price) in addition to this endpoint's own price. The request returns <code>403</code> when your balance cannot cover it.
+   * When <code>true</code>, also run email intelligence on the address: a risk score and its breach history. Billed as one <code>email_intelligence_api</code> unit per request ($0.05 at list price) in addition to this endpoint's own price. The request returns <code>403</code> when neither eligible credit nor available [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace) covers it.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -224,7 +224,7 @@ public final class EmailCheckCodeParams extends JsonModel {
     }
 
     /**
-     * When <code>true</code>, also run email intelligence on the address: a risk score and its breach history. Billed as one <code>email_intelligence_api</code> unit per request ($0.05 at list price) in addition to this endpoint's own price. The request returns <code>403</code> when your balance cannot cover it.
+     * When <code>true</code>, also run email intelligence on the address: a risk score and its breach history. Billed as one <code>email_intelligence_api</code> unit per request ($0.05 at list price) in addition to this endpoint's own price. The request returns <code>403</code> when neither eligible credit nor available [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace) covers it.
      *
      * @param enableEnrichment the value
      * @return this builder

@@ -222,7 +222,7 @@ public final class AMLMonitoringToggleResult extends JsonUnion {
     }
 
     /**
-     * Whether the organization balance covers the screening plus the first year of monitoring.
+     * Whether available funding covers the screening plus the first year of monitoring (see [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace)).
      *
      * @return the value
      * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -335,7 +335,7 @@ public final class AMLMonitoringToggleResult extends JsonUnion {
       }
 
       /**
-       * Whether the organization balance covers the screening plus the first year of monitoring.
+       * Whether available funding covers the screening plus the first year of monitoring (see [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace)).
        *
        * @param balanceSufficient the value
        * @return this builder
@@ -1364,7 +1364,7 @@ public final class AMLMonitoringToggleResult extends JsonUnion {
       }
 
       /**
-       * Whether the organization balance covers the screening plus the first year of monitoring.
+       * Whether available funding covers the screening plus the first year of monitoring (see [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace)).
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1467,7 +1467,7 @@ public final class AMLMonitoringToggleResult extends JsonUnion {
         }
 
         /**
-         * Whether the organization balance covers the screening plus the first year of monitoring.
+         * Whether available funding covers the screening plus the first year of monitoring (see [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace)).
          *
          * @param balanceSufficient the value
          * @return this builder
