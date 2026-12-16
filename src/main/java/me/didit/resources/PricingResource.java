@@ -13,10 +13,12 @@ import me.didit.core.Responses;
 import me.didit.types.BankVerificationCountryCoverage;
 import me.didit.types.BankVerificationCoverage;
 import me.didit.types.BankVerificationPricing;
+import me.didit.types.IdVerificationMethodsPricing;
 import me.didit.types.KYBRegistryCountryPricing;
 import me.didit.types.PhoneVerificationCountryPricing;
 import me.didit.types.PricingBankVerificationCountryCoverageParams;
 import me.didit.types.PricingBankVerificationCoverageParams;
+import me.didit.types.PricingIdVerificationMethodsParams;
 import me.didit.types.PricingKybRegistryParams;
 import me.didit.types.PricingPhoneVerificationParams;
 import me.didit.types.PricingPriceBookParams;
@@ -539,6 +541,96 @@ public final class PricingResource {
     return client.executeAsync(phoneVerificationRequest(PricingPhoneVerificationParams.builder().build()), RequestOptions.none(), PHONE_VERIFICATION_RESPONSE).thenApply(RawResponse::data);
   }
 
+  /**
+   * Get ID verification and digital ID wallet prices (public, unauthenticated)
+   *
+   * <p>Returns the customer list price of a document verification and of every digital ID wallet (national eIDs, bank IDs and government wallets), with the countries each wallet covers, its level of assurance and whether it is available in production today. Use it to quote ID verification before you build a workflow, or to show wallet prices in your own product.
+   *
+   * <p><code>wallets</code> lists every wallet, the announced ones included. <code>availability</code> is the wallet's global production status, not your application's eligibility: a wallet marked <code>available</code> can still answer <code>403 wallet_unavailable</code> for your application until Didit has onboarded it (UAE PASS is one). For per-application eligibility, call the authenticated <code>GET /v3/id-verification/wallets/</code>, whose <code>available</code> field applies your application's rules. A wallet with <code>availability: "coming_soon"</code> cannot be enabled yet: its <code>price_usd</code> is its list price once it launches, and <code>price_is_placeholder</code> is <code>true</code> while that price is not final (then <code>price_usd</code> is only indicative, or <code>null</code> when none is set). <code>price_is_placeholder: false</code> means the price is final, even while the wallet is still coming soon.
+   *
+   * <p>Public: send no auth header. The response contains no organization data and is the same for every caller. It is cached publicly for one hour, may be served stale for up to a day while it refreshes, and carries an <code>ETag</code>, so send <code>If-None-Match</code> to get a <code>304 Not Modified</code> when nothing changed.
+   *
+   * <p>These are list prices before your plan discount, charged once per completed verification. A negotiated or contract price replaces the list price for your organization.
+   *
+   * <p>{@code GET /v3/organization/id-verification-methods-pricing/}
+   *
+   * @param params the request parameters
+   * @param options per-request options that override the client options
+   * @return the response body
+   */
+  public IdVerificationMethodsPricing idVerificationMethods(PricingIdVerificationMethodsParams params, RequestOptions options) {
+    return client.execute(idVerificationMethodsRequest(params), options, ID_VERIFICATION_METHODS_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)}.
+   *
+   * @param params the request parameters
+   * @param options per-request options
+   * @return a future completed with the result
+   */
+  public CompletableFuture<IdVerificationMethodsPricing> idVerificationMethodsAsync(PricingIdVerificationMethodsParams params, RequestOptions options) {
+    return client.executeAsync(idVerificationMethodsRequest(params), options, ID_VERIFICATION_METHODS_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)}, with the client's options.
+   *
+   * @param params the request parameters
+   * @return the result
+   */
+  public IdVerificationMethodsPricing idVerificationMethods(PricingIdVerificationMethodsParams params) {
+    return client.execute(idVerificationMethodsRequest(params), RequestOptions.none(), ID_VERIFICATION_METHODS_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)}, with the client's options.
+   *
+   * @param params the request parameters
+   * @return a future completed with the result
+   */
+  public CompletableFuture<IdVerificationMethodsPricing> idVerificationMethodsAsync(PricingIdVerificationMethodsParams params) {
+    return client.executeAsync(idVerificationMethodsRequest(params), RequestOptions.none(), ID_VERIFICATION_METHODS_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)}, without parameters.
+   *
+   * @param options per-request options
+   * @return the result
+   */
+  public IdVerificationMethodsPricing idVerificationMethods(RequestOptions options) {
+    return client.execute(idVerificationMethodsRequest(PricingIdVerificationMethodsParams.builder().build()), options, ID_VERIFICATION_METHODS_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)}, without parameters.
+   *
+   * @param options per-request options
+   * @return a future completed with the result
+   */
+  public CompletableFuture<IdVerificationMethodsPricing> idVerificationMethodsAsync(RequestOptions options) {
+    return client.executeAsync(idVerificationMethodsRequest(PricingIdVerificationMethodsParams.builder().build()), options, ID_VERIFICATION_METHODS_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)}, without parameters, with the client's options.
+   *
+   * @return the result
+   */
+  public IdVerificationMethodsPricing idVerificationMethods() {
+    return client.execute(idVerificationMethodsRequest(PricingIdVerificationMethodsParams.builder().build()), RequestOptions.none(), ID_VERIFICATION_METHODS_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)}, without parameters, with the client's options.
+   *
+   * @return a future completed with the result
+   */
+  public CompletableFuture<IdVerificationMethodsPricing> idVerificationMethodsAsync() {
+    return client.executeAsync(idVerificationMethodsRequest(PricingIdVerificationMethodsParams.builder().build()), RequestOptions.none(), ID_VERIFICATION_METHODS_RESPONSE).thenApply(RawResponse::data);
+  }
+
   private static final ResponseHandler<BankVerificationPricing> BANK_VERIFICATION_RESPONSE = Responses.json(Conv.model(BankVerificationPricing::fromJson));
 
   private static ApiRequest bankVerificationRequest() {
@@ -592,6 +684,16 @@ public final class PricingResource {
 
   private static ApiRequest phoneVerificationRequest(PricingPhoneVerificationParams params) {
     return ApiRequest.builder("GET", "/v3/organization/phone-verification-pricing/")
+        .auth(ApiRequest.Auth.NONE)
+        .params(params)
+        .headerField("If-None-Match", "If-None-Match")
+        .build();
+  }
+
+  private static final ResponseHandler<IdVerificationMethodsPricing> ID_VERIFICATION_METHODS_RESPONSE = Responses.json(Conv.model(IdVerificationMethodsPricing::fromJson));
+
+  private static ApiRequest idVerificationMethodsRequest(PricingIdVerificationMethodsParams params) {
+    return ApiRequest.builder("GET", "/v3/organization/id-verification-methods-pricing/")
         .auth(ApiRequest.Auth.NONE)
         .params(params)
         .headerField("If-None-Match", "If-None-Match")
@@ -1050,6 +1152,86 @@ public final class PricingResource {
      */
     public CompletableFuture<RawResponse<Map<String, PhoneVerificationCountryPricing>>> phoneVerificationAsync() {
       return client.executeAsync(phoneVerificationRequest(PricingPhoneVerificationParams.builder().build()), RequestOptions.none(), PHONE_VERIFICATION_RESPONSE);
+    }
+
+    /**
+     * {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)} with the raw response.
+     *
+     * @param params the request parameters
+     * @param options per-request options
+     * @return the result
+     */
+    public RawResponse<IdVerificationMethodsPricing> idVerificationMethods(PricingIdVerificationMethodsParams params, RequestOptions options) {
+      return client.execute(idVerificationMethodsRequest(params), options, ID_VERIFICATION_METHODS_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)} with the raw response.
+     *
+     * @param params the request parameters
+     * @param options per-request options
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<IdVerificationMethodsPricing>> idVerificationMethodsAsync(PricingIdVerificationMethodsParams params, RequestOptions options) {
+      return client.executeAsync(idVerificationMethodsRequest(params), options, ID_VERIFICATION_METHODS_RESPONSE);
+    }
+
+    /**
+     * {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param params the request parameters
+     * @return the result
+     */
+    public RawResponse<IdVerificationMethodsPricing> idVerificationMethods(PricingIdVerificationMethodsParams params) {
+      return client.execute(idVerificationMethodsRequest(params), RequestOptions.none(), ID_VERIFICATION_METHODS_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param params the request parameters
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<IdVerificationMethodsPricing>> idVerificationMethodsAsync(PricingIdVerificationMethodsParams params) {
+      return client.executeAsync(idVerificationMethodsRequest(params), RequestOptions.none(), ID_VERIFICATION_METHODS_RESPONSE);
+    }
+
+    /**
+     * {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)} with the raw response, without parameters.
+     *
+     * @param options per-request options
+     * @return the result
+     */
+    public RawResponse<IdVerificationMethodsPricing> idVerificationMethods(RequestOptions options) {
+      return client.execute(idVerificationMethodsRequest(PricingIdVerificationMethodsParams.builder().build()), options, ID_VERIFICATION_METHODS_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)} with the raw response, without parameters.
+     *
+     * @param options per-request options
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<IdVerificationMethodsPricing>> idVerificationMethodsAsync(RequestOptions options) {
+      return client.executeAsync(idVerificationMethodsRequest(PricingIdVerificationMethodsParams.builder().build()), options, ID_VERIFICATION_METHODS_RESPONSE);
+    }
+
+    /**
+     * {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)} with the raw response, without parameters, with the client's options.
+     *
+     * @return the result
+     */
+    public RawResponse<IdVerificationMethodsPricing> idVerificationMethods() {
+      return client.execute(idVerificationMethodsRequest(PricingIdVerificationMethodsParams.builder().build()), RequestOptions.none(), ID_VERIFICATION_METHODS_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #idVerificationMethods(PricingIdVerificationMethodsParams, RequestOptions)} with the raw response, without parameters, with the client's options.
+     *
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<IdVerificationMethodsPricing>> idVerificationMethodsAsync() {
+      return client.executeAsync(idVerificationMethodsRequest(PricingIdVerificationMethodsParams.builder().build()), RequestOptions.none(), ID_VERIFICATION_METHODS_RESPONSE);
     }
   }
 }
