@@ -4265,7 +4265,7 @@ public final class TransactionDetail extends JsonModel {
     }
 
     /**
-     * The <code>severity</code> field.
+     * The provider result's severity. On <code>WALLET_SCREENING</code> and <code>TRANSACTION_SCREENING</code> results, a low band with <code>payload.sanctions_hit</code> true is a sanctions hit, not a clear.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -4275,7 +4275,7 @@ public final class TransactionDetail extends JsonModel {
     }
 
     /**
-     * The <code>score</code> field.
+     * The provider result's 0-100 score. On <code>WALLET_SCREENING</code> and <code>TRANSACTION_SCREENING</code> results it is the screening provider's own risk grade; a sanctions hit, including exposure through the address's funds, is reported separately in <code>payload.sanctions_hit</code>.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -4368,7 +4368,7 @@ public final class TransactionDetail extends JsonModel {
       }
 
       /**
-       * The <code>severity</code> field.
+       * The provider result's severity. On <code>WALLET_SCREENING</code> and <code>TRANSACTION_SCREENING</code> results, a low band with <code>payload.sanctions_hit</code> true is a sanctions hit, not a clear.
        *
        * @param severity the value, or {@code null} to send JSON null
        * @return this builder
@@ -4378,7 +4378,7 @@ public final class TransactionDetail extends JsonModel {
       }
 
       /**
-       * The <code>score</code> field.
+       * The provider result's 0-100 score. On <code>WALLET_SCREENING</code> and <code>TRANSACTION_SCREENING</code> results it is the screening provider's own risk grade; a sanctions hit, including exposure through the address's funds, is reported separately in <code>payload.sanctions_hit</code>.
        *
        * @param score the value
        * @return this builder

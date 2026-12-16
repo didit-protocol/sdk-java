@@ -71,7 +71,7 @@ public final class WalletScreeningResult extends JsonModel {
   }
 
   /**
-   * Normalised 0-100 risk score. Higher means greater exposure to risky entities. Merkle Science grades an address 0-5, which maps to 0, 15, 35, 55, 75 or 95.
+   * Normalised 0-100 risk score: the screening provider's own risk grade for the screened address (a 0-5 grade maps to 0, 15, 35, 55, 75 or 95). Higher means higher risk. Exposure to sanctioned or other risky entities through the address's funds is reported separately, in <code>sanctions_hit</code>, <code>source_of_funds</code> and <code>destination_of_funds</code>, and a small indirect exposure may not raise the grade: an address can score 0 and still have <code>sanctions_hit</code> true.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -81,7 +81,7 @@ public final class WalletScreeningResult extends JsonModel {
   }
 
   /**
-   * Risk bucket derived from <code>risk_score</code>: <code>0-9</code> UNKNOWN, <code>10-39</code> LOW, <code>40-69</code> MEDIUM, <code>70-89</code> HIGH, <code>90-100</code> CRITICAL. <code>UNKNOWN</code> is the lowest band, not a separate no-data state: <code>risk_score</code> 0 (the common clean-address case) means no adverse assessment, while a non-zero score in the 1-9 range is a real but sub-LOW signal - read the <code>risk_score</code>, not just the band. Never treat <code>UNKNOWN</code> as an affirmative low-risk or clear rating; do not display it as a pass.
+   * Risk bucket derived from <code>risk_score</code>: <code>0-9</code> UNKNOWN, <code>10-39</code> LOW, <code>40-69</code> MEDIUM, <code>70-89</code> HIGH, <code>90-100</code> CRITICAL. <code>UNKNOWN</code> is the lowest band, not a separate no-data state: <code>risk_score</code> 0 (the common clean-address case) means no adverse assessment, while a non-zero score in the 1-9 range is a real but sub-LOW signal - read the <code>risk_score</code>, not just the band. Never treat <code>UNKNOWN</code> as an affirmative low-risk or clear rating; do not display it as a pass. A low band with <code>sanctions_hit</code> true is a sanctions hit, not a clear. On this result <code>sanctions_hit</code> alone does not tell a wallet that is itself sanctioned from one exposed to a sanctioned entity through its funds. This endpoint creates no transaction, so no rule runs on its result. When an address is screened on a recorded transaction, the preset rules make that distinction with the transaction's <code>custom_values.wallet_sanctioned</code>: Sanctions counterparty declines the transaction when it is true, and Sanctions exposure sends it to review when <code>sanctions_hit</code> is true and <code>custom_values.wallet_sanctioned</code> is not true.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -384,7 +384,7 @@ public final class WalletScreeningResult extends JsonModel {
     }
 
     /**
-     * Normalised 0-100 risk score. Higher means greater exposure to risky entities. Merkle Science grades an address 0-5, which maps to 0, 15, 35, 55, 75 or 95.
+     * Normalised 0-100 risk score: the screening provider's own risk grade for the screened address (a 0-5 grade maps to 0, 15, 35, 55, 75 or 95). Higher means higher risk. Exposure to sanctioned or other risky entities through the address's funds is reported separately, in <code>sanctions_hit</code>, <code>source_of_funds</code> and <code>destination_of_funds</code>, and a small indirect exposure may not raise the grade: an address can score 0 and still have <code>sanctions_hit</code> true.
      *
      * @param riskScore the value
      * @return this builder
@@ -394,7 +394,7 @@ public final class WalletScreeningResult extends JsonModel {
     }
 
     /**
-     * Risk bucket derived from <code>risk_score</code>: <code>0-9</code> UNKNOWN, <code>10-39</code> LOW, <code>40-69</code> MEDIUM, <code>70-89</code> HIGH, <code>90-100</code> CRITICAL. <code>UNKNOWN</code> is the lowest band, not a separate no-data state: <code>risk_score</code> 0 (the common clean-address case) means no adverse assessment, while a non-zero score in the 1-9 range is a real but sub-LOW signal - read the <code>risk_score</code>, not just the band. Never treat <code>UNKNOWN</code> as an affirmative low-risk or clear rating; do not display it as a pass.
+     * Risk bucket derived from <code>risk_score</code>: <code>0-9</code> UNKNOWN, <code>10-39</code> LOW, <code>40-69</code> MEDIUM, <code>70-89</code> HIGH, <code>90-100</code> CRITICAL. <code>UNKNOWN</code> is the lowest band, not a separate no-data state: <code>risk_score</code> 0 (the common clean-address case) means no adverse assessment, while a non-zero score in the 1-9 range is a real but sub-LOW signal - read the <code>risk_score</code>, not just the band. Never treat <code>UNKNOWN</code> as an affirmative low-risk or clear rating; do not display it as a pass. A low band with <code>sanctions_hit</code> true is a sanctions hit, not a clear. On this result <code>sanctions_hit</code> alone does not tell a wallet that is itself sanctioned from one exposed to a sanctioned entity through its funds. This endpoint creates no transaction, so no rule runs on its result. When an address is screened on a recorded transaction, the preset rules make that distinction with the transaction's <code>custom_values.wallet_sanctioned</code>: Sanctions counterparty declines the transaction when it is true, and Sanctions exposure sends it to review when <code>sanctions_hit</code> is true and <code>custom_values.wallet_sanctioned</code> is not true.
      *
      * @param severity the value
      * @return this builder
@@ -734,7 +734,7 @@ public final class WalletScreeningResult extends JsonModel {
   }
 
   /**
-   * Risk bucket derived from <code>risk_score</code>: <code>0-9</code> UNKNOWN, <code>10-39</code> LOW, <code>40-69</code> MEDIUM, <code>70-89</code> HIGH, <code>90-100</code> CRITICAL. <code>UNKNOWN</code> is the lowest band, not a separate no-data state: <code>risk_score</code> 0 (the common clean-address case) means no adverse assessment, while a non-zero score in the 1-9 range is a real but sub-LOW signal - read the <code>risk_score</code>, not just the band. Never treat <code>UNKNOWN</code> as an affirmative low-risk or clear rating; do not display it as a pass.
+   * Risk bucket derived from <code>risk_score</code>: <code>0-9</code> UNKNOWN, <code>10-39</code> LOW, <code>40-69</code> MEDIUM, <code>70-89</code> HIGH, <code>90-100</code> CRITICAL. <code>UNKNOWN</code> is the lowest band, not a separate no-data state: <code>risk_score</code> 0 (the common clean-address case) means no adverse assessment, while a non-zero score in the 1-9 range is a real but sub-LOW signal - read the <code>risk_score</code>, not just the band. Never treat <code>UNKNOWN</code> as an affirmative low-risk or clear rating; do not display it as a pass. A low band with <code>sanctions_hit</code> true is a sanctions hit, not a clear. On this result <code>sanctions_hit</code> alone does not tell a wallet that is itself sanctioned from one exposed to a sanctioned entity through its funds. This endpoint creates no transaction, so no rule runs on its result. When an address is screened on a recorded transaction, the preset rules make that distinction with the transaction's <code>custom_values.wallet_sanctioned</code>: Sanctions counterparty declines the transaction when it is true, and Sanctions exposure sends it to review when <code>sanctions_hit</code> is true and <code>custom_values.wallet_sanctioned</code> is not true.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
