@@ -91,7 +91,7 @@ public final class SessionsImportsCreateParams extends JsonModel {
   }
 
   /**
-   * Alternative to file upload. Must be an HTTPS URL resolving to a public address (private/loopback networks are rejected). Mutually exclusive with <code>file</code>.
+   * Alternative to file upload. Must be an HTTPS URL resolving to a public address (private/loopback networks are rejected). Redirects are not followed: a URL that answers with any 3xx status fails the import. Mutually exclusive with <code>file</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -244,7 +244,7 @@ public final class SessionsImportsCreateParams extends JsonModel {
     }
 
     /**
-     * Alternative to file upload. Must be an HTTPS URL resolving to a public address (private/loopback networks are rejected). Mutually exclusive with <code>file</code>.
+     * Alternative to file upload. Must be an HTTPS URL resolving to a public address (private/loopback networks are rejected). Redirects are not followed: a URL that answers with any 3xx status fails the import. Mutually exclusive with <code>file</code>.
      *
      * @param sourceFileUrl the value
      * @return this builder
