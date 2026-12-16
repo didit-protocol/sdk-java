@@ -237,7 +237,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
     }
 
     /**
-     * Derived from the results: <code>two_by_two</code> when ≥2 distinct services produced a full match (on the identification number, on full name + date of birth together, or on the address without contradictions); <code>one_by_one</code> otherwise. (The request field of the same name is deprecated and ignored.)
+     * Derived from the results: <code>two_by_two</code> when ≥2 distinct services produced a full match (on the identification number, on full name + date of birth together, or on the address without contradictions); <code>one_by_one</code> otherwise. <code>mex_sat_taxpayer_lists</code>, a screening, counts only when it is the only service named. <code>not_enabled</code> when the request named another service beside <code>mex_sat_taxpayer_lists</code> and only the screening returned a result. (The request field of the same name is deprecated and ignored.)
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -257,7 +257,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
     }
 
     /**
-     * Overall comparison result across the services that compared fields: any <code>full_match</code> → <code>full_match</code>; else any <code>partial_match</code> → <code>partial_match</code>; else <code>no_match</code>. Three results override the aggregate whatever another service returned: a rejected fingerprint comparison floors it to <code>no_match</code>, a fraud-list hit from the South Africa fraud screening floors it to <code>partial_match</code>, and a deceased flag that carries no compared fields floors it to <code>no_match</code> (a <code>DECEASED</code> answer that does compare fields, such as Brazil's death check, keeps its own comparison, and a deceased flag alone leaves <code>match_type</code> <code>null</code>). A rejected selfie (<code>validation.biometric: no_match</code>) is a per-service rule: it makes that service's comparison <code>no_match</code>, and another service's full match can still make the request <code>full_match</code>. A service that compared nothing (an <code>INCONCLUSIVE</code> answer, an outcome-only screening) does not contribute, so <code>match_type</code> can be <code>null</code>, or report another service's match while the inconclusive service still sends the request to review. It is a comparison, not the decision: read <code>status</code>.
+     * Overall comparison result across the services that compared fields: any <code>full_match</code> → <code>full_match</code>; else any <code>partial_match</code> → <code>partial_match</code>; else <code>no_match</code>. Three results override the aggregate whatever another service returned: a rejected fingerprint comparison floors it to <code>no_match</code>, a fraud-list hit from the South Africa fraud screening floors it to <code>partial_match</code>, and a deceased flag that carries no compared fields floors it to <code>no_match</code> (a <code>DECEASED</code> answer that does compare fields, such as Brazil's death check, keeps its own comparison, and a deceased flag alone leaves <code>match_type</code> <code>null</code>). A rejected selfie (<code>validation.biometric: no_match</code>) is a per-service rule: it makes that service's comparison <code>no_match</code>, and another service's full match can still make the request <code>full_match</code>. A service that compared nothing (an <code>INCONCLUSIVE</code> answer, an outcome-only screening) does not contribute, so <code>match_type</code> can be <code>null</code>, or report another service's match while the inconclusive service still sends the request to review. <code>mex_sat_taxpayer_lists</code>, a screening, counts only when it is the only service named. It is a comparison, not the decision: read <code>status</code>.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -267,7 +267,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
     }
 
     /**
-     * Shape depends on <code>save_api_request</code>. **<code>true</code> (default):** an array of per-service objects (<code>service_id</code>, <code>service_name</code>, <code>validation</code>, <code>outcome_code</code>, <code>outcome_detail</code>, <code>source_data</code>). **<code>false</code>:** a single flat object merging the field-level results of all services (<code>{"full_name": "full_match", ...}</code>). For Costa Rica (<code>cri_cedula</code>), a DIMEX or a cédula the electoral roll does not hold is looked up in the national taxpayer registry. When it holds the number, <code>source_data</code> carries the holder's <code>full_name</code> from the registry and <code>identification_number</code>, the identifier used for the lookup (no separate <code>first_name</code> or <code>last_name</code>). When neither register holds it, the service ends <code>INCONCLUSIVE</code> with empty <code>source_data</code>: the check goes to review and is not billed. It can also end <code>INVALID_DOCUMENT_FORMAT</code> (the registry rejected the number) or <code>REGISTRY_UNAVAILABLE</code> (no answer, not billed).
+     * Shape depends on <code>save_api_request</code>. **<code>true</code> (default):** an array of per-service objects (<code>service_id</code>, <code>service_name</code>, <code>validation</code>, <code>outcome_code</code>, <code>outcome_detail</code>, <code>source_data</code>). **<code>false</code>:** a single flat object merging the field-level results of all services (<code>{"full_name": "full_match", ...}</code>), except for a request that names <code>mex_sat_taxpayer_lists</code>, which gets the per-service array either way. For Costa Rica (<code>cri_cedula</code>), a DIMEX or a cédula the electoral roll does not hold is looked up in the national taxpayer registry. When it holds the number, <code>source_data</code> carries the holder's <code>full_name</code> from the registry and <code>identification_number</code>, the identifier used for the lookup (no separate <code>first_name</code> or <code>last_name</code>). When neither register holds it, the service ends <code>INCONCLUSIVE</code> with empty <code>source_data</code>: the check goes to review and is not billed. It can also end <code>INVALID_DOCUMENT_FORMAT</code> (the registry rejected the number) or <code>REGISTRY_UNAVAILABLE</code> (no answer, not billed).
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -307,7 +307,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
     }
 
     /**
-     * Fraction (0.0–1.0) of attempted services that produced a full match (on the identification number, on full name + date of birth together, or on the address without contradictions). **Only present when the request explicitly sent <code>services</code>.**
+     * Fraction (0.0–1.0) of attempted services that produced a full match (on the identification number, on full name + date of birth together, or on the address without contradictions). <code>mex_sat_taxpayer_lists</code>, a screening, counts only when it is the only service named. **Only present when the request explicitly sent <code>services</code>.**
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -350,7 +350,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
       }
 
       /**
-       * Derived from the results: <code>two_by_two</code> when ≥2 distinct services produced a full match (on the identification number, on full name + date of birth together, or on the address without contradictions); <code>one_by_one</code> otherwise. (The request field of the same name is deprecated and ignored.)
+       * Derived from the results: <code>two_by_two</code> when ≥2 distinct services produced a full match (on the identification number, on full name + date of birth together, or on the address without contradictions); <code>one_by_one</code> otherwise. <code>mex_sat_taxpayer_lists</code>, a screening, counts only when it is the only service named. <code>not_enabled</code> when the request named another service beside <code>mex_sat_taxpayer_lists</code> and only the screening returned a result. (The request field of the same name is deprecated and ignored.)
        *
        * @param validationType the value
        * @return this builder
@@ -370,7 +370,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
       }
 
       /**
-       * Overall comparison result across the services that compared fields: any <code>full_match</code> → <code>full_match</code>; else any <code>partial_match</code> → <code>partial_match</code>; else <code>no_match</code>. Three results override the aggregate whatever another service returned: a rejected fingerprint comparison floors it to <code>no_match</code>, a fraud-list hit from the South Africa fraud screening floors it to <code>partial_match</code>, and a deceased flag that carries no compared fields floors it to <code>no_match</code> (a <code>DECEASED</code> answer that does compare fields, such as Brazil's death check, keeps its own comparison, and a deceased flag alone leaves <code>match_type</code> <code>null</code>). A rejected selfie (<code>validation.biometric: no_match</code>) is a per-service rule: it makes that service's comparison <code>no_match</code>, and another service's full match can still make the request <code>full_match</code>. A service that compared nothing (an <code>INCONCLUSIVE</code> answer, an outcome-only screening) does not contribute, so <code>match_type</code> can be <code>null</code>, or report another service's match while the inconclusive service still sends the request to review. It is a comparison, not the decision: read <code>status</code>.
+       * Overall comparison result across the services that compared fields: any <code>full_match</code> → <code>full_match</code>; else any <code>partial_match</code> → <code>partial_match</code>; else <code>no_match</code>. Three results override the aggregate whatever another service returned: a rejected fingerprint comparison floors it to <code>no_match</code>, a fraud-list hit from the South Africa fraud screening floors it to <code>partial_match</code>, and a deceased flag that carries no compared fields floors it to <code>no_match</code> (a <code>DECEASED</code> answer that does compare fields, such as Brazil's death check, keeps its own comparison, and a deceased flag alone leaves <code>match_type</code> <code>null</code>). A rejected selfie (<code>validation.biometric: no_match</code>) is a per-service rule: it makes that service's comparison <code>no_match</code>, and another service's full match can still make the request <code>full_match</code>. A service that compared nothing (an <code>INCONCLUSIVE</code> answer, an outcome-only screening) does not contribute, so <code>match_type</code> can be <code>null</code>, or report another service's match while the inconclusive service still sends the request to review. <code>mex_sat_taxpayer_lists</code>, a screening, counts only when it is the only service named. It is a comparison, not the decision: read <code>status</code>.
        *
        * @param matchType the value, or {@code null} to send JSON null
        * @return this builder
@@ -380,7 +380,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
       }
 
       /**
-       * Shape depends on <code>save_api_request</code>. **<code>true</code> (default):** an array of per-service objects (<code>service_id</code>, <code>service_name</code>, <code>validation</code>, <code>outcome_code</code>, <code>outcome_detail</code>, <code>source_data</code>). **<code>false</code>:** a single flat object merging the field-level results of all services (<code>{"full_name": "full_match", ...}</code>). For Costa Rica (<code>cri_cedula</code>), a DIMEX or a cédula the electoral roll does not hold is looked up in the national taxpayer registry. When it holds the number, <code>source_data</code> carries the holder's <code>full_name</code> from the registry and <code>identification_number</code>, the identifier used for the lookup (no separate <code>first_name</code> or <code>last_name</code>). When neither register holds it, the service ends <code>INCONCLUSIVE</code> with empty <code>source_data</code>: the check goes to review and is not billed. It can also end <code>INVALID_DOCUMENT_FORMAT</code> (the registry rejected the number) or <code>REGISTRY_UNAVAILABLE</code> (no answer, not billed).
+       * Shape depends on <code>save_api_request</code>. **<code>true</code> (default):** an array of per-service objects (<code>service_id</code>, <code>service_name</code>, <code>validation</code>, <code>outcome_code</code>, <code>outcome_detail</code>, <code>source_data</code>). **<code>false</code>:** a single flat object merging the field-level results of all services (<code>{"full_name": "full_match", ...}</code>), except for a request that names <code>mex_sat_taxpayer_lists</code>, which gets the per-service array either way. For Costa Rica (<code>cri_cedula</code>), a DIMEX or a cédula the electoral roll does not hold is looked up in the national taxpayer registry. When it holds the number, <code>source_data</code> carries the holder's <code>full_name</code> from the registry and <code>identification_number</code>, the identifier used for the lookup (no separate <code>first_name</code> or <code>last_name</code>). When neither register holds it, the service ends <code>INCONCLUSIVE</code> with empty <code>source_data</code>: the check goes to review and is not billed. It can also end <code>INVALID_DOCUMENT_FORMAT</code> (the registry rejected the number) or <code>REGISTRY_UNAVAILABLE</code> (no answer, not billed).
        *
        * @param validations the value
        * @return this builder
@@ -420,7 +420,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
       }
 
       /**
-       * Fraction (0.0–1.0) of attempted services that produced a full match (on the identification number, on full name + date of birth together, or on the address without contradictions). **Only present when the request explicitly sent <code>services</code>.**
+       * Fraction (0.0–1.0) of attempted services that produced a full match (on the identification number, on full name + date of birth together, or on the address without contradictions). <code>mex_sat_taxpayer_lists</code>, a screening, counts only when it is the only service named. **Only present when the request explicitly sent <code>services</code>.**
        *
        * @param matchScore the value
        * @return this builder
@@ -491,7 +491,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
     }
 
     /**
-     * Derived from the results: <code>two_by_two</code> when ≥2 distinct services produced a full match (on the identification number, on full name + date of birth together, or on the address without contradictions); <code>one_by_one</code> otherwise. (The request field of the same name is deprecated and ignored.)
+     * Derived from the results: <code>two_by_two</code> when ≥2 distinct services produced a full match (on the identification number, on full name + date of birth together, or on the address without contradictions); <code>one_by_one</code> otherwise. <code>mex_sat_taxpayer_lists</code>, a screening, counts only when it is the only service named. <code>not_enabled</code> when the request named another service beside <code>mex_sat_taxpayer_lists</code> and only the screening returned a result. (The request field of the same name is deprecated and ignored.)
      *
      * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
      */
@@ -502,7 +502,10 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
       /** The value {@code "two_by_two"}. */
       public static final ValidationType TWO_BY_TWO = new ValidationType("two_by_two");
 
-      private static final List<ValidationType> KNOWN_VALUES = List.of(ONE_BY_ONE, TWO_BY_TWO);
+      /** The value {@code "not_enabled"}. */
+      public static final ValidationType NOT_ENABLED = new ValidationType("not_enabled");
+
+      private static final List<ValidationType> KNOWN_VALUES = List.of(ONE_BY_ONE, TWO_BY_TWO, NOT_ENABLED);
 
       private ValidationType(String value) {
         super(value);
@@ -534,7 +537,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
     }
 
     /**
-     * Overall comparison result across the services that compared fields: any <code>full_match</code> → <code>full_match</code>; else any <code>partial_match</code> → <code>partial_match</code>; else <code>no_match</code>. Three results override the aggregate whatever another service returned: a rejected fingerprint comparison floors it to <code>no_match</code>, a fraud-list hit from the South Africa fraud screening floors it to <code>partial_match</code>, and a deceased flag that carries no compared fields floors it to <code>no_match</code> (a <code>DECEASED</code> answer that does compare fields, such as Brazil's death check, keeps its own comparison, and a deceased flag alone leaves <code>match_type</code> <code>null</code>). A rejected selfie (<code>validation.biometric: no_match</code>) is a per-service rule: it makes that service's comparison <code>no_match</code>, and another service's full match can still make the request <code>full_match</code>. A service that compared nothing (an <code>INCONCLUSIVE</code> answer, an outcome-only screening) does not contribute, so <code>match_type</code> can be <code>null</code>, or report another service's match while the inconclusive service still sends the request to review. It is a comparison, not the decision: read <code>status</code>.
+     * Overall comparison result across the services that compared fields: any <code>full_match</code> → <code>full_match</code>; else any <code>partial_match</code> → <code>partial_match</code>; else <code>no_match</code>. Three results override the aggregate whatever another service returned: a rejected fingerprint comparison floors it to <code>no_match</code>, a fraud-list hit from the South Africa fraud screening floors it to <code>partial_match</code>, and a deceased flag that carries no compared fields floors it to <code>no_match</code> (a <code>DECEASED</code> answer that does compare fields, such as Brazil's death check, keeps its own comparison, and a deceased flag alone leaves <code>match_type</code> <code>null</code>). A rejected selfie (<code>validation.biometric: no_match</code>) is a per-service rule: it makes that service's comparison <code>no_match</code>, and another service's full match can still make the request <code>full_match</code>. A service that compared nothing (an <code>INCONCLUSIVE</code> answer, an outcome-only screening) does not contribute, so <code>match_type</code> can be <code>null</code>, or report another service's match while the inconclusive service still sends the request to review. <code>mex_sat_taxpayer_lists</code>, a screening, counts only when it is the only service named. It is a comparison, not the decision: read <code>status</code>.
      *
      * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
      */
@@ -580,7 +583,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
     }
 
     /**
-     * Shape depends on <code>save_api_request</code>. **<code>true</code> (default):** an array of per-service objects (<code>service_id</code>, <code>service_name</code>, <code>validation</code>, <code>outcome_code</code>, <code>outcome_detail</code>, <code>source_data</code>). **<code>false</code>:** a single flat object merging the field-level results of all services (<code>{"full_name": "full_match", ...}</code>). For Costa Rica (<code>cri_cedula</code>), a DIMEX or a cédula the electoral roll does not hold is looked up in the national taxpayer registry. When it holds the number, <code>source_data</code> carries the holder's <code>full_name</code> from the registry and <code>identification_number</code>, the identifier used for the lookup (no separate <code>first_name</code> or <code>last_name</code>). When neither register holds it, the service ends <code>INCONCLUSIVE</code> with empty <code>source_data</code>: the check goes to review and is not billed. It can also end <code>INVALID_DOCUMENT_FORMAT</code> (the registry rejected the number) or <code>REGISTRY_UNAVAILABLE</code> (no answer, not billed).
+     * Shape depends on <code>save_api_request</code>. **<code>true</code> (default):** an array of per-service objects (<code>service_id</code>, <code>service_name</code>, <code>validation</code>, <code>outcome_code</code>, <code>outcome_detail</code>, <code>source_data</code>). **<code>false</code>:** a single flat object merging the field-level results of all services (<code>{"full_name": "full_match", ...}</code>), except for a request that names <code>mex_sat_taxpayer_lists</code>, which gets the per-service array either way. For Costa Rica (<code>cri_cedula</code>), a DIMEX or a cédula the electoral roll does not hold is looked up in the national taxpayer registry. When it holds the number, <code>source_data</code> carries the holder's <code>full_name</code> from the registry and <code>identification_number</code>, the identifier used for the lookup (no separate <code>first_name</code> or <code>last_name</code>). When neither register holds it, the service ends <code>INCONCLUSIVE</code> with empty <code>source_data</code>: the check goes to review and is not billed. It can also end <code>INVALID_DOCUMENT_FORMAT</code> (the registry rejected the number) or <code>REGISTRY_UNAVAILABLE</code> (no answer, not billed).
      *
      * <p>One of: {@code List}, {@code Variant2}. Check with the {@code is...}
      * methods and read with the {@code as...} methods.
@@ -641,7 +644,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
       /**
        * Whether this value is a {@code Variant2}.
        *
-       * Merged field-level results (stateless <code>save_api_request=false</code> shape).
+       * Merged field-level results (stateless <code>save_api_request=false</code> shape, except for a request that names <code>mex_sat_taxpayer_lists</code>).
        *
        * @return true when it matches
        */
@@ -659,7 +662,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
       }
 
       /**
-       * Per-service validation result (returned when <code>save_api_request=true</code>, the default).
+       * Per-service validation result (returned when <code>save_api_request=true</code>, the default, and for any request that names <code>mex_sat_taxpayer_lists</code>).
        */
       public static final class ListValue extends JsonModel {
         private static final Set<String> KNOWN_FIELDS = Set.of("service_id", "service_name", "validation", "outcome_code", "outcome_detail", "source_data");

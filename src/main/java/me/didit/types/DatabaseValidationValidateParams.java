@@ -178,7 +178,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
   }
 
   /**
-   * Tax identification number. Used by: BRA (CPF, 11 digits). Consider <code>identification_number</code> instead.
+   * Tax identification number. Used by: BRA (CPF, 11 digits), MEX (RFC, 12 characters for a company or 13 for an individual: required by <code>mex_tax_status_certificate</code>, and the RFC <code>mex_sat_taxpayer_lists</code> screens). Outside Mexico, consider <code>identification_number</code> instead; for Mexico send the RFC here, because <code>identification_number</code> maps to <code>personal_number</code> (the CURP).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -188,7 +188,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
   }
 
   /**
-   * Document number. Used by: ARG (DNI), BOL (CI), GTM (DPI), HND (DNI), PRY (CI), SLV (DUI), VEN (Cédula). Consider <code>identification_number</code> instead.
+   * Document number. Used by: ARG (DNI), BOL (CI), GTM (DPI), HND (DNI), PRY (CI), SLV (DUI), VEN (Cédula), MEX (<code>mex_tax_status_certificate</code>: the tax status certificate's idCIF, the 11 digits printed next to its QR code, or the content of that QR code, which must be SAT's validator link; send it with <code>tax_number</code>). Outside Mexico, consider <code>identification_number</code> instead; for Mexico send the idCIF or the QR content here, because <code>identification_number</code> maps to <code>personal_number</code> (the CURP).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -858,7 +858,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
   }
 
   /**
-   * Persist the validation as a session (console visibility, decision endpoint, <code>status.updated</code> webhook). Also changes the <code>validations</code> response shape: per-service objects when <code>true</code> (default), a merged field map when <code>false</code>.
+   * Persist the validation as a session (console visibility, decision endpoint, <code>status.updated</code> webhook). Also changes the <code>validations</code> response shape: per-service objects when <code>true</code> (default), a merged field map when <code>false</code> (a request that names <code>mex_sat_taxpayer_lists</code> gets the per-service objects either way).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1033,7 +1033,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
     }
 
     /**
-     * Tax identification number. Used by: BRA (CPF, 11 digits). Consider <code>identification_number</code> instead.
+     * Tax identification number. Used by: BRA (CPF, 11 digits), MEX (RFC, 12 characters for a company or 13 for an individual: required by <code>mex_tax_status_certificate</code>, and the RFC <code>mex_sat_taxpayer_lists</code> screens). Outside Mexico, consider <code>identification_number</code> instead; for Mexico send the RFC here, because <code>identification_number</code> maps to <code>personal_number</code> (the CURP).
      *
      * @param taxNumber the value
      * @return this builder
@@ -1043,7 +1043,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
     }
 
     /**
-     * Document number. Used by: ARG (DNI), BOL (CI), GTM (DPI), HND (DNI), PRY (CI), SLV (DUI), VEN (Cédula). Consider <code>identification_number</code> instead.
+     * Document number. Used by: ARG (DNI), BOL (CI), GTM (DPI), HND (DNI), PRY (CI), SLV (DUI), VEN (Cédula), MEX (<code>mex_tax_status_certificate</code>: the tax status certificate's idCIF, the 11 digits printed next to its QR code, or the content of that QR code, which must be SAT's validator link; send it with <code>tax_number</code>). Outside Mexico, consider <code>identification_number</code> instead; for Mexico send the idCIF or the QR content here, because <code>identification_number</code> maps to <code>personal_number</code> (the CURP).
      *
      * @param documentNumber the value
      * @return this builder
@@ -1713,7 +1713,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
     }
 
     /**
-     * Persist the validation as a session (console visibility, decision endpoint, <code>status.updated</code> webhook). Also changes the <code>validations</code> response shape: per-service objects when <code>true</code> (default), a merged field map when <code>false</code>.
+     * Persist the validation as a session (console visibility, decision endpoint, <code>status.updated</code> webhook). Also changes the <code>validations</code> response shape: per-service objects when <code>true</code> (default), a merged field map when <code>false</code> (a request that names <code>mex_sat_taxpayer_lists</code> gets the per-service objects either way).
      *
      * @param saveApiRequest the value
      * @return this builder
