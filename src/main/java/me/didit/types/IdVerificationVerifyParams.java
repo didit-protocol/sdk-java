@@ -101,7 +101,7 @@ public final class IdVerificationVerifyParams extends JsonModel {
   }
 
   /**
-   * Accepted and validated (1–120) but <b>currently not applied</b> by this endpoint — it never produces a <code>MINIMUM_AGE_NOT_MET</code> warning from this field. Enforce age rules from the returned <code>date_of_birth</code>/<code>age</code>, or use a verification-session workflow with age restrictions.
+   * Minimum age (1–120) the holder must meet. Omit this form field to skip the age check. With a live key, every usable age from the document must meet the minimum. The check uses a valid MRZ birth date and the printed date when it differs or there is no valid MRZ. A birth date derived from another field, such as an Austrian health insurance number, also counts. The check discards readings that give an age above 110 and uses the remaining evidence. If any usable age falls below the minimum, the response is <code>Declined</code> with <code>MINIMUM_AGE_NOT_MET</code>. The same warning applies if the document has no printed birth date and proves no age through other fields, or if all readings are implausible. Its <code>additional_data</code> contains <code>min_age_allowed</code> and <code>user_age</code> (the lowest usable age, or <code>null</code> if none). If an expected birth date could not be read and no usable age is available, the response is <code>Declined</code> with <code>DATE_OF_BIRTH_NOT_DETECTED</code>. Sandbox API keys validate this field but ignore it and return the same <code>Approved</code> mock card.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -284,7 +284,7 @@ public final class IdVerificationVerifyParams extends JsonModel {
     }
 
     /**
-     * Accepted and validated (1–120) but <b>currently not applied</b> by this endpoint — it never produces a <code>MINIMUM_AGE_NOT_MET</code> warning from this field. Enforce age rules from the returned <code>date_of_birth</code>/<code>age</code>, or use a verification-session workflow with age restrictions.
+     * Minimum age (1–120) the holder must meet. Omit this form field to skip the age check. With a live key, every usable age from the document must meet the minimum. The check uses a valid MRZ birth date and the printed date when it differs or there is no valid MRZ. A birth date derived from another field, such as an Austrian health insurance number, also counts. The check discards readings that give an age above 110 and uses the remaining evidence. If any usable age falls below the minimum, the response is <code>Declined</code> with <code>MINIMUM_AGE_NOT_MET</code>. The same warning applies if the document has no printed birth date and proves no age through other fields, or if all readings are implausible. Its <code>additional_data</code> contains <code>min_age_allowed</code> and <code>user_age</code> (the lowest usable age, or <code>null</code> if none). If an expected birth date could not be read and no usable age is available, the response is <code>Declined</code> with <code>DATE_OF_BIRTH_NOT_DETECTED</code>. Sandbox API keys validate this field but ignore it and return the same <code>Approved</code> mock card.
      *
      * @param minimumAge the value, or {@code null} to send JSON null
      * @return this builder
