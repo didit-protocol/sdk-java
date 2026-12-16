@@ -95,7 +95,7 @@ public final class DigitalIdWalletApiWalletVerificationResult extends JsonModel 
   }
 
   /**
-   * Stable machine-readable code when the sign-in did not complete. For UAE PASS, <code>client_changed</code> means the application's own UAE PASS client was disabled, deleted or replaced while the person was signing in: the sign-in fails and the workflow's fallback applies.
+   * Stable machine-readable code when the sign-in did not complete. For UAE PASS, <code>client_changed</code> means the application's own UAE PASS client was disabled, deleted or replaced while the person was signing in: the sign-in fails and the workflow's fallback applies. For live Digital Credentials verification, a malformed credential returns a failed result with an error code, not an HTTP error: <code>cose_algorithm_unsupported</code> when the issuer's signature algorithm is missing, not an integer or unsupported, <code>device_signature_invalid</code> when the device signature's algorithm is unsupported or malformed, and <code>issuer_chain_malformed</code> when an issuer certificate cannot be read. Sandbox submissions follow <code>sandbox_scenario</code> instead.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -262,7 +262,7 @@ public final class DigitalIdWalletApiWalletVerificationResult extends JsonModel 
     }
 
     /**
-     * Stable machine-readable code when the sign-in did not complete. For UAE PASS, <code>client_changed</code> means the application's own UAE PASS client was disabled, deleted or replaced while the person was signing in: the sign-in fails and the workflow's fallback applies.
+     * Stable machine-readable code when the sign-in did not complete. For UAE PASS, <code>client_changed</code> means the application's own UAE PASS client was disabled, deleted or replaced while the person was signing in: the sign-in fails and the workflow's fallback applies. For live Digital Credentials verification, a malformed credential returns a failed result with an error code, not an HTTP error: <code>cose_algorithm_unsupported</code> when the issuer's signature algorithm is missing, not an integer or unsupported, <code>device_signature_invalid</code> when the device signature's algorithm is unsupported or malformed, and <code>issuer_chain_malformed</code> when an issuer certificate cannot be read. Sandbox submissions follow <code>sandbox_scenario</code> instead.
      *
      * @param error the value, or {@code null} to send JSON null
      * @return this builder
