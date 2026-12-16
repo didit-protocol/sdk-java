@@ -155,7 +155,7 @@ public final class DigitalIdWalletApiWalletVerificationResult extends JsonModel 
   }
 
   /**
-   * The attributes the wallet shared, keyed as the wallet's catalog entry lists them. A UAE PASS sign-in returns the verified identity attributes <code>name_ar</code>, <code>emirates_id_number</code> (absent for visitors), <code>nationality</code>, <code>gender</code>, <code>document_type</code>, <code>document_issue_date</code>, <code>document_expiry_date</code> and <code>user_type</code> (<code>SOP2</code> or <code>SOP3</code>), alongside the normalized <code>full_name</code> and <code>date_of_birth</code>, and never the UAE PASS UUID.
+   * The attributes the wallet shared, keyed as the wallet sent them (MitID sends <code>name</code>, <code>birthdate</code>, <code>uuid</code> and <code>sub</code>, among others; the normalized <code>full_name</code> and <code>date_of_birth</code> are on the ID verification result). A UAE PASS sign-in returns the verified identity attributes <code>name_ar</code>, <code>emirates_id_number</code> (absent for visitors), <code>nationality</code>, <code>gender</code>, <code>document_type</code>, <code>document_issue_date</code>, <code>document_expiry_date</code> and <code>user_type</code> (<code>SOP2</code> or <code>SOP3</code>), alongside the normalized <code>full_name</code> and <code>date_of_birth</code>, and never the UAE PASS UUID.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -322,7 +322,7 @@ public final class DigitalIdWalletApiWalletVerificationResult extends JsonModel 
     }
 
     /**
-     * The attributes the wallet shared, keyed as the wallet's catalog entry lists them. A UAE PASS sign-in returns the verified identity attributes <code>name_ar</code>, <code>emirates_id_number</code> (absent for visitors), <code>nationality</code>, <code>gender</code>, <code>document_type</code>, <code>document_issue_date</code>, <code>document_expiry_date</code> and <code>user_type</code> (<code>SOP2</code> or <code>SOP3</code>), alongside the normalized <code>full_name</code> and <code>date_of_birth</code>, and never the UAE PASS UUID.
+     * The attributes the wallet shared, keyed as the wallet sent them (MitID sends <code>name</code>, <code>birthdate</code>, <code>uuid</code> and <code>sub</code>, among others; the normalized <code>full_name</code> and <code>date_of_birth</code> are on the ID verification result). A UAE PASS sign-in returns the verified identity attributes <code>name_ar</code>, <code>emirates_id_number</code> (absent for visitors), <code>nationality</code>, <code>gender</code>, <code>document_type</code>, <code>document_issue_date</code>, <code>document_expiry_date</code> and <code>user_type</code> (<code>SOP2</code> or <code>SOP3</code>), alongside the normalized <code>full_name</code> and <code>date_of_birth</code>, and never the UAE PASS UUID.
      *
      * @param attributes the value, or {@code null} to send JSON null
      * @return this builder
