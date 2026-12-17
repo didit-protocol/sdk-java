@@ -131,7 +131,9 @@ class SpecSyncWorkflowTest(unittest.TestCase):
         loaded = yaml.load(WORKFLOW.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
         self.steps = loaded["jobs"]["sync"]["steps"]
         self.push = next(
-            s for s in self.steps if s.get("name") == "Push the branch and open or update the pull request"
+            s
+            for s in self.steps
+            if s.get("name") == "Push the branch and open or update the pull request"
         )
 
     def test_a_passing_sync_runs_the_script_on_the_existing_pull_request(self):
