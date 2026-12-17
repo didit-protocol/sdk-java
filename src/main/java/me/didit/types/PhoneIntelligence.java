@@ -64,7 +64,7 @@ public final class PhoneIntelligence extends JsonModel {
   }
 
   /**
-   * <code>Low</code>, <code>Medium</code> or <code>High</code>, derived from the score.
+   * Risk of the line type (for example mobile versus VoIP): <code>Low</code>, <code>Medium</code> or <code>High</code>. Reported on its own, not derived from <code>score</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -74,7 +74,7 @@ public final class PhoneIntelligence extends JsonModel {
   }
 
   /**
-   * Inverse of the score, for dashboards that prefer higher is better.
+   * Line trust on a 0-100 scale where higher is more trusted. It is not derived from <code>score</code>: it counts the line risk flags found (short tenure, porting, unstable network) and can only be <code>100</code> (no flags), <code>67</code>, <code>33</code> or <code>0</code> (highest-risk band); each step down means more flags. A low <code>score</code> with a trust index of <code>100</code> is consistent. <code>null</code> when the signal is unavailable.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -84,7 +84,7 @@ public final class PhoneIntelligence extends JsonModel {
   }
 
   /**
-   * Stability of the line's network.
+   * Stability of the line on its network, from <code>0</code> to <code>8</code>, where higher means a longer-held, more stable line and lower means a newer or less stable one. Returned as received from the network data. <code>null</code> when unavailable.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -177,7 +177,7 @@ public final class PhoneIntelligence extends JsonModel {
     }
 
     /**
-     * <code>Low</code>, <code>Medium</code> or <code>High</code>, derived from the score.
+     * Risk of the line type (for example mobile versus VoIP): <code>Low</code>, <code>Medium</code> or <code>High</code>. Reported on its own, not derived from <code>score</code>.
      *
      * @param phoneTypeRisk the value, or {@code null} to send JSON null
      * @return this builder
@@ -187,7 +187,7 @@ public final class PhoneIntelligence extends JsonModel {
     }
 
     /**
-     * Inverse of the score, for dashboards that prefer higher is better.
+     * Line trust on a 0-100 scale where higher is more trusted. It is not derived from <code>score</code>: it counts the line risk flags found (short tenure, porting, unstable network) and can only be <code>100</code> (no flags), <code>67</code>, <code>33</code> or <code>0</code> (highest-risk band); each step down means more flags. A low <code>score</code> with a trust index of <code>100</code> is consistent. <code>null</code> when the signal is unavailable.
      *
      * @param phoneTrustIndex the value, or {@code null} to send JSON null
      * @return this builder
@@ -197,7 +197,7 @@ public final class PhoneIntelligence extends JsonModel {
     }
 
     /**
-     * Stability of the line's network.
+     * Stability of the line on its network, from <code>0</code> to <code>8</code>, where higher means a longer-held, more stable line and lower means a newer or less stable one. Returned as received from the network data. <code>null</code> when unavailable.
      *
      * @param networkStabilityIndex the value, or {@code null} to send JSON null
      * @return this builder
