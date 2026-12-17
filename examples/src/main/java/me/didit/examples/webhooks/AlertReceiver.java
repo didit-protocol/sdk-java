@@ -62,15 +62,18 @@ public final class AlertReceiver {
       }
       AlertEvent alert;
       try {
-        alert = Webhooks.verifyAlert(body, exchange.getRequestHeaders()::getFirst, options);
+        alert = Webhooks.verifyAlert(body, exchange.getRequestHeaders(), options);
       } catch (WebhookVerificationException e) {
         // 400, not 401: 401, 403, 404 and 410 mark the destination for reconnection.
         exchange.sendResponseHeaders(400, -1);
         return;
       }
-      // Retries carry the same alertId(): handle each alert once.
-      if (alert.alertId().map(seen::add).orElse(true)) {
-        handle(alert);
+      // Remember only successful deliveries so a failed handler can be retried.
+      synchronized (seen) {
+        if (!alert.alertId().map(seen::contains).orElse(false)) {
+          handle(alert);
+          alert.alertId().ifPresent(seen::add);
+        }
       }
       exchange.sendResponseHeaders(204, -1);
     } finally {

@@ -240,6 +240,7 @@ final class AlertWebhooksTest {
     Map<String, String> h = sign(body, now, SECRET);
     assertInstanceOf(TestAlertEvent.class, Webhooks.verifyAlert(bytes(body), h, SECRET));
     Didit client = Didit.builder().environment(name -> null).build();
+    assertInstanceOf(TestAlertEvent.class, client.webhooks().verifyAlert(bytes(body), h, at(now)));
     assertInstanceOf(TestAlertEvent.class, client.webhooks().verifyAlert(bytes(body), h, SECRET));
     assertInstanceOf(
         TestAlertEvent.class,
@@ -254,6 +255,28 @@ final class AlertWebhooksTest {
     lower.put("x-timestamp", List.of(signed.get("X-Timestamp")));
     lower.put("x-signature-v2", signed.get("X-Signature-V2"));
     assertInstanceOf(TestAlertEvent.class, Webhooks.verifyAlert(bytes(body), lower, at(TIMESTAMP)));
+  }
+
+  @Test
+  void rejectsDuplicateSigningHeaders() {
+    String body = example(TestAlertEvent.TYPE).get("body").textValue();
+    Map<String, String> signed = sign(body, TIMESTAMP, SECRET);
+    Map<String, Object> headers = new LinkedHashMap<>(signed);
+    String signature = signed.get("X-Signature-V2");
+    headers.put("X-Signature-V2", List.of(signature, signature));
+    assertEquals(
+        Reason.INVALID_SIGNATURE,
+        assertThrows(
+                WebhookVerificationException.class,
+                () -> Webhooks.verifyAlert(bytes(body), headers, at(TIMESTAMP)))
+            .reason());
+    headers.put("x-timestamp", signed.get("X-Timestamp"));
+    assertEquals(
+        Reason.MISSING_TIMESTAMP,
+        assertThrows(
+                WebhookVerificationException.class,
+                () -> Webhooks.verifyAlert(bytes(body), headers, at(TIMESTAMP)))
+            .reason());
   }
 
   @Test
@@ -491,6 +514,12 @@ final class AlertWebhooksTest {
     java.util.Arrays.fill(raw, (byte) ' ');
     AlertEvent alert = Webhooks.parseVerifiedAlert(authenticated);
     assertEquals(Optional.of("alt_000000000000000c"), alert.alertId());
+  }
+
+  @Test
+  void rejectsNullAlertOptions() {
+    assertThrows(ConfigurationException.class, () -> VerifyOptions.alertBuilder().secrets(null));
+    assertThrows(ConfigurationException.class, () -> VerifyOptions.alertBuilder().tolerance(null));
   }
 
   @Test

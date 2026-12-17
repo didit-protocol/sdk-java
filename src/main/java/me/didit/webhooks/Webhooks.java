@@ -45,8 +45,9 @@ import org.jspecify.annotations.Nullable;
  * }
  * }</pre>
  *
- * <p>Verify the raw body whenever your framework gives access to it. {@code X-Signature-V2} also
- * survives middleware that re-encodes JSON, and {@link #verifyParsed} checks only that one.
+ * <p>For verification webhooks, {@link #verifyParsed} checks the canonical JSON signature when
+ * middleware re-encodes the body. Alert webhooks always require the original bytes. See {@link
+ * #verifyAlert(byte[], Map, String)}.
  */
 public final class Webhooks {
   /** The signature headers, current secret first. */
@@ -423,7 +424,7 @@ public final class Webhooks {
       throw new WebhookVerificationException(
           Reason.TIMESTAMP_OUT_OF_TOLERANCE, "The alert timestamp is out of range");
     }
-    checkFreshness(new BigInteger(timestamp.substring(first)), options);
+    checkAlertFreshness(new BigInteger(timestamp.substring(first)), options);
     String signature = headers.apply(SIGNATURE_V2);
     if (signature == null || signature.isEmpty()) {
       throw new WebhookVerificationException(
@@ -622,15 +623,69 @@ public final class Webhooks {
       throw new WebhookVerificationException(
           Reason.MISSING_TIMESTAMP, "The body has no integer timestamp");
     }
-    BigInteger timestamp = value.bigIntegerValue();
-    if (header != null && (!isDigits1To20(header) || !new BigInteger(header).equals(timestamp))) {
-      throw new WebhookVerificationException(
-          Reason.TIMESTAMP_MISMATCH, "X-Timestamp differs from the body's timestamp");
+    long nowSec = options.clock().instant().getEpochSecond();
+    long tolSec = options.tolerance().toSeconds();
+    if (value.canConvertToLong()) {
+      long ts = value.longValue();
+      if (header != null) {
+        if (!isDigits1To20(header) || !matchesLongDecimal(header, ts)) {
+          throw new WebhookVerificationException(
+              Reason.TIMESTAMP_MISMATCH, "X-Timestamp differs from the body's timestamp");
+        }
+      }
+      if (exceedsTolerance(nowSec, ts, tolSec)) {
+        throw new WebhookVerificationException(
+            Reason.TIMESTAMP_OUT_OF_TOLERANCE,
+            "The delivery timestamp is more than " + tolSec + " seconds from now");
+      }
+      return;
     }
-    checkFreshness(timestamp, options);
+    BigInteger timestamp = value.bigIntegerValue();
+    if (header != null) {
+      if (!isDigits1To20(header) || !new BigInteger(header).equals(timestamp)) {
+        throw new WebhookVerificationException(
+            Reason.TIMESTAMP_MISMATCH, "X-Timestamp differs from the body's timestamp");
+      }
+    }
+    BigInteger now = BigInteger.valueOf(nowSec);
+    BigInteger tolerance = BigInteger.valueOf(tolSec);
+    if (now.subtract(timestamp).abs().compareTo(tolerance) > 0) {
+      throw new WebhookVerificationException(
+          Reason.TIMESTAMP_OUT_OF_TOLERANCE,
+          "The delivery timestamp is more than " + tolerance + " seconds from now");
+    }
   }
 
-  private static void checkFreshness(BigInteger timestamp, VerifyOptions options) {
+  private static boolean matchesLongDecimal(String digits, long expected) {
+    if (expected < 0) {
+      return false;
+    }
+    // Strip leading zeros if any (BigInteger("00123") == 123).
+    int start = 0;
+    while (start < digits.length() - 1 && digits.charAt(start) == '0') {
+      start++;
+    }
+    int len = digits.length() - start;
+    if (len > 19) {
+      return false;
+    }
+    try {
+      return Long.parseLong(digits, start, digits.length(), 10) == expected;
+    } catch (NumberFormatException e) {
+      return false;
+    }
+  }
+
+  private static boolean exceedsTolerance(long now, long ts, long tolerance) {
+    if (now >= ts) {
+      long diff = now - ts;
+      return diff < 0 || diff > tolerance;
+    }
+    long diff = ts - now;
+    return diff < 0 || diff > tolerance;
+  }
+
+  private static void checkAlertFreshness(BigInteger timestamp, VerifyOptions options) {
     Instant now = options.clock().instant();
     Duration tolerance = options.tolerance();
     BigDecimal difference =
@@ -788,19 +843,28 @@ public final class Webhooks {
     return trimmed.isEmpty() ? null : trimmed;
   }
 
-  /**
-   * Header lookup over a map: names compare without case, the first matching entry wins, and a list
-   * value gives its first item.
-   */
+  /** Alert signing headers must occur exactly once, including across case variants. */
   static Function<String, @Nullable String> lookup(Map<String, ?> headers) {
     Objects.requireNonNull(headers, "headers");
     return name -> {
+      String result = null;
+      boolean found = false;
       for (Map.Entry<String, ?> entry : headers.entrySet()) {
-        if (entry.getKey() != null && entry.getKey().equalsIgnoreCase(name)) {
-          return first(entry.getValue());
+        if (!name.equalsIgnoreCase(entry.getKey())) {
+          continue;
         }
+        Object value = entry.getValue();
+        if (found
+            || (value instanceof Collection && ((Collection<?>) value).size() > 1)
+            || (value instanceof String[] && ((String[]) value).length > 1)) {
+          throw new WebhookVerificationException(
+              TIMESTAMP.equals(name) ? Reason.MISSING_TIMESTAMP : Reason.INVALID_SIGNATURE,
+              "Multiple values for " + name);
+        }
+        found = true;
+        result = first(value);
       }
-      return null;
+      return result;
     };
   }
 

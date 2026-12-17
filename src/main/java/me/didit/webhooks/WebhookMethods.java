@@ -75,6 +75,18 @@ public abstract class WebhookMethods {
   }
 
   /**
+   * Verifies an alert using a header map and custom options.
+   *
+   * @param rawBody the request body exactly as received
+   * @param headers the request headers
+   * @param options the secrets and tolerance
+   * @return the typed alert
+   */
+  public final AlertEvent verifyAlert(byte[] rawBody, Map<String, ?> headers, VerifyOptions options) {
+    return Webhooks.verifyAlert(rawBody, headers, options);
+  }
+
+  /**
    * Verifies an alert webhook delivery. See {@link Webhooks#verifyAlert(byte[], Function,
    * VerifyOptions)}.
    *
