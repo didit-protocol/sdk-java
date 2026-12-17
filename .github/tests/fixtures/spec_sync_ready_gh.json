@@ -1280,6 +1280,20 @@
     "stderr": "GraphQL: Resource not accessible by integration (markPullRequestReadyForReview)\n"
    },
    "expect": "fail-after-ready"
+  },
+  "21": {
+   "case": "timeline lookup returns an empty object",
+   "view": {
+    "stdout": "true app/github-actions\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "timeline": {
+    "stdout": "{}\n",
+    "stderr": "",
+    "exit": 0
+   },
+   "expect": "fail"
   }
  }
 }

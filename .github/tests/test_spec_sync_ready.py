@@ -120,6 +120,7 @@ class SpecSyncReadyTest(unittest.TestCase):
             "labelled automation draft, a maintainer's conversion on the second page": "left",
             "timeline lookup fails on a known draft": "fail",
             "timeline lookup returns an error object": "fail",
+            "timeline lookup returns an empty object": "fail",
         }.items():
             self.assertEqual(cases.get(name), expect, name)
 
