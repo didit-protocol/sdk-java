@@ -115,6 +115,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SPEC_SYNC_TOKEN || github.token }}
           PUSH_TOKEN: ${{ secrets.SPEC_SYNC_TOKEN || github.token }}
+          # Labels a draft this sync opens, so the label event's actor is github-actions[bot]
+          # even when SPEC_SYNC_TOKEN opened the pull request (.github/scripts/spec-sync-ready.sh).
+          ACTIONS_TOKEN: ${{ github.token }}
           SEEN_HEAD: ${{ steps.guard.outputs.head }}
           TYPE: ${{ steps.sync.outputs.type }}
           DATE: ${{ steps.sync.outputs.date }}
@@ -200,7 +203,12 @@ jobs:
           elif [ "$CHECKS" = "success" ]; then
             gh pr create --base "$BASE" --head "$SYNC_BRANCH" --title "$title" --body-file "$body"
           else
-            gh pr create --base "$BASE" --head "$SYNC_BRANCH" --title "$title" --body-file "$body" --draft
+            url=$(gh pr create --base "$BASE" --head "$SYNC_BRANCH" --title "$title" --body-file "$body" --draft)
+            echo "$url"
+            GH_TOKEN="$ACTIONS_TOKEN" gh label create spec-sync-created-draft --repo "$GITHUB_REPOSITORY" \
+              --force --color C5DEF5 --description "Opened as a draft by the spec sync workflow"
+            GH_TOKEN="$ACTIONS_TOKEN" gh pr edit "${url##*/}" --repo "$GITHUB_REPOSITORY" \
+              --add-label spec-sync-created-draft
           fi
       - name: Fail the run when a check failed
         # The check step continues on error so that the pull request still opens; the run itself

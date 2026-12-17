@@ -9,15 +9,18 @@
 #
 # - converted to a draft: the actor of the latest conversion decides. The sync never converts,
 #   so in practice that is a maintainer's hold, and the draft is kept.
-# - never converted: it was a draft from the start, and its author decides. A pull request a
+# - never converted: it was a draft from the start. It is the sync's when the automation opened
+#   it, or when the workflow token labelled it spec-sync-created-draft (the sync adds that label
+#   when it opens a draft, so a draft opened with SPEC_SYNC_TOKEN counts too). A pull request a
 #   maintainer opened as a draft is kept.
 #
 # Only this repository's automation counts (the same logins as is_bot in bot-pull-request.sh).
-# A failed or unexpected lookup fails the step and leaves the pull request as it is.
+# A failed, empty or malformed lookup fails the step and leaves the pull request as it is.
 set -euo pipefail
 
 number="${1:?usage: spec-sync-ready.sh <pull request number>}"
 repo="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is not set}"
+marker="spec-sync-created-draft"
 
 is_bot() {
   case "$1" in
@@ -42,19 +45,34 @@ case "$is_draft" in
 esac
 
 # Every page, and the events themselves: the timeline's count ignores a type filter. gh prints
-# one JSON array per page; jq -s joins them, and fails the step on anything that is not JSON.
-timeline="$(gh api --paginate "repos/${repo}/issues/${number}/timeline?per_page=100")"
-conversions="$(jq -rs '[.[][] | select(.event == "convert_to_draft")] | length' <<< "$timeline")"
-if [ "$conversions" -gt 0 ]; then
-  decider="$(jq -rs '[.[][] | select(.event == "convert_to_draft")] | last | .actor.login // ""' <<< "$timeline")"
-  how="converted to a draft by ${decider:-an unknown actor} (latest of ${conversions} conversions)"
-else
-  decider="$author"
-  how="opened as a draft by ${decider}"
+# one JSON array per page; anything else (no output, an object, text) fails the step.
+pages="$(gh api --paginate "repos/${repo}/issues/${number}/timeline?per_page=100")"
+if ! history="$(jq -ces --arg marker "$marker" '
+  if length == 0 or any(.[]; type != "array") then error("expected timeline pages") else add end
+  | {
+      marked: any(.[]; .event == "labeled" and .actor.login == "github-actions[bot]"
+                  and .label.name == $marker),
+      conversions: (map(select(.event == "convert_to_draft")) | length),
+      converter: (map(select(.event == "convert_to_draft")) | last | .actor.login? // "")
+    }' <<< "$pages")"; then
+  echo "::error::#${number}: the timeline could not be read; the draft is left as it is."
+  exit 1
 fi
 
-if ! is_bot "$decider"; then
-  echo "#${number} was ${how}; left a draft."
+conversions="$(jq -r '.conversions' <<< "$history")"
+if [ "$conversions" -gt 0 ]; then
+  converter="$(jq -r '.converter' <<< "$history")"
+  if ! is_bot "$converter"; then
+    echo "#${number} was converted to a draft by ${converter:-an unknown actor} (latest of ${conversions} conversions); left a draft."
+    exit 0
+  fi
+  how="converted to a draft by ${converter}"
+elif is_bot "$author"; then
+  how="opened as a draft by ${author}"
+elif [ "$(jq -r '.marked' <<< "$history")" = true ]; then
+  how="opened as a draft by the spec sync (labelled ${marker})"
+else
+  echo "#${number} was opened as a draft by ${author} and has no ${marker} label from the workflow; left a draft."
   exit 0
 fi
 
