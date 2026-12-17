@@ -10,7 +10,7 @@ import me.didit.core.JsonUnion;
 /**
  * Body of a signed webhook delivery, discriminated by <code>webhook_type</code>. <code>activity.created</code> can be subscribed to but is not sent today. Treat any other <code>webhook_type</code> as a new event type and keep the raw body.
  *
- * <p>One of: {@code SessionStatusUpdatedEvent}, {@code SessionDataUpdatedEvent}, {@code UserStatusUpdatedEvent}, {@code UserDataUpdatedEvent}, {@code BusinessStatusUpdatedEvent}, {@code BusinessDataUpdatedEvent}, {@code TransactionCreatedEvent}, {@code TransactionStatusUpdatedEvent}, {@code TravelRuleStatusUpdatedEvent}, {@code WorkflowComplianceChangedEvent}, {@code TransactionRuleSuggestionsCreatedEvent}, {@code BankLinkCompletedEvent}, {@code BankLinkCancelledEvent}, {@code BankLinkExpiredEvent}, {@code BankLinkFailedEvent}, {@code BankConnectionCreatedEvent}, {@code BankConnectionUpdatedEvent}, {@code BankConnectionConsentExpiringEvent}, {@code BankConnectionRenewalRequiredEvent}, {@code BankConnectionRenewedEvent}, {@code BankConnectionRevokedEvent}, {@code BankConnectionDeletedEvent}, {@code BankConnectionHistoryCompleteEvent}, {@code BankDataUpdatedEvent}, {@code BankSyncCompletedEvent}, {@code BankSyncFailedEvent}, {@code BankSyncRecoveredEvent}, {@code MessageStatusUpdatedEvent}, {@code MessageReceivedEvent}, {@code ContactConsentUpdatedEvent}. Check with the {@code is...}
+ * <p>One of: {@code SessionStatusUpdatedEvent}, {@code SessionDataUpdatedEvent}, {@code UserStatusUpdatedEvent}, {@code UserDataUpdatedEvent}, {@code BusinessStatusUpdatedEvent}, {@code BusinessDataUpdatedEvent}, {@code TransactionCreatedEvent}, {@code TransactionStatusUpdatedEvent}, {@code TravelRuleStatusUpdatedEvent}, {@code WorkflowComplianceChangedEvent}, {@code TransactionRuleSuggestionsCreatedEvent}, {@code BankLinkCompletedEvent}, {@code BankLinkCancelledEvent}, {@code BankLinkExpiredEvent}, {@code BankLinkFailedEvent}, {@code BankConnectionCreatedEvent}, {@code BankConnectionUpdatedEvent}, {@code BankConnectionConsentExpiringEvent}, {@code BankConnectionRenewalRequiredEvent}, {@code BankConnectionRenewedEvent}, {@code BankConnectionRevokedEvent}, {@code BankConnectionDeletedEvent}, {@code BankConnectionHistoryCompleteEvent}, {@code BankDataUpdatedEvent}, {@code BankSyncCompletedEvent}, {@code BankSyncFailedEvent}, {@code BankSyncRecoveredEvent}, {@code MessageStatusUpdatedEvent}, {@code MessageReceivedEvent}, {@code ContactConsentUpdatedEvent}, {@code WalletAlertTriggeredEvent}. Check with the {@code is...}
  * methods and read with the {@code as...} methods; the fields every variant has are readable directly.
  */
 public final class WebhookEventPayload extends JsonUnion {
@@ -976,5 +976,35 @@ public final class WebhookEventPayload extends JsonUnion {
    */
   public Optional<ContactConsentUpdatedEvent> asContactConsentUpdatedEvent() {
     return isContactConsentUpdatedEvent() ? Optional.of(Conv.model(ContactConsentUpdatedEvent::fromJson).read(json)) : Optional.empty();
+  }
+
+  /**
+   * Wraps a {@code WalletAlertTriggeredEvent} value.
+   *
+   * @param value the value
+   * @return the union
+   */
+  public static WebhookEventPayload ofWalletAlertTriggeredEvent(WalletAlertTriggeredEvent value) {
+    return new WebhookEventPayload(Conv.model(WalletAlertTriggeredEvent::fromJson).write(value));
+  }
+
+  /**
+   * Whether this value is a {@code WalletAlertTriggeredEvent}.
+   *
+   * A wallet screening opens an alert, opens a new one after clearance, or worsens an active alert. A higher score or a new sanctions hit counts as worse. Unchanged rescreens and manual status changes send no event. See [wallet alerts](/transaction-monitoring/ongoing-wallet-monitoring#wallet-alert-webhook).
+   *
+   * @return true when it matches
+   */
+  public boolean isWalletAlertTriggeredEvent() {
+    return json.isObject();
+  }
+
+  /**
+   * Reads this value as a {@code WalletAlertTriggeredEvent}.
+   *
+   * @return the value, or empty when {@link #isWalletAlertTriggeredEvent()} is false
+   */
+  public Optional<WalletAlertTriggeredEvent> asWalletAlertTriggeredEvent() {
+    return isWalletAlertTriggeredEvent() ? Optional.of(Conv.model(WalletAlertTriggeredEvent::fromJson).read(json)) : Optional.empty();
   }
 }

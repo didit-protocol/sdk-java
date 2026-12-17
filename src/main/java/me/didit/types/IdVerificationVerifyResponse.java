@@ -181,7 +181,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
   }
 
   public static final class IdVerification extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("status", "document_type", "document_subtype", "document_number", "personal_number", "portrait_image", "front_image", "back_image", "front_image_camera_front", "back_image_camera_front", "front_image_camera_front_face_match_score", "back_image_camera_front_face_match_score", "front_image_quality_score", "back_image_quality_score", "date_of_birth", "age", "expiration_date", "date_of_issue", "issuing_state", "issuing_state_name", "first_name", "last_name", "full_name", "gender", "address", "formatted_address", "place_of_birth", "marital_status", "nationality", "extra_fields", "mrz", "parsed_address", "warnings", "barcodes");
+    private static final Set<String> KNOWN_FIELDS = Set.of("status", "document_type", "document_subtype", "document_number", "personal_number", "portrait_image", "front_image", "back_image", "front_image_camera_front", "back_image_camera_front", "front_image_camera_front_face_match_score", "back_image_camera_front_face_match_score", "front_image_quality_score", "back_image_quality_score", "date_of_birth", "age", "expiration_date", "date_of_issue", "issuing_state", "issuing_state_name", "first_name", "last_name", "full_name", "gender", "address", "formatted_address", "place_of_birth", "marital_status", "nationality", "extra_fields", "mrz", "parsed_address", "warnings", "barcodes", "document_liveness_requested");
 
     private IdVerification(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -556,6 +556,16 @@ public final class IdVerificationVerifyResponse extends JsonModel {
       return Json.optional(json, "barcodes", Conv.list(Conv.model(IdVerificationVerifyResponse.IdVerification.Barcodes::fromJson)));
     }
 
+    /**
+     * Effective value of <code>perform_document_liveness</code> (default <code>true</code>). A value of <code>false</code> means the caller disabled the forgery check.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<Boolean> documentLivenessRequested() {
+      return Json.optional(json, "document_liveness_requested", Conv.BOOLEAN);
+    }
+
     @Override
     protected Set<String> knownFields() {
       return KNOWN_FIELDS;
@@ -907,6 +917,16 @@ public final class IdVerificationVerifyResponse extends JsonModel {
        */
       public Builder barcodes(List<IdVerificationVerifyResponse.IdVerification.Barcodes> barcodes) {
         return set("barcodes", Conv.list(Conv.model(IdVerificationVerifyResponse.IdVerification.Barcodes::fromJson)), barcodes);
+      }
+
+      /**
+       * Effective value of <code>perform_document_liveness</code> (default <code>true</code>). A value of <code>false</code> means the caller disabled the forgery check.
+       *
+       * @param documentLivenessRequested the value
+       * @return this builder
+       */
+      public Builder documentLivenessRequested(boolean documentLivenessRequested) {
+        return set("document_liveness_requested", Conv.BOOLEAN, documentLivenessRequested);
       }
 
       /**
