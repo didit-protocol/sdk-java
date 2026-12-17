@@ -192,8 +192,20 @@ jobs:
           pr=$(gh pr list --head "$SYNC_BRANCH" --base "$BASE" --state open --json number --jq '.[0].number // empty')
           if [ -n "$pr" ]; then
             gh pr edit "$pr" --title "$title" --body-file "$body"
+            # Editing never clears the draft a failed sync opened; a sync whose checks pass does,
+            # unless a person made it a draft (.github/scripts/spec-sync-ready.sh).
+            if [ "$CHECKS" = "success" ]; then
+              bash .github/scripts/spec-sync-ready.sh "$pr"
+            fi
           elif [ "$CHECKS" = "success" ]; then
             gh pr create --base "$BASE" --head "$SYNC_BRANCH" --title "$title" --body-file "$body"
           else
             gh pr create --base "$BASE" --head "$SYNC_BRANCH" --title "$title" --body-file "$body" --draft
           fi
+      - name: Fail the run when a check failed
+        # The check step continues on error so that the pull request still opens; the run itself
+        # fails, so bot-pull-request.sh holds the pull request even once it is no longer a draft.
+        if: steps.sync.outputs.changed == 'true' && steps.checks.outcome != 'success'
+        run: |
+          echo "::error::A check failed on this sync; the pull request waits for a fix."
+          exit 1
