@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.63.0](https://github.com/didit-protocol/sdk-java/compare/v1.62.0...v1.63.0) (2026-12-17)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-17 ([c07bc16](https://github.com/didit-protocol/sdk-java/commit/c07bc16bac92d76e8712ef7adeea1e37f5a0ff89))
+* **webhooks:** read connection_ids from bank.link events ([5148534](https://github.com/didit-protocol/sdk-java/commit/5148534485aaae8ffaa0e5eb882eb8c267aa48d2))
+* **webhooks:** read connection_ids from bank.link events ([be8b76c](https://github.com/didit-protocol/sdk-java/commit/be8b76c3899e16adc6e92bdb573423f1a7cd6847))
+
 ## [1.62.0](https://github.com/didit-protocol/sdk-java/compare/v1.61.0...v1.62.0) (2026-12-16)
 
 
