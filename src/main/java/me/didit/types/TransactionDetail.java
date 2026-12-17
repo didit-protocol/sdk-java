@@ -4393,7 +4393,7 @@ public final class TransactionDetail extends JsonModel {
     }
 
     /**
-     * The <code>summary</code> field.
+     * A short human-readable summary of the result. On a completed <code>TRANSACTION_SCREENING</code> result with no sanctions hit it can end with a note quoting a sanctions designation that the public block explorer tags on the transaction's own sender or receiver, for example <code>Explorer tag: sender "OFAC Blocked". This is a current public label, not this screening's verdict; check current sanctions status with wallet screening</code>. The note never changes <code>score</code>, <code>severity</code> or <code>payload.sanctions_hit</code>, which always come from the screening provider; the same text is in <code>payload.summary</code>.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -4496,7 +4496,7 @@ public final class TransactionDetail extends JsonModel {
       }
 
       /**
-       * The <code>summary</code> field.
+       * A short human-readable summary of the result. On a completed <code>TRANSACTION_SCREENING</code> result with no sanctions hit it can end with a note quoting a sanctions designation that the public block explorer tags on the transaction's own sender or receiver, for example <code>Explorer tag: sender "OFAC Blocked". This is a current public label, not this screening's verdict; check current sanctions status with wallet screening</code>. The note never changes <code>score</code>, <code>severity</code> or <code>payload.sanctions_hit</code>, which always come from the screening provider; the same text is in <code>payload.summary</code>.
        *
        * @param summary the value, or {@code null} to send JSON null
        * @return this builder
