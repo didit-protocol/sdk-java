@@ -82,7 +82,8 @@ public abstract class WebhookMethods {
    * @param options the secrets and tolerance
    * @return the typed alert
    */
-  public final AlertEvent verifyAlert(byte[] rawBody, Map<String, ?> headers, VerifyOptions options) {
+  public final AlertEvent verifyAlert(
+      byte[] rawBody, Map<String, ?> headers, VerifyOptions options) {
     return Webhooks.verifyAlert(rawBody, headers, options);
   }
 

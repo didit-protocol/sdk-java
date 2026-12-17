@@ -26,4 +26,6 @@ Webhook receivers:
 | JDK `HttpServer` | `webhooks/JdkHttpServerReceiver.java` |
 | Alert webhooks (JDK `HttpServer`) | `webhooks/AlertReceiver.java` |
 
-Each one verifies the raw request body with `Webhooks.verify(...)` and answers 401 when verification fails. `AlertReceiver` receives team alerts instead: it uses `Webhooks.verifyAlert(...)` and answers 400, because 401 marks an alert destination for reconnection. It does not start without `DIDIT_ALERT_SECRET`, answers 405 with `Allow: POST` to other methods and 413 to bodies over 1 MiB, and keeps at most 10,000 alert ids for deduplication.
+The verification receivers use `Webhooks.verify(...)` and answer 401 when verification fails.
+
+Set `DIDIT_ALERT_SECRET` before starting `AlertReceiver`. It verifies team alerts with `Webhooks.verifyAlert(...)` and answers 400 on failure because 401 marks an alert destination for reconnection. It accepts only POST requests up to 1 MiB and remembers the last 10,000 successfully handled alert IDs. Use persistent storage for deduplication across restarts or multiple servers.

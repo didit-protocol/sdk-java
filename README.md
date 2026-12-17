@@ -244,7 +244,7 @@ Every event has `eventId()`, `webhookType()`, `timestamp()`, `createdAt()`, `app
 
 ### Alert webhooks
 
-Team alerts sent to an Alert webhook destination (Organization settings > Team notifications) are signed differently from verification webhooks, so they have their own verifier:
+For team alerts, use the signing secret from the Alert webhook destination in Organization settings > Team notifications. Pass the original request bytes and the complete header map.
 
 ```java
 AlertEvent alert = Webhooks.verifyAlert(rawBody, headers, System.getenv("DIDIT_ALERT_SECRET"));
@@ -253,9 +253,9 @@ if (alert instanceof BillingAutorefillFailedAlertEvent) {
 }
 ```
 
-- `X-Signature-V2` is the hex HMAC-SHA256 of `X-Timestamp + "." + raw body`, keyed with the full secret including `whsec_`. Pass the raw bytes: re-serialised JSON does not verify.
+- `X-Signature-V2` is the hex HMAC-SHA256 of `X-Timestamp + "." + raw body`, keyed with the full secret including `whsec_`. Re-serialising the JSON can change the signed bytes.
 - Use `VerifyOptions.alertBuilder()` to configure multiple alert secrets or a custom tolerance.
-- `X-Timestamp` must be within 5 minutes of now; the timestamp and the signature are checked before the body is parsed.
+- `X-Timestamp` must be within 5 minutes of now. The verifier checks the timestamp and signature before parsing the body.
 - A failed check throws `WebhookVerificationException` (`missing_timestamp`, `timestamp_out_of_tolerance`, `missing_signature`, `invalid_signature` or `invalid_payload`). Answer it with 400: 401, 403, 404 and 410 mark the destination for reconnection.
 - Alerts are typed: `VerificationInReviewAlertEvent`, `BusinessVerificationInReviewAlertEvent`, `TransactionHeldAlertEvent`, `AmlMonitoringHitAlertEvent`, `BillingLowBalanceAlertEvent`, `BillingBankConnectionsEndingAlertEvent`, `BillingAutorefillFailedAlertEvent` (`paused()`), `BillingBackupCardChargedAlertEvent`, `WebhookDeliveryFailingAlertEvent`, `ServiceDegradedAlertEvent` and `ServiceRecoveredAlertEvent` (incident fields such as `service()`, `status()`, `incidentId()`), `TestAlertEvent`, and `UnknownAlertEvent` for alert types this version does not know.
 - Every alert has `alertId()` (the same on retries: deduplicate on it), `createdAt()`, `severity()`, `organizationId()`, `organizationName()`, `title()`, `subtitle()`, `url()`, `event()`, `label()`, `value()`, `data()` (including keys this version does not know) and `_json()`. Getters never throw; a missing or unexpected field reads as empty.
