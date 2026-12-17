@@ -317,13 +317,13 @@ public final class TransactionDetail extends JsonModel {
   }
 
   /**
-   * The <code>custom_properties</code> you supplied at create time. Each key is addressable in rule conditions as <code>custom_values.&lt;key&gt;</code>.
+   * Your <code>custom_properties</code> plus screening results. Use <code>custom_values.&lt;key&gt;</code> in rule conditions. Exchange fields appear after wallet screening and reflect only the screened wallet's own attribution, never its counterparties.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
    */
-  public Optional<Map<String, JsonNode>> props() {
-    return Json.optional(json, "props", Conv.OBJECT);
+  public Optional<TransactionDetail.Props> props() {
+    return Json.optional(json, "props", Conv.model(TransactionDetail.Props::fromJson));
   }
 
   /**
@@ -730,13 +730,13 @@ public final class TransactionDetail extends JsonModel {
     }
 
     /**
-     * The <code>custom_properties</code> you supplied at create time. Each key is addressable in rule conditions as <code>custom_values.&lt;key&gt;</code>.
+     * Your <code>custom_properties</code> plus screening results. Use <code>custom_values.&lt;key&gt;</code> in rule conditions. Exchange fields appear after wallet screening and reflect only the screened wallet's own attribution, never its counterparties.
      *
      * @param props the value
      * @return this builder
      */
-    public Builder props(Map<String, ?> props) {
-      return setAny("props", props);
+    public Builder props(TransactionDetail.Props props) {
+      return set("props", Conv.model(TransactionDetail.Props::fromJson), props);
     }
 
     /**
@@ -1111,6 +1111,114 @@ public final class TransactionDetail extends JsonModel {
     @Override
     public boolean isKnown() {
       return KNOWN_VALUES.contains(this);
+    }
+  }
+
+  /**
+   * Your <code>custom_properties</code> plus screening results. Use <code>custom_values.&lt;key&gt;</code> in rule conditions. Exchange fields appear after wallet screening and reflect only the screened wallet's own attribution, never its counterparties.
+   */
+  public static final class Props extends JsonModel {
+    private static final Set<String> KNOWN_FIELDS = Set.of("wallet_licensed_exchange", "wallet_vasp_category");
+
+    private Props(ObjectNode json, Map<String, List<FileUpload>> files) {
+      super(json, files);
+    }
+
+    /**
+     * Reads a {@code Props} from JSON. Unknown fields are kept and readable
+     * through {@link #_additionalProperties()}.
+     *
+     * @param json a JSON object
+     * @return the parsed value
+     */
+    public static Props fromJson(JsonNode json) {
+      return new Props(Json.copyObject(json), Map.of());
+    }
+
+    /**
+     * Returns an empty builder.
+     *
+     * @return a new builder
+     */
+    public static Builder builder() {
+      return new Builder();
+    }
+
+    /**
+     * Returns a builder holding a copy of every field of this value.
+     *
+     * @return a new builder
+     */
+    public Builder toBuilder() {
+      return new Builder(this);
+    }
+
+    /**
+     * True for attribution to a licensed exchange or licensed P2P exchange. False does not establish self-custody.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<Boolean> walletLicensedExchange() {
+      return Json.optional(json, "wallet_licensed_exchange", Conv.BOOLEAN);
+    }
+
+    /**
+     * Category of the wallet's own virtual asset service provider, or null without a VASP attribution.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<String> walletVaspCategory() {
+      return Json.optional(json, "wallet_vasp_category", Conv.STRING);
+    }
+
+    @Override
+    protected Set<String> knownFields() {
+      return KNOWN_FIELDS;
+    }
+
+    /** Builds a {@link Props}. */
+    public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+      private Builder() {}
+
+      private Builder(Props from) {
+        super(from);
+      }
+
+      /**
+       * True for attribution to a licensed exchange or licensed P2P exchange. False does not establish self-custody.
+       *
+       * @param walletLicensedExchange the value
+       * @return this builder
+       */
+      public Builder walletLicensedExchange(boolean walletLicensedExchange) {
+        return set("wallet_licensed_exchange", Conv.BOOLEAN, walletLicensedExchange);
+      }
+
+      /**
+       * Category of the wallet's own virtual asset service provider, or null without a VASP attribution.
+       *
+       * @param walletVaspCategory the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder walletVaspCategory(@Nullable String walletVaspCategory) {
+        return setNullable("wallet_vasp_category", Conv.STRING, walletVaspCategory);
+      }
+
+      /**
+       * Builds the value.
+       *
+       * @return a new immutable {@code Props}
+       */
+      public Props build() {
+        return new Props(buildJson(), buildFiles());
+      }
+
+      @Override
+      protected Builder self() {
+        return this;
+      }
     }
   }
 

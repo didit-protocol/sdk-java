@@ -742,7 +742,7 @@ public final class AmlScreenResponse extends JsonModel {
       }
 
       /**
-       * How <code>match_score</code> was computed. Name, date of birth, and country each contribute <code>&lt;component&gt;_score</code> × <code>&lt;component&gt;_weight_normalized</code> points; weights are re-normalized when a component is missing from the screened data. The document number is not weighted — it acts as a 'golden key': <code>MATCH</code> overrides the score to 100, <code>NEUTRAL</code> leaves it unchanged, <code>HARD_MISMATCH</code> applies a penalty.
+       * How <code>match_score</code> was computed. Name, date of birth, and country each contribute <code>&lt;component&gt;_score</code> × <code>&lt;component&gt;_weight_normalized</code> points; weights are re-normalized when a component cannot be compared. The document number is not weighted — it acts as a 'golden key': <code>MATCH</code> overrides the score to 100, <code>NEUTRAL</code> leaves it unchanged, <code>HARD_MISMATCH</code> applies a penalty.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -995,7 +995,7 @@ public final class AmlScreenResponse extends JsonModel {
         }
 
         /**
-         * How <code>match_score</code> was computed. Name, date of birth, and country each contribute <code>&lt;component&gt;_score</code> × <code>&lt;component&gt;_weight_normalized</code> points; weights are re-normalized when a component is missing from the screened data. The document number is not weighted — it acts as a 'golden key': <code>MATCH</code> overrides the score to 100, <code>NEUTRAL</code> leaves it unchanged, <code>HARD_MISMATCH</code> applies a penalty.
+         * How <code>match_score</code> was computed. Name, date of birth, and country each contribute <code>&lt;component&gt;_score</code> × <code>&lt;component&gt;_weight_normalized</code> points; weights are re-normalized when a component cannot be compared. The document number is not weighted — it acts as a 'golden key': <code>MATCH</code> overrides the score to 100, <code>NEUTRAL</code> leaves it unchanged, <code>HARD_MISMATCH</code> applies a penalty.
          *
          * @param scoreBreakdown the value, or {@code null} to send JSON null
          * @return this builder
@@ -1879,10 +1879,10 @@ public final class AmlScreenResponse extends JsonModel {
       }
 
       /**
-       * How <code>match_score</code> was computed. Name, date of birth, and country each contribute <code>&lt;component&gt;_score</code> × <code>&lt;component&gt;_weight_normalized</code> points; weights are re-normalized when a component is missing from the screened data. The document number is not weighted — it acts as a 'golden key': <code>MATCH</code> overrides the score to 100, <code>NEUTRAL</code> leaves it unchanged, <code>HARD_MISMATCH</code> applies a penalty.
+       * How <code>match_score</code> was computed. Name, date of birth, and country each contribute <code>&lt;component&gt;_score</code> × <code>&lt;component&gt;_weight_normalized</code> points; weights are re-normalized when a component cannot be compared. The document number is not weighted — it acts as a 'golden key': <code>MATCH</code> overrides the score to 100, <code>NEUTRAL</code> leaves it unchanged, <code>HARD_MISMATCH</code> applies a penalty.
        */
       public static final class ScoreBreakdown extends JsonModel {
-        private static final Set<String> KNOWN_FIELDS = Set.of("name_score", "name_weight", "name_weight_normalized", "name_contribution", "dob_score", "dob_weight", "dob_weight_normalized", "dob_contribution", "country_score", "country_weight", "country_weight_normalized", "country_contribution", "document_number_match_type", "document_number_effect", "total_score");
+        private static final Set<String> KNOWN_FIELDS = Set.of("compared_fields", "source_missing_fields", "match_basis", "name_score", "name_weight", "name_weight_normalized", "name_contribution", "dob_score", "dob_weight", "dob_weight_normalized", "dob_contribution", "country_score", "country_weight", "country_weight_normalized", "country_contribution", "document_number_match_type", "document_number_effect", "total_score");
 
         private ScoreBreakdown(ObjectNode json, Map<String, List<FileUpload>> files) {
           super(json, files);
@@ -1915,6 +1915,36 @@ public final class AmlScreenResponse extends JsonModel {
          */
         public Builder toBuilder() {
           return new Builder(this);
+        }
+
+        /**
+         * Fields compared for a person hit. Possible values are name, date_of_birth, country and document_number.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<List<String>> comparedFields() {
+          return Json.optional(json, "compared_fields", Conv.list(Conv.STRING));
+        }
+
+        /**
+         * Fields unavailable for comparison because the source listing lacks them.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<List<String>> sourceMissingFields() {
+          return Json.optional(json, "source_missing_fields", Conv.list(Conv.STRING));
+        }
+
+        /**
+         * Explanation for a person hit when neither date of birth nor document number was compared. Otherwise null. Company hits have no label. This note does not affect scoring or review routing.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<String> matchBasis() {
+          return Json.optional(json, "match_basis", Conv.STRING);
         }
 
         /**
@@ -2078,6 +2108,36 @@ public final class AmlScreenResponse extends JsonModel {
 
           private Builder(ScoreBreakdown from) {
             super(from);
+          }
+
+          /**
+           * Fields compared for a person hit. Possible values are name, date_of_birth, country and document_number.
+           *
+           * @param comparedFields the value, or {@code null} to send JSON null
+           * @return this builder
+           */
+          public Builder comparedFields(@Nullable List<String> comparedFields) {
+            return setNullable("compared_fields", Conv.list(Conv.STRING), comparedFields);
+          }
+
+          /**
+           * Fields unavailable for comparison because the source listing lacks them.
+           *
+           * @param sourceMissingFields the value, or {@code null} to send JSON null
+           * @return this builder
+           */
+          public Builder sourceMissingFields(@Nullable List<String> sourceMissingFields) {
+            return setNullable("source_missing_fields", Conv.list(Conv.STRING), sourceMissingFields);
+          }
+
+          /**
+           * Explanation for a person hit when neither date of birth nor document number was compared. Otherwise null. Company hits have no label. This note does not affect scoring or review routing.
+           *
+           * @param matchBasis the value, or {@code null} to send JSON null
+           * @return this builder
+           */
+          public Builder matchBasis(@Nullable String matchBasis) {
+            return setNullable("match_basis", Conv.STRING, matchBasis);
           }
 
           /**
