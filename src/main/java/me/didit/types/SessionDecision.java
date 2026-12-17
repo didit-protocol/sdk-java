@@ -313,7 +313,7 @@ public final class SessionDecision extends JsonModel {
   }
 
   /**
-   * <b>Array of questionnaire response reports</b> — always a JSON array, never a singular <code>questionnaire</code> object. <code>null</code> until at least one questionnaire step has produced data. Each item is the full report, including <code>node_id</code>, the questionnaire metadata, sections with form elements, and the user's answers.
+   * <b>Array of questionnaire response reports</b> — always a JSON array, never a singular <code>questionnaire</code> object. <code>null</code> until at least one questionnaire step has produced data. Each item is the full report, including <code>node_id</code>, the questionnaire metadata, sections with form elements, and the user's answers. Items are grouped by the path the user submitted, in the order the questionnaire graph visits them: each item sits under the section header the user actually passed before reaching it, so an answer in one branch never appears under another branch's header. This also applies to the <code>decision</code> in status webhooks and to sessions completed earlier. Questionnaires without a graph keep the order their elements were created in.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -892,7 +892,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * <b>Array of questionnaire response reports</b> — always a JSON array, never a singular <code>questionnaire</code> object. <code>null</code> until at least one questionnaire step has produced data. Each item is the full report, including <code>node_id</code>, the questionnaire metadata, sections with form elements, and the user's answers.
+     * <b>Array of questionnaire response reports</b> — always a JSON array, never a singular <code>questionnaire</code> object. <code>null</code> until at least one questionnaire step has produced data. Each item is the full report, including <code>node_id</code>, the questionnaire metadata, sections with form elements, and the user's answers. Items are grouped by the path the user submitted, in the order the questionnaire graph visits them: each item sits under the section header the user actually passed before reaching it, so an answer in one branch never appears under another branch's header. This also applies to the <code>decision</code> in status webhooks and to sessions completed earlier. Questionnaires without a graph keep the order their elements were created in.
      *
      * @param questionnaireResponses the value, or {@code null} to send JSON null
      * @return this builder
