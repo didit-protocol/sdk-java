@@ -3490,7 +3490,7 @@ public final class SessionDecision extends JsonModel {
    * One ID verification report - the full report for a single ID Verification step. <code>verification_method</code> says which of the three methods produced it (document capture, non-doc lookup or wallet sign-in) and the method-specific evidence block is populated accordingly.
    */
   public static final class IdVerifications extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("node_id", "verification_method", "assurance", "wallet_provider", "fallback_from", "id_lookup", "wallet_verification", "status", "document_type", "document_subtype", "document_number", "personal_number", "portrait_image", "front_image", "front_video", "back_image", "back_video", "full_front_image", "full_back_image", "front_image_camera_front", "back_image_camera_front", "date_of_birth", "age", "expiration_date", "date_of_issue", "issuing_state", "issuing_state_name", "first_name", "last_name", "full_name", "gender", "address", "formatted_address", "place_of_birth", "marital_status", "nationality", "extra_fields", "mrz", "parsed_address", "extra_files", "front_image_camera_front_face_match_score", "back_image_camera_front_face_match_score", "document_selfie_face_matches", "front_image_quality_score", "back_image_quality_score", "warnings", "matches", "document_liveness", "address_validation", "region", "extracted_data", "barcodes");
+    private static final Set<String> KNOWN_FIELDS = Set.of("node_id", "verification_method", "assurance", "wallet_provider", "fallback_from", "id_lookup", "wallet_verification", "status", "document_type", "document_subtype", "document_number", "personal_number", "portrait_image", "front_image", "front_video", "back_image", "back_video", "full_front_image", "full_back_image", "front_image_camera_front", "back_image_camera_front", "date_of_birth", "age", "expiration_date", "date_of_issue", "issuing_state", "issuing_state_name", "first_name", "last_name", "full_name", "gender", "address", "formatted_address", "place_of_birth", "marital_status", "nationality", "extra_fields", "mrz", "parsed_address", "extra_files", "front_image_camera_front_face_match_score", "back_image_camera_front_face_match_score", "document_selfie_face_matches", "front_image_quality_score", "back_image_quality_score", "warnings", "matches", "document_liveness", "address_validation", "region", "extracted_data", "barcodes", "document_liveness_requested");
 
     private IdVerifications(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -4045,6 +4045,16 @@ public final class SessionDecision extends JsonModel {
       return Json.optional(json, "barcodes", Conv.list(Conv.OBJECT));
     }
 
+    /**
+     * Whether the capture requested the forgery check. If <code>false</code>, the caller disabled it and <code>document_liveness</code> is <code>null</code>. If <code>true</code>, check the scores for the result. A null flag means the request setting is unknown.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<Boolean> documentLivenessRequested() {
+      return Json.optional(json, "document_liveness_requested", Conv.BOOLEAN);
+    }
+
     @Override
     protected Set<String> knownFields() {
       return KNOWN_FIELDS;
@@ -4576,6 +4586,16 @@ public final class SessionDecision extends JsonModel {
        */
       public Builder barcodes(List<? extends Map<String, ?>> barcodes) {
         return setAny("barcodes", barcodes);
+      }
+
+      /**
+       * Whether the capture requested the forgery check. If <code>false</code>, the caller disabled it and <code>document_liveness</code> is <code>null</code>. If <code>true</code>, check the scores for the result. A null flag means the request setting is unknown.
+       *
+       * @param documentLivenessRequested the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder documentLivenessRequested(@Nullable Boolean documentLivenessRequested) {
+        return setNullable("document_liveness_requested", Conv.BOOLEAN, documentLivenessRequested);
       }
 
       /**
