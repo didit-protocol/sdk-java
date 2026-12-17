@@ -170,6 +170,53 @@ final class BankWebhookEventsTest {
     assertEquals(target, stored.data().connectionId());
   }
 
+  @Test
+  void readsConnectionIdsOfEveryBankLinkEvent() {
+    String first = "cccccccc-0000-4000-8000-000000000001";
+    String second = "cccccccc-0000-4000-8000-000000000002";
+
+    BankLinkEvent multiple =
+        assertInstanceOf(
+            BankLinkCompletedEvent.class,
+            linkEvent(
+                "completed", first, "\"connection_ids\":[\"" + first + "\",\"" + second + "\"]"));
+    assertEquals(Optional.of(java.util.List.of(first, second)), multiple.data().connectionIds());
+
+    BankLinkEvent one =
+        assertInstanceOf(
+            BankLinkCompletedEvent.class,
+            linkEvent("completed", first, "\"connection_ids\":[\"" + first + "\"]"));
+    assertEquals(Optional.of(java.util.List.of(first)), one.data().connectionIds());
+
+    for (String status : new String[] {"cancelled", "expired", "failed"}) {
+      BankLinkEvent ended = (BankLinkEvent) linkEvent(status, null, "\"connection_ids\":[]");
+      assertEquals(Optional.of(java.util.List.<String>of()), ended.data().connectionIds());
+    }
+
+    // Stored before connection_ids existed: the key is absent.
+    BankLinkEvent stored = (BankLinkEvent) linkEvent("completed", first, null);
+    assertEquals(Optional.empty(), stored.data().connectionIds());
+    assertEquals(Optional.of(first), stored.data().connectionId());
+  }
+
+  private static WebhookEvent linkEvent(String status, String connectionId, String connectionIds) {
+    String data =
+        "\"link_id\":\"bbbbbbbb-0000-4000-8000-00000000000b\",\"status\":\""
+            + status
+            + "\",\"connection_id\":"
+            + (connectionId == null ? "null" : "\"" + connectionId + "\"")
+            + (connectionIds == null ? "" : "," + connectionIds);
+    return Webhooks.parseEvent(
+        TestJson.parse(
+            "{\"event_id\":\"7c9e6679-7425-40de-944b-e07fc1f90ae7\",\"timestamp\":1760702400,"
+                + "\"created_at\":1760702400,\"application_id\":\"0b5e8d2c-1f4a-4c3b-9d6e-2a7f8c1b3e5d\","
+                + "\"environment\":\"live\",\"webhook_type\":\"bank.link."
+                + status
+                + "\",\"data\":{"
+                + data
+                + "}}"));
+  }
+
   /** The correlation the README documents: the renewal target when present, else the connection. */
   private static Optional<String> renewalTarget(BankLinkEvent event) {
     Optional<String> renews = event.renewsConnectionId();

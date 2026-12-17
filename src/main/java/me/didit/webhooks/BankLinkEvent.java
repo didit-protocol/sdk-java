@@ -14,6 +14,12 @@ import me.didit.types.BankLinkEventData;
  * <p>To correlate a renewal link with the connection it renews, use {@link #renewsConnectionId()}
  * when present and fall back to {@code data().connectionId()}: an older failed renewal carries its
  * target in {@code connection_id} and no {@code renews_connection_id}.
+ *
+ * <p>{@code data().connectionIds()} lists every connection the link produced, first one first: one
+ * per bank on a link created with {@code allow_multiple_institutions}. It is empty until the link
+ * completes, and absent on events stored before the field existed. On a multi-bank link {@code
+ * data().connectionId()} is only the first bank, so check membership in {@code connectionIds()}
+ * first.
  */
 public abstract class BankLinkEvent extends BankEvent {
   BankLinkEvent(ObjectNode json, VerifiedBy verifiedBy) {
