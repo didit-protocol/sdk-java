@@ -293,6 +293,11 @@ final class WebhooksTest {
     assertEquals(
         VerifiedBy.SIGNATURE,
         Webhooks.verify(edge, sign(edge, SECRET), options(SECRET).build()).verifiedBy());
+    VerifyOptions justPastEdge =
+        options(SECRET).clock(Clock.fixed(Instant.ofEpochSecond(NOW, 1), ZoneOffset.UTC)).build();
+    assertEquals(
+        WebhookVerificationException.Reason.TIMESTAMP_OUT_OF_TOLERANCE,
+        reject(edge, sign(edge, SECRET), justPastEdge));
     String stale = body("status.updated", NOW - 301, "");
     assertEquals(
         WebhookVerificationException.Reason.TIMESTAMP_OUT_OF_TOLERANCE,
@@ -378,6 +383,8 @@ final class WebhooksTest {
     assertThrows(
         IllegalArgumentException.class,
         () -> VerifyOptions.builder().tolerance(Duration.ofSeconds(-1)));
+    assertThrows(NullPointerException.class, () -> VerifyOptions.of(null));
+    assertThrows(NullPointerException.class, () -> VerifyOptions.builder().tolerance(null));
     assertTrue(VerifyOptions.of(SECRET).toString().contains("secrets=1"));
     assertFalse(VerifyOptions.of(SECRET).toString().contains(SECRET));
   }

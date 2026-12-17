@@ -16,11 +16,15 @@ import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import me.didit.core.Json;
@@ -55,6 +59,8 @@ public final class Webhooks {
   static final String SIGNATURE_SIMPLE_PREVIOUS = "X-Signature-Simple-Previous";
   static final String TIMESTAMP = "X-Timestamp";
 
+  private static final Pattern ALERT_DIGITS = Pattern.compile("[0-9]+");
+
   private static final char[] HEX_LOWER = "0123456789abcdef".toCharArray();
 
   private static final ThreadLocal<CachedMac> HMAC_SHA256 = ThreadLocal.withInitial(CachedMac::new);
@@ -71,7 +77,7 @@ public final class Webhooks {
       }
     }
 
-    byte[] compute(String key, byte[] message) {
+    byte[] compute(String key, byte @Nullable [] prefix, byte[] message) {
       if (!key.equals(secret)) {
         try {
           mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
@@ -80,6 +86,9 @@ public final class Webhooks {
           secret = null;
           throw new IllegalStateException("HmacSHA256 key initialization failed", e);
         }
+      }
+      if (prefix != null) {
+        mac.update(prefix);
       }
       return mac.doFinal(message);
     }
@@ -330,6 +339,143 @@ public final class Webhooks {
     return WebhookEvent.of(((ObjectNode) payload).deepCopy(), VerifiedBy.NONE);
   }
 
+  // -- alert webhooks (DESIGN 9.5) ----------------------------------------------
+
+  /**
+   * Verifies an alert webhook delivery with one secret and the five-minute tolerance. Alerts are
+   * signed differently from verification webhooks: {@code X-Signature-V2} is the HMAC of {@code
+   * X-Timestamp + "." + raw body}, keyed with the full {@code whsec_} secret.
+   *
+   * @param rawBody the request body exactly as received
+   * @param headers the request headers; values may be strings or lists of strings
+   * @param secret the destination's full signing secret, including {@code whsec_}
+   * @return the typed alert
+   * @throws WebhookVerificationException when the delivery is not authentic or not fresh; answer
+   *     with 400, since 401 marks the destination for reconnection
+   * @throws ConfigurationException when the secret is empty
+   */
+  public static AlertEvent verifyAlert(byte[] rawBody, Map<String, ?> headers, String secret) {
+    return verifyAlert(
+        rawBody, lookup(headers), VerifyOptions.alertBuilder().secret(secret).build());
+  }
+
+  /**
+   * Verifies an alert webhook delivery. Each secret in {@code options} is tried; {@link
+   * VerifyOptions.Builder#allowSimple} does not apply, because alerts carry no Simple signature.
+   *
+   * @param rawBody the request body exactly as received
+   * @param headers the request headers; values may be strings or lists of strings
+   * @param options the secrets and tolerance
+   * @return the typed alert
+   * @throws WebhookVerificationException when the delivery is not authentic or not fresh
+   * @throws ConfigurationException when no secret or an empty one is given
+   */
+  public static AlertEvent verifyAlert(
+      byte[] rawBody, Map<String, ?> headers, VerifyOptions options) {
+    return verifyAlert(rawBody, lookup(headers), options);
+  }
+
+  /**
+   * Verifies an alert webhook delivery, reading headers through a function such as {@code
+   * request::getHeader}.
+   *
+   * <p>In order: the secret must not be empty; {@code X-Timestamp}, as received and untrimmed, must
+   * be ASCII digits ({@code missing_timestamp}) within the tolerance of now ({@code
+   * timestamp_out_of_tolerance}); {@code X-Signature-V2} must be present and not empty ({@code
+   * missing_signature}), 64 lowercase hex characters as received, and match in constant time
+   * ({@code invalid_signature}). Only then is the body parsed: not a JSON object, or no string
+   * {@code webhook_type}, is {@code invalid_payload}. It is parsed from the same private copy of
+   * {@code rawBody} that was signed, and that copy is made only after both headers passed.
+   *
+   * @param rawBody the request body exactly as received
+   * @param headers returns a header's value by name, or {@code null}
+   * @param options the secrets and tolerance
+   * @return the typed alert
+   * @throws WebhookVerificationException when the delivery is not authentic or not fresh
+   * @throws ConfigurationException when no secret or an empty one is given
+   */
+  public static AlertEvent verifyAlert(
+      byte[] rawBody, Function<String, @Nullable String> headers, VerifyOptions options) {
+    Objects.requireNonNull(rawBody, "rawBody");
+    return parseVerifiedAlert(authenticateAlert(() -> rawBody, headers, options));
+  }
+
+  /**
+   * The alert checks. {@code rawBody} is called once, only after both headers are well formed and
+   * the timestamp is fresh, and supplies the bytes to snapshot and authenticate.
+   */
+  static byte[] authenticateAlert(
+      Supplier<byte[]> rawBody, Function<String, @Nullable String> headers, VerifyOptions options) {
+    List<String> secrets = secrets(options);
+    // Both headers are checked exactly as received: no trimming, and nothing is copied or hashed
+    // before they are well formed.
+    String timestamp = headers.apply(TIMESTAMP);
+    if (timestamp == null || !ALERT_DIGITS.matcher(timestamp).matches()) {
+      throw new WebhookVerificationException(
+          Reason.MISSING_TIMESTAMP, "The alert has no X-Timestamp of ASCII digits");
+    }
+    int first = 0;
+    while (first < timestamp.length() - 1 && timestamp.charAt(first) == '0') {
+      first++;
+    }
+    // Even the largest Duration plus the largest Instant fits in 20 decimal digits.
+    if (timestamp.length() - first > 20) {
+      throw new WebhookVerificationException(
+          Reason.TIMESTAMP_OUT_OF_TOLERANCE, "The alert timestamp is out of range");
+    }
+    checkFreshness(new BigInteger(timestamp.substring(first)), options);
+    String signature = headers.apply(SIGNATURE_V2);
+    if (signature == null || signature.isEmpty()) {
+      throw new WebhookVerificationException(
+          Reason.MISSING_SIGNATURE, "The alert has no X-Signature-V2 header");
+    }
+    byte[] provided = decodeHex64(signature);
+    if (provided == null) {
+      throw new WebhookVerificationException(
+          Reason.INVALID_SIGNATURE, "X-Signature-V2 is not 64 lowercase hex characters");
+    }
+    // One private snapshot of the body: the same bytes are signed and parsed, even if the caller
+    // reuses its buffer meanwhile.
+    byte[] body = rawBody.get().clone();
+    byte[] prefix = (timestamp + ".").getBytes(StandardCharsets.US_ASCII);
+    boolean matched = false;
+    for (String secret : secrets) {
+      byte[] expected = HMAC_SHA256.get().compute(secret, prefix, body);
+      matched |= MessageDigest.isEqual(expected, provided);
+    }
+    if (!matched) {
+      throw new WebhookVerificationException(
+          Reason.INVALID_SIGNATURE, "X-Signature-V2 does not match the alert secret");
+    }
+    return body;
+  }
+
+  static AlertEvent parseVerifiedAlert(byte[] body) {
+    ObjectNode payload = parse(body, true);
+    JsonNode webhookType = payload.get("webhook_type");
+    if (webhookType == null || !webhookType.isTextual()) {
+      throw new WebhookVerificationException(
+          Reason.INVALID_PAYLOAD, "The alert has no string webhook_type");
+    }
+    return AlertEvent.of(payload, true);
+  }
+
+  /**
+   * Parses an alert payload into a typed alert without verifying it, for payloads verified
+   * elsewhere or for tests. {@link AlertEvent#isVerified()} is false.
+   *
+   * @param payload the JSON body
+   * @return the typed alert
+   * @throws WebhookVerificationException with {@code invalid_payload} when it is not an object
+   */
+  public static AlertEvent parseAlert(JsonNode payload) {
+    if (!payload.isObject()) {
+      throw new WebhookVerificationException(
+          Reason.INVALID_PAYLOAD, "The body is not a JSON object");
+    }
+    return AlertEvent.of(((ObjectNode) payload).deepCopy(), false);
+  }
+
   // -- steps -------------------------------------------------------------------
 
   private static WebhookEvent verifyCanonicalOrSimple(
@@ -378,11 +524,15 @@ public final class Webhooks {
   }
 
   static ObjectNode parse(byte[] rawBody) {
+    return parse(rawBody, false);
+  }
+
+  private static ObjectNode parse(byte[] rawBody, boolean alert) {
     if (!isValidUtf8(rawBody)) {
       throw new WebhookVerificationException(Reason.INVALID_PAYLOAD, "The body is not UTF-8");
     }
     JsonNode node;
-    try (JsonParser parser = STRICT.createParser(rawBody)) {
+    try (JsonParser parser = alert ? alertParser(rawBody) : STRICT.createParser(rawBody)) {
       node = STRICT.readTree(parser);
       if (parser.nextToken() != null) {
         throw new WebhookVerificationException(Reason.INVALID_PAYLOAD, "Trailing data after JSON");
@@ -395,6 +545,11 @@ public final class Webhooks {
           Reason.INVALID_PAYLOAD, "The body is not a JSON object");
     }
     return (ObjectNode) node;
+  }
+
+  private static JsonParser alertParser(byte[] rawBody) throws IOException {
+    String text = new String(rawBody, StandardCharsets.UTF_8);
+    return STRICT.createParser(text.startsWith("\uFEFF") ? text.substring(1) : text);
   }
 
   /** Zero-allocation RFC 3629 UTF-8 validator (rejects overlongs, surrogates, and > U+10FFFF). */
@@ -467,66 +622,26 @@ public final class Webhooks {
       throw new WebhookVerificationException(
           Reason.MISSING_TIMESTAMP, "The body has no integer timestamp");
     }
-    long nowSec = options.clock().instant().getEpochSecond();
-    long tolSec = options.tolerance().toSeconds();
-    if (value.canConvertToLong()) {
-      long ts = value.longValue();
-      if (header != null) {
-        if (!isDigits1To20(header) || !matchesLongDecimal(header, ts)) {
-          throw new WebhookVerificationException(
-              Reason.TIMESTAMP_MISMATCH, "X-Timestamp differs from the body's timestamp");
-        }
-      }
-      if (exceedsTolerance(nowSec, ts, tolSec)) {
-        throw new WebhookVerificationException(
-            Reason.TIMESTAMP_OUT_OF_TOLERANCE,
-            "The delivery timestamp is more than " + tolSec + " seconds from now");
-      }
-      return;
-    }
     BigInteger timestamp = value.bigIntegerValue();
-    if (header != null) {
-      if (!isDigits1To20(header) || !new BigInteger(header).equals(timestamp)) {
-        throw new WebhookVerificationException(
-            Reason.TIMESTAMP_MISMATCH, "X-Timestamp differs from the body's timestamp");
-      }
-    }
-    BigInteger now = BigInteger.valueOf(nowSec);
-    BigInteger tolerance = BigInteger.valueOf(tolSec);
-    if (now.subtract(timestamp).abs().compareTo(tolerance) > 0) {
+    if (header != null && (!isDigits1To20(header) || !new BigInteger(header).equals(timestamp))) {
       throw new WebhookVerificationException(
-          Reason.TIMESTAMP_OUT_OF_TOLERANCE,
-          "The delivery timestamp is more than " + tolerance + " seconds from now");
+          Reason.TIMESTAMP_MISMATCH, "X-Timestamp differs from the body's timestamp");
     }
+    checkFreshness(timestamp, options);
   }
 
-  private static boolean matchesLongDecimal(String digits, long expected) {
-    if (expected < 0) {
-      return false;
+  private static void checkFreshness(BigInteger timestamp, VerifyOptions options) {
+    Instant now = options.clock().instant();
+    Duration tolerance = options.tolerance();
+    BigDecimal difference =
+        new BigDecimal(BigInteger.valueOf(now.getEpochSecond()).subtract(timestamp))
+            .add(BigDecimal.valueOf(now.getNano(), 9));
+    BigDecimal limit =
+        BigDecimal.valueOf(tolerance.getSeconds()).add(BigDecimal.valueOf(tolerance.getNano(), 9));
+    if (difference.abs().compareTo(limit) > 0) {
+      throw new WebhookVerificationException(
+          Reason.TIMESTAMP_OUT_OF_TOLERANCE, "The delivery timestamp exceeds the tolerance");
     }
-    // Strip leading zeros if any (BigInteger("00123") == 123).
-    int start = 0;
-    while (start < digits.length() - 1 && digits.charAt(start) == '0') {
-      start++;
-    }
-    int len = digits.length() - start;
-    if (len > 19) {
-      return false;
-    }
-    try {
-      return Long.parseLong(digits, start, digits.length(), 10) == expected;
-    } catch (NumberFormatException e) {
-      return false;
-    }
-  }
-
-  private static boolean exceedsTolerance(long now, long ts, long tolerance) {
-    if (now >= ts) {
-      long diff = now - ts;
-      return diff < 0 || diff > tolerance;
-    }
-    long diff = ts - now;
-    return diff < 0 || diff > tolerance;
   }
 
   private static boolean isDigits1To20(String value) {
@@ -621,11 +736,15 @@ public final class Webhooks {
   }
 
   static byte[] hmacBytes(String secret, byte[] message) {
-    return HMAC_SHA256.get().compute(secret, message);
+    return HMAC_SHA256.get().compute(secret, null, message);
   }
 
   static String hmac(String secret, byte[] message) {
-    byte[] digest = hmacBytes(secret, message);
+    return hmac(secret, null, message);
+  }
+
+  static String hmac(String secret, byte @Nullable [] prefix, byte[] message) {
+    byte[] digest = HMAC_SHA256.get().compute(secret, prefix, message);
     char[] hex = new char[64];
     for (int i = 0; i < 32; i++) {
       int v = digest[i] & 0xff;
@@ -667,6 +786,22 @@ public final class Webhooks {
     }
     String trimmed = value.trim();
     return trimmed.isEmpty() ? null : trimmed;
+  }
+
+  /**
+   * Header lookup over a map: names compare without case, the first matching entry wins, and a list
+   * value gives its first item.
+   */
+  static Function<String, @Nullable String> lookup(Map<String, ?> headers) {
+    Objects.requireNonNull(headers, "headers");
+    return name -> {
+      for (Map.Entry<String, ?> entry : headers.entrySet()) {
+        if (entry.getKey() != null && entry.getKey().equalsIgnoreCase(name)) {
+          return first(entry.getValue());
+        }
+      }
+      return null;
+    };
   }
 
   private static @Nullable String first(@Nullable Object value) {
