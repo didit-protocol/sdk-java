@@ -1176,7 +1176,7 @@ public final class SessionsCreateParams extends JsonModel {
     }
 
     /**
-     * ISO 3166-1 alpha-2 code of the country whose company registry the business is registered in. For example, <code>GB</code>. Where company registries operate at state or province level, append the ISO 3166-2 subdivision code as <code>XX-YY</code>: <code>US-CA</code> targets the California registry. Same format as <code>country_code</code> on the <a href="https://docs.didit.me/standalone-apis/kyb-registry-search">KYB Registry Search API</a>. Pre-selects the registry country in Business Verification (KYB) workflows; ignored for KYC workflows.
+     * ISO 3166-1 alpha-2 code of the country whose company registry the business is registered in. For example, <code>GB</code>. Where company registries operate at state or province level, append the ISO 3166-2 subdivision code as <code>XX-YY</code>: <code>US-CA</code> targets the California registry. Same format as <code>country_code</code> on the <a href="https://docs.didit.me/standalone-apis/kyb-registry-search">KYB Registry Search API</a>. Pre-selects the registry country in Business Verification (KYB) workflows; ignored for KYC workflows. When the KYB workflow's first company registry step does not offer the country (without its state), session creation fails with <code>400</code>, with the message nested under <code>expected_details.registry_country</code>. A KYB workflow without a company registry step skips the check.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1349,7 +1349,7 @@ public final class SessionsCreateParams extends JsonModel {
       }
 
       /**
-       * ISO 3166-1 alpha-2 code of the country whose company registry the business is registered in. For example, <code>GB</code>. Where company registries operate at state or province level, append the ISO 3166-2 subdivision code as <code>XX-YY</code>: <code>US-CA</code> targets the California registry. Same format as <code>country_code</code> on the <a href="https://docs.didit.me/standalone-apis/kyb-registry-search">KYB Registry Search API</a>. Pre-selects the registry country in Business Verification (KYB) workflows; ignored for KYC workflows.
+       * ISO 3166-1 alpha-2 code of the country whose company registry the business is registered in. For example, <code>GB</code>. Where company registries operate at state or province level, append the ISO 3166-2 subdivision code as <code>XX-YY</code>: <code>US-CA</code> targets the California registry. Same format as <code>country_code</code> on the <a href="https://docs.didit.me/standalone-apis/kyb-registry-search">KYB Registry Search API</a>. Pre-selects the registry country in Business Verification (KYB) workflows; ignored for KYC workflows. When the KYB workflow's first company registry step does not offer the country (without its state), session creation fails with <code>400</code>, with the message nested under <code>expected_details.registry_country</code>. A KYB workflow without a company registry step skips the check.
        *
        * @param registryCountry the value
        * @return this builder
