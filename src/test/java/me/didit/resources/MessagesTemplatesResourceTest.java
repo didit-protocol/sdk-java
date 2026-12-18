@@ -15,6 +15,7 @@ import me.didit.testing.RecordedRequest;
 import me.didit.testing.SpecExamples;
 import me.didit.testing.TestJson;
 import me.didit.testing.TestModels;
+import me.didit.types.CreateMessageTemplateRequest;
 import me.didit.types.MessageTemplateContentInput;
 import me.didit.types.MessagesTemplatesListParams;
 import me.didit.types.UpdateMessageTemplateRequest;
@@ -42,6 +43,25 @@ final class MessagesTemplatesResourceTest {
     TestJson.assertJsonEquals(example, result._json());
     assertEquals(example.path("results").size(), result.results().size());
     TestModels.readAll(result.results());
+  }
+
+  @Test
+  void create() {
+    CreateMessageTemplateRequest params = CreateMessageTemplateRequest.builder().name("value-name").description("value-description").variableExamples(Map.of("key", "value-variable-examples")).contents(List.of(MessageTemplateContentInput.builder().channel(MessageTemplateContentInput.Channel.SMS).language("value-language").subject("value-subject").body("value-body").build())).build();
+    RequestOptions options = RequestOptions.builder().idempotencyKey("idem-1").build();
+    JsonNode example = SpecExamples.response("verification.json", "POST", "/v3/messages/templates/", "201");
+    transport.respondJson(201, example);
+    var result = client.messages().templates().create(params, options);
+    RecordedRequest request = transport.only();
+    assertEquals("POST", request.method());
+    assertEquals("/v3/messages/templates/", request.path());
+    assertEquals(Map.of(), request.query());
+    assertEquals("test-api-key", request.header("x-api-key"));
+    assertEquals("https://verification.didit.me", request.origin());
+    assertEquals("idem-1", request.header("Idempotency-Key"));
+    TestJson.assertJsonEquals("{\"name\":\"value-name\",\"description\":\"value-description\",\"variable_examples\":{\"key\":\"value-variable-examples\"},\"contents\":[{\"channel\":\"sms\",\"language\":\"value-language\",\"subject\":\"value-subject\",\"body\":\"value-body\"}]}", request.body());
+    TestJson.assertJsonEquals(example, Json.toNode(result));
+    TestModels.readAll(result);
   }
 
   @Test
