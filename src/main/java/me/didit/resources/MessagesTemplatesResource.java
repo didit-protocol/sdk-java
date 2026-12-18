@@ -10,6 +10,7 @@ import me.didit.core.RawResponse;
 import me.didit.core.RequestOptions;
 import me.didit.core.ResponseHandler;
 import me.didit.core.Responses;
+import me.didit.types.CreateMessageTemplateRequest;
 import me.didit.types.MessageTemplate;
 import me.didit.types.MessagesTemplatesListParams;
 import me.didit.types.UpdateMessageTemplateRequest;
@@ -121,6 +122,57 @@ public final class MessagesTemplatesResource {
    */
   public CompletableFuture<Page<MessageTemplate>> listAsync() {
     return client.executeAsync(listRequest(MessagesTemplatesListParams.builder().build()), RequestOptions.none(), LIST_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Create a message template
+   *
+   * <p>One message, written once, with a text per channel (SMS, WhatsApp, email) and language. Name your own <code>{{variables}}</code> (letters, digits and <code>_</code>) and give an example of each in <code>variable_examples</code>: WhatsApp reviews each WhatsApp text with them, so a WhatsApp text cannot be sent until it is approved (see <code>whatsapp.status</code>). Send a message from the template with <code>template_id</code> and <code>variables</code> on <code>POST /v3/messages/</code>.
+   *
+   * <p>Names do not have to be unique: each call creates a new template with its own <code>id</code>. To retry safely, send an <code>Idempotency-Key</code>.
+   *
+   * <p>A scoped API key needs write access to messages.
+   *
+   * <p>{@code POST /v3/messages/templates/}
+   * <p>Accepts an {@code Idempotency-Key}: set it with {@link RequestOptions.Builder#idempotencyKey(String)}.
+   *
+   * @param params the request parameters
+   * @param options per-request options that override the client options
+   * @return the response body
+   */
+  public MessageTemplate create(CreateMessageTemplateRequest params, RequestOptions options) {
+    return client.execute(createRequest(params), options, CREATE_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #create(CreateMessageTemplateRequest, RequestOptions)}.
+   *
+   * @param params the request parameters
+   * @param options per-request options
+   * @return a future completed with the result
+   */
+  public CompletableFuture<MessageTemplate> createAsync(CreateMessageTemplateRequest params, RequestOptions options) {
+    return client.executeAsync(createRequest(params), options, CREATE_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #create(CreateMessageTemplateRequest, RequestOptions)}, with the client's options.
+   *
+   * @param params the request parameters
+   * @return the result
+   */
+  public MessageTemplate create(CreateMessageTemplateRequest params) {
+    return client.execute(createRequest(params), RequestOptions.none(), CREATE_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #create(CreateMessageTemplateRequest, RequestOptions)}, with the client's options.
+   *
+   * @param params the request parameters
+   * @return a future completed with the result
+   */
+  public CompletableFuture<MessageTemplate> createAsync(CreateMessageTemplateRequest params) {
+    return client.executeAsync(createRequest(params), RequestOptions.none(), CREATE_RESPONSE).thenApply(RawResponse::data);
   }
 
   /**
@@ -280,6 +332,15 @@ public final class MessagesTemplatesResource {
         .build();
   }
 
+  private static final ResponseHandler<MessageTemplate> CREATE_RESPONSE = Responses.json(Conv.model(MessageTemplate::fromJson));
+
+  private static ApiRequest createRequest(CreateMessageTemplateRequest params) {
+    return ApiRequest.builder("POST", "/v3/messages/templates/")
+        .params(params)
+        .body(ApiRequest.BodyEncoding.JSON)
+        .build();
+  }
+
   private static final ResponseHandler<MessageTemplate> RETRIEVE_RESPONSE = Responses.json(Conv.model(MessageTemplate::fromJson));
 
   private static ApiRequest retrieveRequest(String templateId) {
@@ -392,6 +453,48 @@ public final class MessagesTemplatesResource {
      */
     public CompletableFuture<RawResponse<Page<MessageTemplate>>> listAsync() {
       return client.executeAsync(listRequest(MessagesTemplatesListParams.builder().build()), RequestOptions.none(), LIST_RESPONSE);
+    }
+
+    /**
+     * {@link #create(CreateMessageTemplateRequest, RequestOptions)} with the raw response.
+     *
+     * @param params the request parameters
+     * @param options per-request options
+     * @return the result
+     */
+    public RawResponse<MessageTemplate> create(CreateMessageTemplateRequest params, RequestOptions options) {
+      return client.execute(createRequest(params), options, CREATE_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #create(CreateMessageTemplateRequest, RequestOptions)} with the raw response.
+     *
+     * @param params the request parameters
+     * @param options per-request options
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<MessageTemplate>> createAsync(CreateMessageTemplateRequest params, RequestOptions options) {
+      return client.executeAsync(createRequest(params), options, CREATE_RESPONSE);
+    }
+
+    /**
+     * {@link #create(CreateMessageTemplateRequest, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param params the request parameters
+     * @return the result
+     */
+    public RawResponse<MessageTemplate> create(CreateMessageTemplateRequest params) {
+      return client.execute(createRequest(params), RequestOptions.none(), CREATE_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #create(CreateMessageTemplateRequest, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param params the request parameters
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<MessageTemplate>> createAsync(CreateMessageTemplateRequest params) {
+      return client.executeAsync(createRequest(params), RequestOptions.none(), CREATE_RESPONSE);
     }
 
     /**
