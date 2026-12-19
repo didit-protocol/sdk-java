@@ -1205,7 +1205,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
     }
 
     public static final class Errors extends JsonModel {
-      private static final Set<String> KNOWN_FIELDS = Set.of("service_id", "code", "message", "retryable");
+      private static final Set<String> KNOWN_FIELDS = Set.of("service_id", "code", "message", "retryable", "missing_required_fields");
 
       private Errors(ObjectNode json, Map<String, List<FileUpload>> files) {
         super(json, files);
@@ -1280,6 +1280,16 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
         return Json.optional(json, "retryable", Conv.BOOLEAN);
       }
 
+      /**
+       * Present on a <code>secondary_check_requires_input</code> entry: the fields the secondary check needs before it can run (for example <code>address_element_1</code> and <code>address_element_5</code>). Send them and try again.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<List<String>> missingRequiredFields() {
+        return Json.optional(json, "missing_required_fields", Conv.list(Conv.STRING));
+      }
+
       @Override
       protected Set<String> knownFields() {
         return KNOWN_FIELDS;
@@ -1331,6 +1341,16 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
          */
         public Builder retryable(boolean retryable) {
           return set("retryable", Conv.BOOLEAN, retryable);
+        }
+
+        /**
+         * Present on a <code>secondary_check_requires_input</code> entry: the fields the secondary check needs before it can run (for example <code>address_element_1</code> and <code>address_element_5</code>). Send them and try again.
+         *
+         * @param missingRequiredFields the value
+         * @return this builder
+         */
+        public Builder missingRequiredFields(List<String> missingRequiredFields) {
+          return set("missing_required_fields", Conv.list(Conv.STRING), missingRequiredFields);
         }
 
         /**
