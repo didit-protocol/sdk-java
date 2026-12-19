@@ -2920,7 +2920,7 @@ public final class SignatureResult extends JsonModel {
    * The last cryptographic check of the signed documents. <code>null</code> until the documents are signed. If Didit can't confirm the outcome of signing, it's <code>{"valid": null, "reason": "signature_provider_outcome_unknown", "checked_at": ...}</code> and <code>status</code> stays <code>signing</code>: treat it as not signed.
    */
   public static final class Validation extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("valid", "reason", "checked_at", "documents", "profile");
+    private static final Set<String> KNOWN_FIELDS = Set.of("valid", "reason", "detail", "checked_at", "documents", "profile");
 
     private Validation(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -2966,13 +2966,23 @@ public final class SignatureResult extends JsonModel {
     }
 
     /**
-     * <code>signature_provider_outcome_unknown</code> while <code>valid</code> is <code>null</code> (the signing outcome is not known yet); <code>signature_provider_failed</code> when the qualified trust service provider ended a Qualified (QES) signing without a signature: the attempt is back at review and the signer can ask for a new code.
+     * <code>signature_provider_outcome_unknown</code> while <code>valid</code> is <code>null</code> (the signing outcome is not known yet); <code>signature_provider_failed</code> when the qualified trust service provider ended a Qualified (QES) signing without a signature: the attempt is back at review and the signer can ask for a new code; <code>signature_document_invalid</code> when Didit can't sign a document as it was uploaded (for example a PDF whose structure can't be read for signing, or one its author certified so no changes are allowed): an Advanced (AES) signing ends with <code>status</code> <code>declined</code>, nothing is signed or charged, and <code>detail</code> asks for a corrected PDF and a new signing request.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
      */
     public Optional<String> reason() {
       return Json.optional(json, "reason", Conv.STRING);
+    }
+
+    /**
+     * Present with <code>signature_document_invalid</code>: what to do next, for example <code>Ask the sender for a corrected PDF and a new signing request.</code>
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<String> detail() {
+      return Json.optional(json, "detail", Conv.STRING);
     }
 
     /**
@@ -3029,13 +3039,23 @@ public final class SignatureResult extends JsonModel {
       }
 
       /**
-       * <code>signature_provider_outcome_unknown</code> while <code>valid</code> is <code>null</code> (the signing outcome is not known yet); <code>signature_provider_failed</code> when the qualified trust service provider ended a Qualified (QES) signing without a signature: the attempt is back at review and the signer can ask for a new code.
+       * <code>signature_provider_outcome_unknown</code> while <code>valid</code> is <code>null</code> (the signing outcome is not known yet); <code>signature_provider_failed</code> when the qualified trust service provider ended a Qualified (QES) signing without a signature: the attempt is back at review and the signer can ask for a new code; <code>signature_document_invalid</code> when Didit can't sign a document as it was uploaded (for example a PDF whose structure can't be read for signing, or one its author certified so no changes are allowed): an Advanced (AES) signing ends with <code>status</code> <code>declined</code>, nothing is signed or charged, and <code>detail</code> asks for a corrected PDF and a new signing request.
        *
        * @param reason the value
        * @return this builder
        */
       public Builder reason(String reason) {
         return set("reason", Conv.STRING, reason);
+      }
+
+      /**
+       * Present with <code>signature_document_invalid</code>: what to do next, for example <code>Ask the sender for a corrected PDF and a new signing request.</code>
+       *
+       * @param detail the value
+       * @return this builder
+       */
+      public Builder detail(String detail) {
+        return set("detail", Conv.STRING, detail);
       }
 
       /**
