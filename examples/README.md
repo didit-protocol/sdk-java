@@ -24,5 +24,8 @@ Webhook receivers:
 | Javalin | `webhooks/JavalinReceiver.java` |
 | Ktor | `KtorReceiver.kt` |
 | JDK `HttpServer` | `webhooks/JdkHttpServerReceiver.java` |
+| Alert webhooks (JDK `HttpServer`) | `webhooks/AlertReceiver.java` |
 
-Each one verifies the raw request body with `Webhooks.verify(...)` and answers 401 when verification fails.
+The verification receivers use `Webhooks.verify(...)` and answer 401 when verification fails.
+
+Set `DIDIT_ALERT_SECRET` before starting `AlertReceiver`. It verifies team alerts with `Webhooks.verifyAlert(...)` and answers 400 on failure because 401 marks an alert destination for reconnection. It accepts only POST requests up to 1 MiB and remembers the last 10,000 successfully handled alert IDs. Use persistent storage for deduplication across restarts or multiple servers.

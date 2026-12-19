@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import me.didit.errors.ConfigurationException;
 
 /**
  * Options of {@link Webhooks#verify}: the secrets, the timestamp tolerance and whether the
@@ -49,7 +50,16 @@ public final class VerifyOptions {
    * @return a new builder
    */
   public static Builder builder() {
-    return new Builder();
+    return new Builder(false);
+  }
+
+  /**
+   * Builds options for alert deliveries.
+   *
+   * @return a builder reporting invalid secrets or tolerance as {@link ConfigurationException}
+   */
+  public static Builder alertBuilder() {
+    return new Builder(true);
   }
 
   List<String> secrets() {
@@ -86,7 +96,11 @@ public final class VerifyOptions {
     private boolean allowSimple;
     private Clock clock = Clock.systemUTC();
 
-    private Builder() {}
+    private final boolean alert;
+
+    private Builder(boolean alert) {
+      this.alert = alert;
+    }
 
     /**
      * Adds a secret. Add the current and the previous secret during a rotation.
@@ -95,6 +109,9 @@ public final class VerifyOptions {
      * @return this builder
      */
     public Builder secret(String secret) {
+      if (alert && secret == null) {
+        throw new ConfigurationException("A webhook secret must not be null");
+      }
       secrets.add(Objects.requireNonNull(secret, "secret"));
       return this;
     }
@@ -106,6 +123,9 @@ public final class VerifyOptions {
      * @return this builder
      */
     public Builder secrets(List<String> secrets) {
+      if (alert && secrets == null) {
+        throw new ConfigurationException("Webhook secrets must not be null");
+      }
       for (String secret : secrets) {
         secret(secret);
       }
@@ -120,6 +140,9 @@ public final class VerifyOptions {
      * @return this builder
      */
     public Builder tolerance(Duration tolerance) {
+      if (alert && (tolerance == null || tolerance.isNegative())) {
+        throw new ConfigurationException("The tolerance must not be null or negative");
+      }
       Objects.requireNonNull(tolerance, "tolerance");
       if (tolerance.isNegative()) {
         throw new IllegalArgumentException("tolerance must not be negative");

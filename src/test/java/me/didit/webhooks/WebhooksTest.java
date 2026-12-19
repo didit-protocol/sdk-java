@@ -378,6 +378,8 @@ final class WebhooksTest {
     assertThrows(
         IllegalArgumentException.class,
         () -> VerifyOptions.builder().tolerance(Duration.ofSeconds(-1)));
+    assertThrows(NullPointerException.class, () -> VerifyOptions.of(null));
+    assertThrows(NullPointerException.class, () -> VerifyOptions.builder().tolerance(null));
     assertTrue(VerifyOptions.of(SECRET).toString().contains("secrets=1"));
     assertFalse(VerifyOptions.of(SECRET).toString().contains(SECRET));
   }
