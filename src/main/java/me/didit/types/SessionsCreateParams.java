@@ -1126,7 +1126,7 @@ public final class SessionsCreateParams extends JsonModel {
     }
 
     /**
-     * The user's document number, personal number, or tax number. For example, <code>123456789</code>.
+     * The user's document number, personal number, or tax number. For example, <code>123456789</code>. On a 2024 Vietnamese identity card that reports twelve digits, a nine-digit value does not match.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1299,7 +1299,7 @@ public final class SessionsCreateParams extends JsonModel {
       }
 
       /**
-       * The user's document number, personal number, or tax number. For example, <code>123456789</code>.
+       * The user's document number, personal number, or tax number. For example, <code>123456789</code>. On a 2024 Vietnamese identity card that reports twelve digits, a nine-digit value does not match.
        *
        * @param identificationNumber the value
        * @return this builder

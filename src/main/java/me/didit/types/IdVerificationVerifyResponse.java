@@ -247,7 +247,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
     }
 
     /**
-     * The <code>document_number</code> field.
+     * Document number. A Vietnamese identity card (2021 and 2024 designs) prints one twelve-digit number. This endpoint returns those twelve digits when they are read from the card's front print, their last nine digits equal the MRZ's document-number field and, when the MRZ's verified optional data holds a whole number, they equal it. Otherwise, when the MRZ document number was extracted, it returns the MRZ's nine digits.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -610,7 +610,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
       }
 
       /**
-       * The <code>document_number</code> field.
+       * Document number. A Vietnamese identity card (2021 and 2024 designs) prints one twelve-digit number. This endpoint returns those twelve digits when they are read from the card's front print, their last nine digits equal the MRZ's document-number field and, when the MRZ's verified optional data holds a whole number, they equal it. Otherwise, when the MRZ document number was extracted, it returns the MRZ's nine digits.
        *
        * @param documentNumber the value, or {@code null} to send JSON null
        * @return this builder
