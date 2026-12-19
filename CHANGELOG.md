@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.67.1](https://github.com/didit-protocol/sdk-java/compare/v1.67.0...v1.67.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **ci:** mark a failed spec sync's draft ready once its checks pass ([363d5b1](https://github.com/didit-protocol/sdk-java/commit/363d5b18de4e3d1b13c261de24b28a1d6a85872f))
+
 ## [1.67.0](https://github.com/didit-protocol/sdk-java/compare/v1.66.0...v1.67.0) (2026-12-19)
 
 
