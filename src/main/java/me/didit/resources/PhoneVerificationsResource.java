@@ -127,7 +127,7 @@ public final class PhoneVerificationsResource {
   /**
    * One verification with every attempt
    *
-   * <p>Retrieve one verification and its delivery attempts in order. Each attempt includes the channel, status, network, route, delivery timestamps and price.
+   * <p>Retrieve one verification and its delivery attempts in order. Each attempt includes the channel, status, network, route, delivery timestamps and price. An attempt's <code>route</code> is the route of the first message confirmed delivered, or of the latest message sent until a delivery is confirmed: <code>Route A</code> or <code>Route B</code> when that message went out on one of the country's first two SMS routes, and <code>null</code> when it did not (WhatsApp, Telegram, voice or another SMS) or no route is known.
    *
    * <p>{@code GET /v3/phone/verifications/{verification_id}/}
    *

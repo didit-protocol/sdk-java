@@ -80,7 +80,7 @@ public final class PhoneVerificationList extends JsonModel {
   }
 
   /**
-   * The verifications, newest first, each one as Retrieve returns it.
+   * The verifications, newest first, each one as Retrieve returns it, with each attempt's <code>route</code> (<code>Route A</code>, <code>Route B</code> or <code>null</code>) as Retrieve describes it.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -133,7 +133,7 @@ public final class PhoneVerificationList extends JsonModel {
     }
 
     /**
-     * The verifications, newest first, each one as Retrieve returns it.
+     * The verifications, newest first, each one as Retrieve returns it, with each attempt's <code>route</code> (<code>Route A</code>, <code>Route B</code> or <code>null</code>) as Retrieve describes it.
      *
      * @param results the value
      * @return this builder
