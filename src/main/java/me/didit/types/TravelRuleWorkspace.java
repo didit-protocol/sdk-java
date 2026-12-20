@@ -113,7 +113,7 @@ public final class TravelRuleWorkspace extends JsonModel {
   }
 
   /**
-   * Receiving Travel Rule data is free. Sending is billed only after billing is enabled.
+   * When true, an organization's own outbound rate can apply to an exchange and passive or below-threshold outbound records count toward Transaction Monitoring. While false, the workspace pays neither base fee. Separate screening charges can apply.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -153,7 +153,7 @@ public final class TravelRuleWorkspace extends JsonModel {
   }
 
   /**
-   * Own-account outbound quote, or null when a flat Travel Rule quote is unavailable. Does not enable billing.
+   * Organization quote for one outbound exchange, or null if unavailable. Read the billing status separately. Requesting a quote leaves billing unchanged.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -246,7 +246,7 @@ public final class TravelRuleWorkspace extends JsonModel {
     }
 
     /**
-     * Receiving Travel Rule data is free. Sending is billed only after billing is enabled.
+     * When true, an organization's own outbound rate can apply to an exchange and passive or below-threshold outbound records count toward Transaction Monitoring. While false, the workspace pays neither base fee. Separate screening charges can apply.
      *
      * @param billingEnabled the value
      * @return this builder
@@ -286,7 +286,7 @@ public final class TravelRuleWorkspace extends JsonModel {
     }
 
     /**
-     * Own-account outbound quote, or null when a flat Travel Rule quote is unavailable. Does not enable billing.
+     * Organization quote for one outbound exchange, or null if unavailable. Read the billing status separately. Requesting a quote leaves billing unchanged.
      *
      * @param outboundPrice the value, or {@code null} to send JSON null
      * @return this builder

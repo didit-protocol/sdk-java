@@ -15,7 +15,7 @@ import me.didit.core.StringEnum;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Own-account outbound quote, or null when a flat Travel Rule quote is unavailable. Does not enable billing.
+ * Organization quote for one outbound exchange, or null if unavailable. Read the billing status separately. Requesting a quote leaves billing unchanged.
  */
 public final class TravelRuleWorkspaceOutboundPrice extends JsonModel {
   private static final Set<String> KNOWN_FIELDS = Set.of("list_price", "effective_price", "currency", "discount_pct", "product", "source");
@@ -54,7 +54,7 @@ public final class TravelRuleWorkspaceOutboundPrice extends JsonModel {
   }
 
   /**
-   * List unit price as a decimal string.
+   * Public outbound price as a decimal string, currently <code>0.00</code>.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -64,7 +64,7 @@ public final class TravelRuleWorkspaceOutboundPrice extends JsonModel {
   }
 
   /**
-   * Account unit price as a decimal string; null when the account contract does not price this usage.
+   * Your organization's outbound price as a decimal string. This can be an agreed rate or zero at the public price. The price can be null if unavailable. Billing must be enabled for a workspace to pay the rate.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -127,7 +127,7 @@ public final class TravelRuleWorkspaceOutboundPrice extends JsonModel {
     }
 
     /**
-     * List unit price as a decimal string.
+     * Public outbound price as a decimal string, currently <code>0.00</code>.
      *
      * @param listPrice the value
      * @return this builder
@@ -137,7 +137,7 @@ public final class TravelRuleWorkspaceOutboundPrice extends JsonModel {
     }
 
     /**
-     * Account unit price as a decimal string; null when the account contract does not price this usage.
+     * Your organization's outbound price as a decimal string. This can be an agreed rate or zero at the public price. The price can be null if unavailable. Billing must be enabled for a workspace to pay the rate.
      *
      * @param effectivePrice the value, or {@code null} to send JSON null
      * @return this builder
