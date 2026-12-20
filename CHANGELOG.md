@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.73.0](https://github.com/didit-protocol/sdk-java/compare/v1.72.0...v1.73.0) (2026-12-20)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-20 ([8b88d7a](https://github.com/didit-protocol/sdk-java/commit/8b88d7a028d6f6eb792cc3aee3932c30e198374c))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/session/{sessionId}/decision/` response `face_matches[].source_image`: can now be null ([8b88d7a](https://github.com/didit-protocol/sdk-java/commit/8b88d7a028d6f6eb792cc3aee3932c30e198374c))
+* **spec:** `POST /v3/session/import-shared/` response `face_matches[].source_image`: can now be null ([8b88d7a](https://github.com/didit-protocol/sdk-java/commit/8b88d7a028d6f6eb792cc3aee3932c30e198374c))
+
 ## [1.72.0](https://github.com/didit-protocol/sdk-java/compare/v1.71.0...v1.72.0) (2026-12-20)
 
 
