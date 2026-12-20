@@ -447,7 +447,7 @@ public final class TransactionDetail extends JsonModel {
   }
 
   /**
-   * Cost of this transaction: <code>total_price</code> and <code>items</code>, one per charge, each with <code>usage_type</code>, <code>price</code>, <code>details</code> and <code>created_at</code>. A re-screen of the same transaction is a new item.
+   * Usage for this transaction, with <code>total_price</code> and one item per usage event. Each item contains <code>usage_type</code>, <code>price</code>, <code>details</code> and <code>created_at</code>. A free exchange can have a zero-priced <code>travel_rule</code> item. Each new screening adds a separate item. The value is <code>null</code> if there are no usage items.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -860,7 +860,7 @@ public final class TransactionDetail extends JsonModel {
     }
 
     /**
-     * Cost of this transaction: <code>total_price</code> and <code>items</code>, one per charge, each with <code>usage_type</code>, <code>price</code>, <code>details</code> and <code>created_at</code>. A re-screen of the same transaction is a new item.
+     * Usage for this transaction, with <code>total_price</code> and one item per usage event. Each item contains <code>usage_type</code>, <code>price</code>, <code>details</code> and <code>created_at</code>. A free exchange can have a zero-priced <code>travel_rule</code> item. Each new screening adds a separate item. The value is <code>null</code> if there are no usage items.
      *
      * @param costBreakdown the value, or {@code null} to send JSON null
      * @return this builder
