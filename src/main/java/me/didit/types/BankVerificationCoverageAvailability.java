@@ -12,7 +12,7 @@ import me.didit.core.Json;
 import me.didit.core.JsonModel;
 
 public final class BankVerificationCoverageAvailability extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("bank_verification_in_workflows", "bank_data_api_one_time", "bank_data_api_ongoing");
+  private static final Set<String> KNOWN_FIELDS = Set.of("bank_verification_in_workflows", "bank_data_api_one_time", "bank_data_api_ongoing", "account_check");
 
   private BankVerificationCoverageAvailability(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -77,6 +77,16 @@ public final class BankVerificationCoverageAvailability extends JsonModel {
     return Json.required(json, "bank_data_api_ongoing", Conv.model(BankVerificationOngoingAvailability::fromJson));
   }
 
+  /**
+   * Account checks verify ownership using account details. You can offer them in the listed countries even when there is no bank directory.
+   *
+   * @return the value
+   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+   */
+  public BankVerificationCoverageAvailability.AccountCheck accountCheck() {
+    return Json.required(json, "account_check", Conv.model(BankVerificationCoverageAvailability.AccountCheck::fromJson));
+  }
+
   @Override
   protected Set<String> knownFields() {
     return KNOWN_FIELDS;
@@ -121,6 +131,16 @@ public final class BankVerificationCoverageAvailability extends JsonModel {
     }
 
     /**
+     * Account checks verify ownership using account details. You can offer them in the listed countries even when there is no bank directory.
+     *
+     * @param accountCheck the value
+     * @return this builder
+     */
+    public Builder accountCheck(BankVerificationCoverageAvailability.AccountCheck accountCheck) {
+      return set("account_check", Conv.model(BankVerificationCoverageAvailability.AccountCheck::fromJson), accountCheck);
+    }
+
+    /**
      * Builds the value.
      *
      * @return a new immutable {@code BankVerificationCoverageAvailability}
@@ -130,12 +150,124 @@ public final class BankVerificationCoverageAvailability extends JsonModel {
       require("bank_verification_in_workflows", false);
       require("bank_data_api_one_time", false);
       require("bank_data_api_ongoing", false);
+      require("account_check", false);
       return new BankVerificationCoverageAvailability(buildJson(), buildFiles());
     }
 
     @Override
     protected Builder self() {
       return this;
+    }
+  }
+
+  /**
+   * Account checks verify ownership using account details. You can offer them in the listed countries even when there is no bank directory.
+   */
+  public static final class AccountCheck extends JsonModel {
+    private static final Set<String> KNOWN_FIELDS = Set.of("live", "countries");
+
+    private AccountCheck(ObjectNode json, Map<String, List<FileUpload>> files) {
+      super(json, files);
+    }
+
+    /**
+     * Reads a {@code AccountCheck} from JSON. Unknown fields are kept and readable
+     * through {@link #_additionalProperties()}.
+     *
+     * @param json a JSON object
+     * @return the parsed value
+     */
+    public static AccountCheck fromJson(JsonNode json) {
+      return new AccountCheck(Json.copyObject(json), Map.of());
+    }
+
+    /**
+     * Returns an empty builder.
+     *
+     * @return a new builder
+     */
+    public static Builder builder() {
+      return new Builder();
+    }
+
+    /**
+     * Returns a builder holding a copy of every field of this value.
+     *
+     * @return a new builder
+     */
+    public Builder toBuilder() {
+      return new Builder(this);
+    }
+
+    /**
+     * True when at least one country supports account checks.
+     *
+     * @return the value
+     * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+     */
+    public boolean live() {
+      return Json.required(json, "live", Conv.BOOLEAN);
+    }
+
+    /**
+     * ISO 3166-1 alpha-3 country codes in alphabetical order.
+     *
+     * @return the value
+     * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+     */
+    public List<String> countries() {
+      return Json.required(json, "countries", Conv.list(Conv.STRING));
+    }
+
+    @Override
+    protected Set<String> knownFields() {
+      return KNOWN_FIELDS;
+    }
+
+    /** Builds a {@link AccountCheck}. */
+    public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+      private Builder() {}
+
+      private Builder(AccountCheck from) {
+        super(from);
+      }
+
+      /**
+       * True when at least one country supports account checks.
+       *
+       * @param live the value
+       * @return this builder
+       */
+      public Builder live(boolean live) {
+        return set("live", Conv.BOOLEAN, live);
+      }
+
+      /**
+       * ISO 3166-1 alpha-3 country codes in alphabetical order.
+       *
+       * @param countries the value
+       * @return this builder
+       */
+      public Builder countries(List<String> countries) {
+        return set("countries", Conv.list(Conv.STRING), countries);
+      }
+
+      /**
+       * Builds the value.
+       *
+       * @return a new immutable {@code AccountCheck}
+       * @throws IllegalStateException when a required field is missing
+       */
+      public AccountCheck build() {
+        require("live", false);
+        require("countries", false);
+        return new AccountCheck(buildJson(), buildFiles());
+      }
+
+      @Override
+      protected Builder self() {
+        return this;
+      }
     }
   }
 }
