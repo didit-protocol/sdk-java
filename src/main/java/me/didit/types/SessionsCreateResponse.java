@@ -132,7 +132,7 @@ public final class SessionsCreateResponse extends JsonModel {
   }
 
   /**
-   * Current status of the session. Newly created sessions return <code>Not Started</code>. For a User Verification workflow, if a non-finished session already existed for the same <code>vendor_data</code> on the workflow's latest published version, the returned status reflects that existing session.
+   * Current status of the session. Newly created sessions return <code>Not Started</code>. For a User Verification workflow, if an eligible non-public-link session (API-created, legacy unknown-origin, or pending remediation or key-person; see the Idempotency paragraph of Create session for the complete conditions, including the 20-day limit for legacy unknown-origin sessions) already existed for the same <code>vendor_data</code> on the workflow's latest published version, the returned status reflects that existing session.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -265,7 +265,7 @@ public final class SessionsCreateResponse extends JsonModel {
     }
 
     /**
-     * Current status of the session. Newly created sessions return <code>Not Started</code>. For a User Verification workflow, if a non-finished session already existed for the same <code>vendor_data</code> on the workflow's latest published version, the returned status reflects that existing session.
+     * Current status of the session. Newly created sessions return <code>Not Started</code>. For a User Verification workflow, if an eligible non-public-link session (API-created, legacy unknown-origin, or pending remediation or key-person; see the Idempotency paragraph of Create session for the complete conditions, including the 20-day limit for legacy unknown-origin sessions) already existed for the same <code>vendor_data</code> on the workflow's latest published version, the returned status reflects that existing session.
      *
      * @param status the value
      * @return this builder
@@ -331,7 +331,7 @@ public final class SessionsCreateResponse extends JsonModel {
   }
 
   /**
-   * Current status of the session. Newly created sessions return <code>Not Started</code>. For a User Verification workflow, if a non-finished session already existed for the same <code>vendor_data</code> on the workflow's latest published version, the returned status reflects that existing session.
+   * Current status of the session. Newly created sessions return <code>Not Started</code>. For a User Verification workflow, if an eligible non-public-link session (API-created, legacy unknown-origin, or pending remediation or key-person; see the Idempotency paragraph of Create session for the complete conditions, including the 20-day limit for legacy unknown-origin sessions) already existed for the same <code>vendor_data</code> on the workflow's latest published version, the returned status reflects that existing session.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
