@@ -154,7 +154,7 @@ public final class UserDataUpdatedEvent extends JsonModel {
   }
 
   /**
-   * Previous and current value of each changed field, keyed by field name. Values can be personal data (names, dates of birth, portrait links, emails, phone numbers); handle them accordingly.
+   * Previous and current value of each changed field, keyed by field name. Values can be personal data (names, dates of birth, portrait links, emails, phone numbers); handle them accordingly. For <code>portrait_image</code>, <code>previous</code> and <code>current</code> carry the stored image paths: when the portrait comes from an ID document with a stored blurred portrait variant (<code>Portrait</code> in <code>document_blur_fields_by_country</code> at capture) and its workflow, or the application's default workflow for a standalone ID verification, still blurs <code>Portrait</code> when the portrait is recorded, <code>current</code> is the blurred portrait path; otherwise it is the original portrait path. The value is the portrait as recorded when the event was created: a resend of a <code>user.data.updated</code> event recorded before blurred portraits were stored keeps its original payload, so it can still carry the original portrait path, and the <a href="https://docs.didit.me/management-api/users/list">Users API</a> returns the current portrait, which differs if the portrait has changed since.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -277,7 +277,7 @@ public final class UserDataUpdatedEvent extends JsonModel {
     }
 
     /**
-     * Previous and current value of each changed field, keyed by field name. Values can be personal data (names, dates of birth, portrait links, emails, phone numbers); handle them accordingly.
+     * Previous and current value of each changed field, keyed by field name. Values can be personal data (names, dates of birth, portrait links, emails, phone numbers); handle them accordingly. For <code>portrait_image</code>, <code>previous</code> and <code>current</code> carry the stored image paths: when the portrait comes from an ID document with a stored blurred portrait variant (<code>Portrait</code> in <code>document_blur_fields_by_country</code> at capture) and its workflow, or the application's default workflow for a standalone ID verification, still blurs <code>Portrait</code> when the portrait is recorded, <code>current</code> is the blurred portrait path; otherwise it is the original portrait path. The value is the portrait as recorded when the event was created: a resend of a <code>user.data.updated</code> event recorded before blurred portraits were stored keeps its original payload, so it can still carry the original portrait path, and the <a href="https://docs.didit.me/management-api/users/list">Users API</a> returns the current portrait, which differs if the portrait has changed since.
      *
      * @param changes the value
      * @return this builder

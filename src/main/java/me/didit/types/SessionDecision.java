@@ -9565,7 +9565,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * URL of the front document image from the matching document
+       * URL of the front document image from the matching document. When a blurred front-image variant was generated and stored for the matching document (at least one configured field in <code>document_blur_fields_by_country</code> for its issuing country was blurred on the front side at capture) and its workflow, or the application's default workflow for a standalone ID verification, still blurs document fields for that country when the match is recorded, this is the blurred image; otherwise the original front image is returned (for example, when only a back-side field such as MRZ was blurred). A match keeps the image it recorded, so matches recorded before blurred images were returned here can still return the original image. A scoped API key without <code>media: read</code> receives <code>null</code> instead of either image.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -9668,7 +9668,7 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * URL of the front document image from the matching document
+         * URL of the front document image from the matching document. When a blurred front-image variant was generated and stored for the matching document (at least one configured field in <code>document_blur_fields_by_country</code> for its issuing country was blurred on the front side at capture) and its workflow, or the application's default workflow for a standalone ID verification, still blurs document fields for that country when the match is recorded, this is the blurred image; otherwise the original front image is returned (for example, when only a back-side field such as MRZ was blurred). A match keeps the image it recorded, so matches recorded before blurred images were returned here can still return the original image. A scoped API key without <code>media: read</code> receives <code>null</code> instead of either image.
          *
          * @param frontImageUrl the value, or {@code null} to send JSON null
          * @return this builder

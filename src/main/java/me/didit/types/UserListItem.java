@@ -124,7 +124,7 @@ public final class UserListItem extends JsonModel {
   }
 
   /**
-   * Presigned URL of the user's portrait photo (expires after a few hours)
+   * Presigned URL of the user's portrait photo (expires after a few hours). When the portrait comes from an ID document with a stored blurred portrait variant (<code>Portrait</code> in <code>document_blur_fields_by_country</code> at capture) and its workflow, or the application's default workflow for a standalone ID verification, still blurs <code>Portrait</code> when the portrait is recorded, this is the blurred portrait; otherwise the original image is returned. A portrait recorded before blurred portraits were returned here can still be the original.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -357,7 +357,7 @@ public final class UserListItem extends JsonModel {
     }
 
     /**
-     * Presigned URL of the user's portrait photo (expires after a few hours)
+     * Presigned URL of the user's portrait photo (expires after a few hours). When the portrait comes from an ID document with a stored blurred portrait variant (<code>Portrait</code> in <code>document_blur_fields_by_country</code> at capture) and its workflow, or the application's default workflow for a standalone ID verification, still blurs <code>Portrait</code> when the portrait is recorded, this is the blurred portrait; otherwise the original image is returned. A portrait recorded before blurred portraits were returned here can still be the original.
      *
      * @param portraitImageUrl the value, or {@code null} to send JSON null
      * @return this builder
