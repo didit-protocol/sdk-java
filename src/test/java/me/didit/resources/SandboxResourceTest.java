@@ -37,4 +37,19 @@ final class SandboxResourceTest {
     TestJson.assertJsonEquals(example, Json.toNode(result));
     TestModels.readAll(result);
   }
+
+  @Test
+  void downloadFraudAttempt() {
+    transport.respondBinary(200, "image/jpeg", new byte[] {37, 80, 68, 70});
+    var result = client.sandbox().downloadFraudAttempt("00000000-0000-4000-8000-000000013f10");
+    RecordedRequest request = transport.only();
+    assertEquals("GET", request.method());
+    assertEquals("/v1/sandbox/fraud-attempts/00000000-0000-4000-8000-000000013f10/", request.path());
+    assertEquals(Map.of(), request.query());
+    assertEquals("test-api-key", request.header("x-api-key"));
+    assertEquals("https://verification.didit.me", request.origin());
+    assertEquals("image/jpeg, application/json", request.header("Accept"));
+    assertEquals(0, request.body().length);
+    assertArrayEquals(new byte[] {37, 80, 68, 70}, result.bytes());
+  }
 }

@@ -4,6 +4,7 @@ package me.didit.resources;
 import java.util.concurrent.CompletableFuture;
 import me.didit.core.ApiClient;
 import me.didit.core.ApiRequest;
+import me.didit.core.BinaryResponse;
 import me.didit.core.Conv;
 import me.didit.core.RawResponse;
 import me.didit.core.RequestOptions;
@@ -33,7 +34,7 @@ public final class SandboxResource {
   /**
    * List sandbox scenarios and Test VASP metadata
    *
-   * <p>Read the sandbox catalog Didit serves for testing. Authenticate with your application's API key or access token; a sandbox session's <code>Session-Token</code> also reads it, narrowed to the scenarios that session's workflow can produce. A scoped API key needs the Sessions Read permission (Sessions Write includes read). Workflow and approved-only limits do not narrow the catalog, which holds no session data, and still apply on every session endpoint. <code>scenarios</code>, <code>magic_values</code>, <code>risk_cases</code>, <code>sample_identity</code> and <code>delivery_conventions</code> describe the mocked session outcomes and the values that trigger them. <code>travel_rule</code> is the Didit Test VASP: its identity, the <code>routes</code> it answers over, and each scenario's own <code>route</code>. Every Test VASP exchange runs in process inside Didit, so <code>TEST_VASP</code> is not a live network or email transport and no real VASP is contacted. Pick a Travel Rule scenario by its beneficiary wallet address or by a beneficiary name of the form <code>Didit Test VASP &lt;suffix&gt;</code>. See [Travel Rule sandbox testing](/transaction-monitoring/travel-rule-sandbox).
+   * <p>Read the sandbox catalog Didit serves for testing. Authenticate with your application's API key or access token; a sandbox session's <code>Session-Token</code> also reads it, narrowed to the scenarios that session's workflow can produce. A scoped API key needs the Sessions Read permission (Sessions Write includes read). Workflow and approved-only limits do not narrow the catalog, which holds no session data, and still apply on every session endpoint. <code>scenarios</code>, <code>magic_values</code>, <code>risk_cases</code>, <code>sample_identity</code> and <code>delivery_conventions</code> describe the mocked session outcomes and the values that trigger them. <code>fraud_attempt_samples</code> lists synthetic fraud-attempt files for anti-fraud pilots (a printed copy, a screen-replay photo and a short screen-replay recording): download each from its <code>download_path</code> with the same credential and pair it with one of its <code>scenarios</code>. Sandbox simulates the document liveness score, so the scenario (or the <code>SANDBOX_OCR_PRINTED_COPY</code> or <code>SANDBOX_OCR_SCREEN_REPLAY</code> magic value in <code>expected_details.first_name</code>) decides the outcome, not the captured image. <code>travel_rule</code> is the Didit Test VASP: its identity, the <code>routes</code> it answers over, and each scenario's own <code>route</code>. Every Test VASP exchange runs in process inside Didit, so <code>TEST_VASP</code> is not a live network or email transport and no real VASP is contacted. Pick a Travel Rule scenario by its beneficiary wallet address or by a beneficiary name of the form <code>Didit Test VASP &lt;suffix&gt;</code>. See [Travel Rule sandbox testing](/transaction-monitoring/travel-rule-sandbox).
    *
    * <p>{@code GET /v1/sandbox/scenarios/}
    *
@@ -72,10 +73,66 @@ public final class SandboxResource {
     return client.executeAsync(listScenariosRequest(), RequestOptions.none(), LIST_SCENARIOS_RESPONSE).thenApply(RawResponse::data);
   }
 
+  /**
+   * Download a synthetic fraud-attempt file
+   *
+   * <p>Download one synthetic fraud-attempt file listed in the sandbox catalog's <code>fraud_attempt_samples</code>: <code>printed-copy.jpg</code> (JPEG), <code>screen-replay.jpg</code> (JPEG) or <code>screen-replay.mp4</code> (MP4). Each file shows the sample Spain identity card printed on paper or displayed on another screen, and carries no real personal data. Authenticate the way you read <code>GET /v1/sandbox/scenarios/</code>: your application's API key or access token, or a sandbox session's <code>Session-Token</code>. A scoped API key needs the Sessions Read permission (Sessions Write includes read). The file is returned as an attachment. It does not decide a session's outcome by itself: create the session with one of the file's <code>scenarios</code>, then capture the file at the document step. Upload the JPEG files as the front of the document or show them on a second screen; play the MP4 on a second screen and capture it with the camera, because the document upload accepts photos only. See [Sandbox &amp; Test Data](/integration/sandbox-testing#fraud-attempt-samples).
+   *
+   * <p>{@code GET /v1/sandbox/fraud-attempts/{file_name}/}
+   * <p>Returns the file; close the {@link me.didit.core.BinaryResponse} when you stream it.
+   *
+   * @param fileName A `file_name` from the catalog's `fraud_attempt_samples`.
+   * @param options per-request options that override the client options
+   * @return the response body
+   */
+  public BinaryResponse downloadFraudAttempt(String fileName, RequestOptions options) {
+    return client.execute(downloadFraudAttemptRequest(fileName), options, DOWNLOAD_FRAUD_ATTEMPT_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #downloadFraudAttempt(String, RequestOptions)}.
+   *
+   * @param fileName the {@code file_name}
+   * @param options per-request options
+   * @return a future completed with the result
+   */
+  public CompletableFuture<BinaryResponse> downloadFraudAttemptAsync(String fileName, RequestOptions options) {
+    return client.executeAsync(downloadFraudAttemptRequest(fileName), options, DOWNLOAD_FRAUD_ATTEMPT_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #downloadFraudAttempt(String, RequestOptions)}, with the client's options.
+   *
+   * @param fileName the {@code file_name}
+   * @return the result
+   */
+  public BinaryResponse downloadFraudAttempt(String fileName) {
+    return client.execute(downloadFraudAttemptRequest(fileName), RequestOptions.none(), DOWNLOAD_FRAUD_ATTEMPT_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #downloadFraudAttempt(String, RequestOptions)}, with the client's options.
+   *
+   * @param fileName the {@code file_name}
+   * @return a future completed with the result
+   */
+  public CompletableFuture<BinaryResponse> downloadFraudAttemptAsync(String fileName) {
+    return client.executeAsync(downloadFraudAttemptRequest(fileName), RequestOptions.none(), DOWNLOAD_FRAUD_ATTEMPT_RESPONSE).thenApply(RawResponse::data);
+  }
+
   private static final ResponseHandler<SandboxScenarioCatalog> LIST_SCENARIOS_RESPONSE = Responses.json(Conv.model(SandboxScenarioCatalog::fromJson));
 
   private static ApiRequest listScenariosRequest() {
     return ApiRequest.builder("GET", "/v1/sandbox/scenarios/")
+        .build();
+  }
+
+  private static final ResponseHandler<BinaryResponse> DOWNLOAD_FRAUD_ATTEMPT_RESPONSE = Responses.binary();
+
+  private static ApiRequest downloadFraudAttemptRequest(String fileName) {
+    return ApiRequest.builder("GET", "/v1/sandbox/fraud-attempts/{file_name}/")
+        .pathParam("file_name", fileName)
+        .accept("image/jpeg")
         .build();
   }
 
@@ -123,6 +180,48 @@ public final class SandboxResource {
      */
     public CompletableFuture<RawResponse<SandboxScenarioCatalog>> listScenariosAsync() {
       return client.executeAsync(listScenariosRequest(), RequestOptions.none(), LIST_SCENARIOS_RESPONSE);
+    }
+
+    /**
+     * {@link #downloadFraudAttempt(String, RequestOptions)} with the raw response.
+     *
+     * @param fileName the {@code file_name}
+     * @param options per-request options
+     * @return the result
+     */
+    public RawResponse<BinaryResponse> downloadFraudAttempt(String fileName, RequestOptions options) {
+      return client.execute(downloadFraudAttemptRequest(fileName), options, DOWNLOAD_FRAUD_ATTEMPT_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #downloadFraudAttempt(String, RequestOptions)} with the raw response.
+     *
+     * @param fileName the {@code file_name}
+     * @param options per-request options
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<BinaryResponse>> downloadFraudAttemptAsync(String fileName, RequestOptions options) {
+      return client.executeAsync(downloadFraudAttemptRequest(fileName), options, DOWNLOAD_FRAUD_ATTEMPT_RESPONSE);
+    }
+
+    /**
+     * {@link #downloadFraudAttempt(String, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param fileName the {@code file_name}
+     * @return the result
+     */
+    public RawResponse<BinaryResponse> downloadFraudAttempt(String fileName) {
+      return client.execute(downloadFraudAttemptRequest(fileName), RequestOptions.none(), DOWNLOAD_FRAUD_ATTEMPT_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #downloadFraudAttempt(String, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param fileName the {@code file_name}
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<BinaryResponse>> downloadFraudAttemptAsync(String fileName) {
+      return client.executeAsync(downloadFraudAttemptRequest(fileName), RequestOptions.none(), DOWNLOAD_FRAUD_ATTEMPT_RESPONSE);
     }
   }
 }

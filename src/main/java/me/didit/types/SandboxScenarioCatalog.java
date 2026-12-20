@@ -12,7 +12,7 @@ import me.didit.core.Json;
 import me.didit.core.JsonModel;
 
 public final class SandboxScenarioCatalog extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("scenarios", "magic_values", "risk_cases", "sample_identity", "delivery_conventions", "travel_rule");
+  private static final Set<String> KNOWN_FIELDS = Set.of("scenarios", "magic_values", "risk_cases", "sample_identity", "fraud_attempt_samples", "delivery_conventions", "travel_rule");
 
   private SandboxScenarioCatalog(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -85,6 +85,16 @@ public final class SandboxScenarioCatalog extends JsonModel {
    */
   public SandboxSampleIdentity sampleIdentity() {
     return Json.required(json, "sample_identity", Conv.model(SandboxSampleIdentity::fromJson));
+  }
+
+  /**
+   * Synthetic fraud-attempt files for anti-fraud pilots, each rendered from the sample Spain identity card. Download a file from its <code>download_path</code> with the credential that reads this catalog.
+   *
+   * @return the value
+   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+   */
+  public List<SandboxFraudAttemptSample> fraudAttemptSamples() {
+    return Json.required(json, "fraud_attempt_samples", Conv.list(Conv.model(SandboxFraudAttemptSample::fromJson)));
   }
 
   /**
@@ -161,6 +171,16 @@ public final class SandboxScenarioCatalog extends JsonModel {
     }
 
     /**
+     * Synthetic fraud-attempt files for anti-fraud pilots, each rendered from the sample Spain identity card. Download a file from its <code>download_path</code> with the credential that reads this catalog.
+     *
+     * @param fraudAttemptSamples the value
+     * @return this builder
+     */
+    public Builder fraudAttemptSamples(List<SandboxFraudAttemptSample> fraudAttemptSamples) {
+      return set("fraud_attempt_samples", Conv.list(Conv.model(SandboxFraudAttemptSample::fromJson)), fraudAttemptSamples);
+    }
+
+    /**
      * The <code>delivery_conventions</code> field.
      *
      * @param deliveryConventions the value
@@ -191,6 +211,7 @@ public final class SandboxScenarioCatalog extends JsonModel {
       require("magic_values", false);
       require("risk_cases", false);
       require("sample_identity", false);
+      require("fraud_attempt_samples", false);
       require("delivery_conventions", false);
       require("travel_rule", false);
       return new SandboxScenarioCatalog(buildJson(), buildFiles());
