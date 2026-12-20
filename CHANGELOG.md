@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.74.0](https://github.com/didit-protocol/sdk-java/compare/v1.73.0...v1.74.0) (2026-12-20)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-20 ([adb60ee](https://github.com/didit-protocol/sdk-java/commit/adb60ee575e762c9c2355d13894cd9362b5ea211))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/organization/bank-verification-coverage/{country}/` response `banks[].logo_url`: can now be null ([adb60ee](https://github.com/didit-protocol/sdk-java/commit/adb60ee575e762c9c2355d13894cd9362b5ea211))
+
 ## [1.73.0](https://github.com/didit-protocol/sdk-java/compare/v1.72.0...v1.73.0) (2026-12-20)
 
 
