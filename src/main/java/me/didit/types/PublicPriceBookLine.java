@@ -48,7 +48,7 @@ public final class PublicPriceBookLine extends JsonModel {
   }
 
   /**
-   * The usage type the price applies to, as usage and invoices name it.
+   * The usage type the price applies to, as usage and invoices name it (for example <code>message_email</code> or <code>event_ip_lookup</code> for uncached monitoring event IP lookups).
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -78,7 +78,7 @@ public final class PublicPriceBookLine extends JsonModel {
   }
 
   /**
-   * What one unit of the price is.
+   * What one unit of the price is (for example <code>verification</code>, <code>message</code>, or <code>event</code>).
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -111,7 +111,7 @@ public final class PublicPriceBookLine extends JsonModel {
     }
 
     /**
-     * The usage type the price applies to, as usage and invoices name it.
+     * The usage type the price applies to, as usage and invoices name it (for example <code>message_email</code> or <code>event_ip_lookup</code> for uncached monitoring event IP lookups).
      *
      * @param key the value
      * @return this builder
@@ -141,7 +141,7 @@ public final class PublicPriceBookLine extends JsonModel {
     }
 
     /**
-     * What one unit of the price is.
+     * What one unit of the price is (for example <code>verification</code>, <code>message</code>, or <code>event</code>).
      *
      * @param unit the value
      * @return this builder
