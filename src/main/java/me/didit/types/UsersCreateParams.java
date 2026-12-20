@@ -103,7 +103,7 @@ public final class UsersCreateParams extends JsonModel {
   }
 
   /**
-   * Arbitrary JSON object you attach to the user. Defaults to <code>{}</code>.
+   * Arbitrary JSON object you attach to the user. Defaults to <code>{}</code>. If <code>metadata.contact</code> is an object and its <code>email</code> is non-empty, it must be a valid email address, otherwise the request fails with a <code>400</code> keyed by <code>metadata</code>. An absent, <code>null</code> or empty email, a <code>contact</code> that is not an object and every other key are not checked.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -286,7 +286,7 @@ public final class UsersCreateParams extends JsonModel {
     }
 
     /**
-     * Arbitrary JSON object you attach to the user. Defaults to <code>{}</code>.
+     * Arbitrary JSON object you attach to the user. Defaults to <code>{}</code>. If <code>metadata.contact</code> is an object and its <code>email</code> is non-empty, it must be a valid email address, otherwise the request fails with a <code>400</code> keyed by <code>metadata</code>. An absent, <code>null</code> or empty email, a <code>contact</code> that is not an object and every other key are not checked.
      *
      * @param metadata the value, or {@code null} to send JSON null
      * @return this builder

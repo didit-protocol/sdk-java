@@ -2044,7 +2044,7 @@ public final class UserSessionListItem extends JsonModel {
       }
 
       /**
-       * Expiring (presigned) URL of the source face image.
+       * Expiring (presigned) URL of the reference face image. When the reference is the session's own document, a blurred portrait variant was stored for that document (<code>Portrait</code> in <code>document_blur_fields_by_country</code> at capture), and its workflow still blurs <code>Portrait</code>, this is the blurred document portrait (also when the comparison used the photo read from the NFC chip); otherwise the original reference image is returned. This applies to face matches recorded after this change; matches recorded before this change keep their stored reference image. Omitted when no reference image is available, on a shared-session import whose compared document was superseded before import, or when a recorded blurred portrait could not be copied during import and the recipient workflow blurs <code>Portrait</code> (non-blurring workflows still receive the copied original).
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -2087,7 +2087,7 @@ public final class UserSessionListItem extends JsonModel {
         }
 
         /**
-         * Expiring (presigned) URL of the source face image.
+         * Expiring (presigned) URL of the reference face image. When the reference is the session's own document, a blurred portrait variant was stored for that document (<code>Portrait</code> in <code>document_blur_fields_by_country</code> at capture), and its workflow still blurs <code>Portrait</code>, this is the blurred document portrait (also when the comparison used the photo read from the NFC chip); otherwise the original reference image is returned. This applies to face matches recorded after this change; matches recorded before this change keep their stored reference image. Omitted when no reference image is available, on a shared-session import whose compared document was superseded before import, or when a recorded blurred portrait could not be copied during import and the recipient workflow blurs <code>Portrait</code> (non-blurring workflows still receive the copied original).
          *
          * @param sourceImage the value
          * @return this builder
