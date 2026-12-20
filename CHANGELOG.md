@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.71.0](https://github.com/didit-protocol/sdk-java/compare/v1.70.0...v1.71.0) (2026-12-20)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-20 ([103f334](https://github.com/didit-protocol/sdk-java/commit/103f334bd75687ed98a780b733d9474cb762f1ce))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/session/{sessionId}/decision/` response `liveness_checks[].video_url`: can now be null ([103f334](https://github.com/didit-protocol/sdk-java/commit/103f334bd75687ed98a780b733d9474cb762f1ce))
+* **spec:** `POST /v3/session/import-shared/` response `liveness_checks[].video_url`: can now be null ([103f334](https://github.com/didit-protocol/sdk-java/commit/103f334bd75687ed98a780b733d9474cb762f1ce))
+
 ## [1.70.0](https://github.com/didit-protocol/sdk-java/compare/v1.69.0...v1.70.0) (2026-12-20)
 
 
