@@ -1432,7 +1432,7 @@ public final class SessionDecision extends JsonModel {
 
   /** How the status was reached: who set it and which warnings did. */
   public static final class DecisionTrace extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("status", "decided_by", "decided_at", "automatic_status", "terminal_node_id", "actor", "warning_counts", "status_warnings");
+    private static final Set<String> KNOWN_FIELDS = Set.of("status", "decided_by", "decided_at", "automatic_status", "terminal_node_id", "actor", "warning_counts", "status_warnings", "checks_not_passed");
 
     private DecisionTrace(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -1547,6 +1547,16 @@ public final class SessionDecision extends JsonModel {
       return Json.optional(json, "status_warnings", Conv.list(Conv.model(SessionDecision.DecisionTrace.StatusWarnings::fromJson)));
     }
 
+    /**
+     * When a fixed <code>Approved</code> node approved the session, this array lists checks whose current status is <code>Declined</code> or <code>In Review</code>. Otherwise it is empty. A step override can change the list without changing the session <code>status</code>. An empty array does not prove every step passed. It excludes signatures. Read <code>signatures[].verdict</code> for the policy outcome and check each required signer's <code>status</code> for <code>signed</code>.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<List<SessionDecision.DecisionTrace.ChecksNotPassed>> checksNotPassed() {
+      return Json.optional(json, "checks_not_passed", Conv.list(Conv.model(SessionDecision.DecisionTrace.ChecksNotPassed::fromJson)));
+    }
+
     @Override
     protected Set<String> knownFields() {
       return KNOWN_FIELDS;
@@ -1638,6 +1648,16 @@ public final class SessionDecision extends JsonModel {
        */
       public Builder statusWarnings(List<SessionDecision.DecisionTrace.StatusWarnings> statusWarnings) {
         return set("status_warnings", Conv.list(Conv.model(SessionDecision.DecisionTrace.StatusWarnings::fromJson)), statusWarnings);
+      }
+
+      /**
+       * When a fixed <code>Approved</code> node approved the session, this array lists checks whose current status is <code>Declined</code> or <code>In Review</code>. Otherwise it is empty. A step override can change the list without changing the session <code>status</code>. An empty array does not prove every step passed. It excludes signatures. Read <code>signatures[].verdict</code> for the policy outcome and check each required signer's <code>status</code> for <code>signed</code>.
+       *
+       * @param checksNotPassed the value
+       * @return this builder
+       */
+      public Builder checksNotPassed(List<SessionDecision.DecisionTrace.ChecksNotPassed> checksNotPassed) {
+        return set("checks_not_passed", Conv.list(Conv.model(SessionDecision.DecisionTrace.ChecksNotPassed::fromJson)), checksNotPassed);
       }
 
       /**
@@ -2008,6 +2028,178 @@ public final class SessionDecision extends JsonModel {
         @Override
         protected Builder self() {
           return this;
+        }
+      }
+    }
+
+    public static final class ChecksNotPassed extends JsonModel {
+      private static final Set<String> KNOWN_FIELDS = Set.of("source", "node_id", "check_status");
+
+      private ChecksNotPassed(ObjectNode json, Map<String, List<FileUpload>> files) {
+        super(json, files);
+      }
+
+      /**
+       * Reads a {@code ChecksNotPassed} from JSON. Unknown fields are kept and readable
+       * through {@link #_additionalProperties()}.
+       *
+       * @param json a JSON object
+       * @return the parsed value
+       */
+      public static ChecksNotPassed fromJson(JsonNode json) {
+        return new ChecksNotPassed(Json.copyObject(json), Map.of());
+      }
+
+      /**
+       * Returns an empty builder.
+       *
+       * @return a new builder
+       */
+      public static Builder builder() {
+        return new Builder();
+      }
+
+      /**
+       * Returns a builder holding a copy of every field of this value.
+       *
+       * @return a new builder
+       */
+      public Builder toBuilder() {
+        return new Builder(this);
+      }
+
+      /**
+       * The payload list the check came from, for example <code>face_matches</code>.
+       *
+       * @return the value
+       * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+       */
+      public String source() {
+        return Json.required(json, "source", Conv.STRING);
+      }
+
+      /**
+       * The workflow node that ran the check.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<String> nodeId() {
+        return Json.optional(json, "node_id", Conv.STRING);
+      }
+
+      /**
+       * The check's own status.
+       *
+       * @return the value
+       * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+       */
+      public SessionDecision.DecisionTrace.ChecksNotPassed.CheckStatus checkStatus() {
+        return Json.required(json, "check_status", Conv.enumeration(SessionDecision.DecisionTrace.ChecksNotPassed.CheckStatus::of));
+      }
+
+      @Override
+      protected Set<String> knownFields() {
+        return KNOWN_FIELDS;
+      }
+
+      /** Builds a {@link ChecksNotPassed}. */
+      public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+        private Builder() {}
+
+        private Builder(ChecksNotPassed from) {
+          super(from);
+        }
+
+        /**
+         * The payload list the check came from, for example <code>face_matches</code>.
+         *
+         * @param source the value
+         * @return this builder
+         */
+        public Builder source(String source) {
+          return set("source", Conv.STRING, source);
+        }
+
+        /**
+         * The workflow node that ran the check.
+         *
+         * @param nodeId the value, or {@code null} to send JSON null
+         * @return this builder
+         */
+        public Builder nodeId(@Nullable String nodeId) {
+          return setNullable("node_id", Conv.STRING, nodeId);
+        }
+
+        /**
+         * The check's own status.
+         *
+         * @param checkStatus the value
+         * @return this builder
+         */
+        public Builder checkStatus(SessionDecision.DecisionTrace.ChecksNotPassed.CheckStatus checkStatus) {
+          return set("check_status", Conv.enumeration(SessionDecision.DecisionTrace.ChecksNotPassed.CheckStatus::of), checkStatus);
+        }
+
+        /**
+         * Builds the value.
+         *
+         * @return a new immutable {@code ChecksNotPassed}
+         * @throws IllegalStateException when a required field is missing
+         */
+        public ChecksNotPassed build() {
+          require("source", false);
+          require("node_id", true);
+          require("check_status", false);
+          return new ChecksNotPassed(buildJson(), buildFiles());
+        }
+
+        @Override
+        protected Builder self() {
+          return this;
+        }
+      }
+
+      /**
+       * The check's own status.
+       *
+       * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+       */
+      public static final class CheckStatus extends StringEnum {
+        /** The value {@code "Declined"}. */
+        public static final CheckStatus DECLINED = new CheckStatus("Declined");
+
+        /** The value {@code "In Review"}. */
+        public static final CheckStatus IN_REVIEW = new CheckStatus("In Review");
+
+        private static final List<CheckStatus> KNOWN_VALUES = List.of(DECLINED, IN_REVIEW);
+
+        private CheckStatus(String value) {
+          super(value);
+        }
+
+        /**
+         * Returns the constant for a known value, or a new instance for any other value.
+         *
+         * @param value the string value
+         * @return the enum value
+         */
+        public static CheckStatus of(String value) {
+          return StringEnum.lookup(KNOWN_VALUES, value, CheckStatus::new);
+        }
+
+        /**
+         * Returns the values known to this SDK version.
+         *
+         * @return the known values
+         */
+        public static List<CheckStatus> knownValues() {
+          return KNOWN_VALUES;
+        }
+
+        @Override
+        public boolean isKnown() {
+          return KNOWN_VALUES.contains(this);
         }
       }
     }
