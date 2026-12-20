@@ -83,7 +83,7 @@ public final class PhoneVerificationAttempt extends JsonModel {
   }
 
   /**
-   * The route Didit picked.
+   * The SMS route that carried this attempt's code: <code>Route A</code> or <code>Route B</code>, the first or second SMS route Didit lists for the country. It is the route you can fix for a country with <code>route</code> on <code>PATCH /v3/phone/countries/</code> while your <code>verification.routing</code> setting (<code>PATCH /v3/phone/settings/</code>) is <code>fixed</code>; a code goes out on the other route when the fixed one cannot take it. When more than one message carried the code, the route of the first message confirmed delivered is returned, on whichever route or channel it went; until a delivery is confirmed, the route of the latest message sent. <code>null</code> when neither route carried the attempt: WhatsApp, Telegram and voice attempts, an SMS sent outside these two routes (including the SMS that takes over when they do not deliver, unless one of them then confirms delivery), and attempts recorded before routes were reported. <code>null</code> never stands for <code>Route A</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -216,7 +216,7 @@ public final class PhoneVerificationAttempt extends JsonModel {
     }
 
     /**
-     * The route Didit picked.
+     * The SMS route that carried this attempt's code: <code>Route A</code> or <code>Route B</code>, the first or second SMS route Didit lists for the country. It is the route you can fix for a country with <code>route</code> on <code>PATCH /v3/phone/countries/</code> while your <code>verification.routing</code> setting (<code>PATCH /v3/phone/settings/</code>) is <code>fixed</code>; a code goes out on the other route when the fixed one cannot take it. When more than one message carried the code, the route of the first message confirmed delivered is returned, on whichever route or channel it went; until a delivery is confirmed, the route of the latest message sent. <code>null</code> when neither route carried the attempt: WhatsApp, Telegram and voice attempts, an SMS sent outside these two routes (including the SMS that takes over when they do not deliver, unless one of them then confirms delivery), and attempts recorded before routes were reported. <code>null</code> never stands for <code>Route A</code>.
      *
      * @param route the value, or {@code null} to send JSON null
      * @return this builder
