@@ -2639,7 +2639,13 @@ public final class VaspDirectoryEntry extends JsonModel {
     }
 
     /**
-     * The <code>checks</code> field.
+     * For external directory entries, the <code>registration</code> check can also use the Japan FSA register.
+     *
+     * <p>- <code>japan_fsa_register</code> (<code>pass</code>) means the company appears on the list. <code>detail</code> gives the date of that edition.
+     * - <code>japan_fsa_recheck</code> (<code>unknown</code>) means the edition is more than 120 days old. Check the latest list for the current registration status.
+     * - <code>japan_fsa_unconfirmed</code> (<code>unknown</code>) means Didit cannot match the company to a record on file.
+     *
+     * <p>The result can change between weekly refreshes. <code>checked_at</code> still records the last full check. Members cannot inherit this registration. The <code>licence</code> check stays <code>unknown</code>. See <code>routes</code> for delivery options.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -2722,7 +2728,13 @@ public final class VaspDirectoryEntry extends JsonModel {
       }
 
       /**
-       * The <code>checks</code> field.
+       * For external directory entries, the <code>registration</code> check can also use the Japan FSA register.
+       *
+       * <p>- <code>japan_fsa_register</code> (<code>pass</code>) means the company appears on the list. <code>detail</code> gives the date of that edition.
+       * - <code>japan_fsa_recheck</code> (<code>unknown</code>) means the edition is more than 120 days old. Check the latest list for the current registration status.
+       * - <code>japan_fsa_unconfirmed</code> (<code>unknown</code>) means Didit cannot match the company to a record on file.
+       *
+       * <p>The result can change between weekly refreshes. <code>checked_at</code> still records the last full check. Members cannot inherit this registration. The <code>licence</code> check stays <code>unknown</code>. See <code>routes</code> for delivery options.
        *
        * @param checks the value
        * @return this builder
