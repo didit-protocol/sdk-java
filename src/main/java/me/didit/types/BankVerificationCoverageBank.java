@@ -94,7 +94,7 @@ public final class BankVerificationCoverageBank extends JsonModel {
   }
 
   /**
-   * Access modes a link can use at this bank today, as far as the bank and its readiness go: <code>one_time</code>, plus <code>ongoing</code> only once Didit has marked the bank's route ready for ongoing access. The same value the authenticated institutions endpoint publishes.
+   * Supported access modes for this bank. Check the country’s <code>open</code> flags for availability in workflows and the Bank Data API.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -104,7 +104,7 @@ public final class BankVerificationCoverageBank extends JsonModel {
   }
 
   /**
-   * Days of transaction history a read can obtain. The same number the authenticated institutions endpoint publishes, so a cap applied there applies here.
+   * Maximum history window in days, or null when the limit is unknown. Transaction availability varies by bank.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -154,7 +154,7 @@ public final class BankVerificationCoverageBank extends JsonModel {
   }
 
   /**
-   * Present only for a logo Didit hosts.
+   * URL of the logo hosted by Didit, or null when no verified copy is available.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -217,7 +217,7 @@ public final class BankVerificationCoverageBank extends JsonModel {
     }
 
     /**
-     * Access modes a link can use at this bank today, as far as the bank and its readiness go: <code>one_time</code>, plus <code>ongoing</code> only once Didit has marked the bank's route ready for ongoing access. The same value the authenticated institutions endpoint publishes.
+     * Supported access modes for this bank. Check the country’s <code>open</code> flags for availability in workflows and the Bank Data API.
      *
      * @param access the value
      * @return this builder
@@ -227,7 +227,7 @@ public final class BankVerificationCoverageBank extends JsonModel {
     }
 
     /**
-     * Days of transaction history a read can obtain. The same number the authenticated institutions endpoint publishes, so a cap applied there applies here.
+     * Maximum history window in days, or null when the limit is unknown. Transaction availability varies by bank.
      *
      * @param historyDaysMax the value, or {@code null} to send JSON null
      * @return this builder
@@ -277,13 +277,13 @@ public final class BankVerificationCoverageBank extends JsonModel {
     }
 
     /**
-     * Present only for a logo Didit hosts.
+     * URL of the logo hosted by Didit, or null when no verified copy is available.
      *
-     * @param logoUrl the value
+     * @param logoUrl the value, or {@code null} to send JSON null
      * @return this builder
      */
-    public Builder logoUrl(String logoUrl) {
-      return set("logo_url", Conv.STRING, logoUrl);
+    public Builder logoUrl(@Nullable String logoUrl) {
+      return setNullable("logo_url", Conv.STRING, logoUrl);
     }
 
     /**

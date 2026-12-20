@@ -75,7 +75,7 @@ public final class BankVerificationCoverage extends JsonModel {
   }
 
   /**
-   * What a read of any covered bank returns.
+   * Data a bank connection can return, subject to each bank’s capabilities and the access requested.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -138,7 +138,7 @@ public final class BankVerificationCoverage extends JsonModel {
     }
 
     /**
-     * What a read of any covered bank returns.
+     * Data a bank connection can return, subject to each bank’s capabilities and the access requested.
      *
      * @param dataRead the value
      * @return this builder
@@ -234,7 +234,7 @@ public final class BankVerificationCoverage extends JsonModel {
   }
 
   public static final class CountriesValue extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("name", "banks", "banks_by_segment", "open", "banks_url");
+    private static final Set<String> KNOWN_FIELDS = Set.of("name", "banks", "banks_by_segment", "open", "banks_url", "search_in_provider");
 
     private CountriesValue(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -319,6 +319,16 @@ public final class BankVerificationCoverage extends JsonModel {
       return Json.required(json, "banks_url", Conv.STRING);
     }
 
+    /**
+     * When true, the person searches for their bank during connection. Omitted for countries where you can show the bank picker directly.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<Boolean> searchInProvider() {
+      return Json.optional(json, "search_in_provider", Conv.BOOLEAN);
+    }
+
     @Override
     protected Set<String> knownFields() {
       return KNOWN_FIELDS;
@@ -380,6 +390,16 @@ public final class BankVerificationCoverage extends JsonModel {
        */
       public Builder banksUrl(String banksUrl) {
         return set("banks_url", Conv.STRING, banksUrl);
+      }
+
+      /**
+       * When true, the person searches for their bank during connection. Omitted for countries where you can show the bank picker directly.
+       *
+       * @param searchInProvider the value
+       * @return this builder
+       */
+      public Builder searchInProvider(boolean searchInProvider) {
+        return set("search_in_provider", Conv.BOOLEAN, searchInProvider);
       }
 
       /**

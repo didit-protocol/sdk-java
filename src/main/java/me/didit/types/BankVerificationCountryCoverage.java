@@ -15,7 +15,7 @@ import me.didit.core.JsonModel;
 import org.jspecify.annotations.Nullable;
 
 public final class BankVerificationCountryCoverage extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("country", "name", "updated_at", "open", "data_read", "balances_note", "banks");
+  private static final Set<String> KNOWN_FIELDS = Set.of("country", "name", "updated_at", "open", "data_read", "balances_note", "banks", "search_in_provider");
 
   private BankVerificationCountryCoverage(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -120,6 +120,16 @@ public final class BankVerificationCountryCoverage extends JsonModel {
     return Json.required(json, "banks", Conv.list(Conv.model(BankVerificationCoverageBank::fromJson)));
   }
 
+  /**
+   * When true, the person searches for their bank during connection. Omitted for countries where you can show the bank picker directly.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> searchInProvider() {
+    return Json.optional(json, "search_in_provider", Conv.BOOLEAN);
+  }
+
   @Override
   protected Set<String> knownFields() {
     return KNOWN_FIELDS;
@@ -201,6 +211,16 @@ public final class BankVerificationCountryCoverage extends JsonModel {
      */
     public Builder banks(List<BankVerificationCoverageBank> banks) {
       return set("banks", Conv.list(Conv.model(BankVerificationCoverageBank::fromJson)), banks);
+    }
+
+    /**
+     * When true, the person searches for their bank during connection. Omitted for countries where you can show the bank picker directly.
+     *
+     * @param searchInProvider the value
+     * @return this builder
+     */
+    public Builder searchInProvider(boolean searchInProvider) {
+      return set("search_in_provider", Conv.BOOLEAN, searchInProvider);
     }
 
     /**
