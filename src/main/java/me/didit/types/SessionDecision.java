@@ -14380,7 +14380,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * URL of the source image used for comparison
+     * Signed URL of the reference image the selfie was compared with: usually the document portrait, or the portrait supplied at session creation (see <code>source_image_session_id</code>). When the reference is the session's own document, a blurred portrait variant was stored for that document (<code>Portrait</code> in <code>document_blur_fields_by_country</code> at capture), and its workflow still blurs <code>Portrait</code>, this is the blurred document portrait (also when the comparison used the photo read from the NFC chip); otherwise the original reference image is returned. This applies to face matches recorded after this change; matches recorded before this change keep their stored reference image. Returns <code>null</code> when no reference image is available, on a shared-session import whose compared document was superseded before import, or when a recorded blurred portrait could not be copied during import and the recipient workflow blurs <code>Portrait</code> (non-blurring workflows still receive the copied original).
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -14473,13 +14473,13 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * URL of the source image used for comparison
+       * Signed URL of the reference image the selfie was compared with: usually the document portrait, or the portrait supplied at session creation (see <code>source_image_session_id</code>). When the reference is the session's own document, a blurred portrait variant was stored for that document (<code>Portrait</code> in <code>document_blur_fields_by_country</code> at capture), and its workflow still blurs <code>Portrait</code>, this is the blurred document portrait (also when the comparison used the photo read from the NFC chip); otherwise the original reference image is returned. This applies to face matches recorded after this change; matches recorded before this change keep their stored reference image. Returns <code>null</code> when no reference image is available, on a shared-session import whose compared document was superseded before import, or when a recorded blurred portrait could not be copied during import and the recipient workflow blurs <code>Portrait</code> (non-blurring workflows still receive the copied original).
        *
-       * @param sourceImage the value
+       * @param sourceImage the value, or {@code null} to send JSON null
        * @return this builder
        */
-      public Builder sourceImage(String sourceImage) {
-        return set("source_image", Conv.STRING, sourceImage);
+      public Builder sourceImage(@Nullable String sourceImage) {
+        return setNullable("source_image", Conv.STRING, sourceImage);
       }
 
       /**

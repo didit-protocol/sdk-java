@@ -93,7 +93,7 @@ public final class UsersUpdateParams extends JsonModel {
   }
 
   /**
-   * Arbitrary JSON object you attach to the user. <b>Fully replaces</b> the existing metadata on update — merge client-side if you only want to add keys.
+   * Arbitrary JSON object you attach to the user. <b>Fully replaces</b> the existing metadata on update — merge client-side if you only want to add keys. If <code>metadata.contact</code> is an object and its <code>email</code> is non-empty, it must be a valid email address, otherwise the request fails with a <code>400</code> keyed by <code>metadata</code>. An absent, <code>null</code> or empty email, a <code>contact</code> that is not an object and every other key are not checked. An invalid email already stored on the user can be sent back unchanged, so the user stays editable; changing it to another invalid value is rejected.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -196,7 +196,7 @@ public final class UsersUpdateParams extends JsonModel {
     }
 
     /**
-     * Arbitrary JSON object you attach to the user. <b>Fully replaces</b> the existing metadata on update — merge client-side if you only want to add keys.
+     * Arbitrary JSON object you attach to the user. <b>Fully replaces</b> the existing metadata on update — merge client-side if you only want to add keys. If <code>metadata.contact</code> is an object and its <code>email</code> is non-empty, it must be a valid email address, otherwise the request fails with a <code>400</code> keyed by <code>metadata</code>. An absent, <code>null</code> or empty email, a <code>contact</code> that is not an object and every other key are not checked. An invalid email already stored on the user can be sent back unchanged, so the user stays editable; changing it to another invalid value is rejected.
      *
      * @param metadata the value, or {@code null} to send JSON null
      * @return this builder
