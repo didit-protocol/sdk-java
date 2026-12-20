@@ -253,7 +253,7 @@ public final class SessionDecision extends JsonModel {
   }
 
   /**
-   * <b>Array of liveness reports</b> produced by liveness steps in the workflow graph. Always a JSON array — never a singular <code>liveness</code> object. <code>null</code> until at least one liveness step has produced data. Each item is the full report, including <code>node_id</code>, feature-level <code>status</code>, <code>method</code>, <code>score</code>, <code>reference_image</code>, <code>video_url</code>, optional <code>age_estimation</code>, cross-session <code>matches[]</code>, and <code>warnings[]</code>.
+   * <b>Array of liveness reports</b> for the current submission, or <code>null</code> until a liveness step produces data. The array contains one result per nonempty <code>node_id</code>. A finished result takes precedence over an unfinished retake for the same node. Results without a node ID remain separate. Each item is the full report, including <code>node_id</code>, feature-level <code>status</code>, <code>method</code>, <code>score</code>, <code>reference_image</code>, <code>video_url</code>, optional <code>age_estimation</code>, cross-session <code>matches[]</code>, and <code>warnings[]</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -832,7 +832,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * <b>Array of liveness reports</b> produced by liveness steps in the workflow graph. Always a JSON array — never a singular <code>liveness</code> object. <code>null</code> until at least one liveness step has produced data. Each item is the full report, including <code>node_id</code>, feature-level <code>status</code>, <code>method</code>, <code>score</code>, <code>reference_image</code>, <code>video_url</code>, optional <code>age_estimation</code>, cross-session <code>matches[]</code>, and <code>warnings[]</code>.
+     * <b>Array of liveness reports</b> for the current submission, or <code>null</code> until a liveness step produces data. The array contains one result per nonempty <code>node_id</code>. A finished result takes precedence over an unfinished retake for the same node. Results without a node ID remain separate. Each item is the full report, including <code>node_id</code>, feature-level <code>status</code>, <code>method</code>, <code>score</code>, <code>reference_image</code>, <code>video_url</code>, optional <code>age_estimation</code>, cross-session <code>matches[]</code>, and <code>warnings[]</code>.
      *
      * @param livenessChecks the value, or {@code null} to send JSON null
      * @return this builder
@@ -13149,7 +13149,7 @@ public final class SessionDecision extends JsonModel {
     }
   }
 
-  /** One liveness report — the full report for a single liveness pass. */
+  /** Liveness result for the reported workflow node. */
   public static final class LivenessChecks extends JsonModel {
     private static final Set<String> KNOWN_FIELDS = Set.of("node_id", "status", "method", "score", "reference_image", "video_url", "age_estimation", "matches", "warnings", "face_quality", "face_luminance");
 
@@ -13207,7 +13207,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Method used for liveness detection
+     * For new captures, <code>method</code> reports the liveness method actually performed. A passive desktop capture returns <code>PASSIVE</code> even if the workflow specifies <code>ACTIVE_3D</code>. Older captures may still show the configured method.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -13237,7 +13237,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * URL of the liveness check video
+     * Presigned URL for the active or passive liveness recording, or <code>null</code> if the capture has no recording.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -13330,7 +13330,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Method used for liveness detection
+       * For new captures, <code>method</code> reports the liveness method actually performed. A passive desktop capture returns <code>PASSIVE</code> even if the workflow specifies <code>ACTIVE_3D</code>. Older captures may still show the configured method.
        *
        * @param method the value
        * @return this builder
@@ -13360,13 +13360,13 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * URL of the liveness check video
+       * Presigned URL for the active or passive liveness recording, or <code>null</code> if the capture has no recording.
        *
-       * @param videoUrl the value
+       * @param videoUrl the value, or {@code null} to send JSON null
        * @return this builder
        */
-      public Builder videoUrl(String videoUrl) {
-        return set("video_url", Conv.STRING, videoUrl);
+      public Builder videoUrl(@Nullable String videoUrl) {
+        return setNullable("video_url", Conv.STRING, videoUrl);
       }
 
       /**
