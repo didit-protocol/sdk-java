@@ -15,7 +15,7 @@ import me.didit.core.StringEnum;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Fields of a user changed. Not sent when the user is created. One save can produce both a status and a data event.
+ * Fields of a user changed. Not sent when the user is created, or when a partial update omits <code>portrait_image</code> and an unwritten <code>portrait_image</code> was the only difference. One save can produce both a status and a data event.
  */
 public final class UserDataUpdatedEvent extends JsonModel {
   private static final Set<String> KNOWN_FIELDS = Set.of("event_id", "timestamp", "created_at", "application_id", "environment", "webhook_type", "vendor_user_id", "vendor_data", "status", "changed_fields", "changes");
@@ -144,7 +144,7 @@ public final class UserDataUpdatedEvent extends JsonModel {
   }
 
   /**
-   * Names of the fields that changed.
+   * Names of the fields that changed. Partial user updates that do not persist <code>portrait_image</code> omit <code>portrait_image</code> from <code>changed_fields</code> and <code>changes</code>.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -267,7 +267,7 @@ public final class UserDataUpdatedEvent extends JsonModel {
     }
 
     /**
-     * Names of the fields that changed.
+     * Names of the fields that changed. Partial user updates that do not persist <code>portrait_image</code> omit <code>portrait_image</code> from <code>changed_fields</code> and <code>changes</code>.
      *
      * @param changedFields the value
      * @return this builder
