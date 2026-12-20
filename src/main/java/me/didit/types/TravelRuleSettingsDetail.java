@@ -172,7 +172,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
   }
 
   /**
-   * Your Legal Entity Identifier (ISO 17442): 20 letters and digits whose last two are check digits (ISO 7064 MOD 97-10). It is stored in upper case. Surfaced in the VASP directory. Didit checks it with GLEIF; didit_network.lei_check shows the answer.
+   * Your optional Legal Entity Identifier (ISO 17442), stored in upper case. It has 20 letters and digits, including two check digits. See didit_network.lei_check for the GLEIF response. Approval through a public registration does not confirm an LEI for directory search.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -192,7 +192,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
   }
 
   /**
-   * Whether your VASP profile can be listed in the Didit network: found in GET /v3/travel-rule/vasps/ by other Didit customers and reached on the INTERNAL rail. Listing also needs a live application, Travel Rule on, a legal name, a confirmed compliance email, an LEI that GLEIF lists as issued to an active entity and a review by Didit that you are a virtual asset service provider; didit_network says which are missing. Default true.
+   * Allow your VASP profile to appear in the Didit network. Defaults to true. Listing requires a live eligible application, Travel Rule enabled, a legal name and a confirmed compliance email. Didit can check a public registration or review an LEI confirmed by GLEIF. An invited VASP can also prove a claim to a registered directory entry. See didit_network.missing for the remaining steps.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -322,7 +322,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
   }
 
   /**
-   * Whether the Didit network lists your VASP profile, so other Didit customers find it in the directory and reach it on the INTERNAL rail, and each condition it still misses. Listing needs: a live (not sandbox) application with Travel Rule on, Discoverable on, a legal name, a compliance email confirmed through the emailed link, an LEI that GLEIF lists as issued to an active entity, and a review by Didit that the company is a virtual asset service provider (the review is for that LEI: changing the LEI or the legal name needs a new review).
+   * Whether other Didit customers can find this VASP in the directory. Listing requires a live eligible application with Travel Rule enabled, a discoverable profile, the registered legal name and a confirmed compliance email. A registration verified by Didit in a public register, a GLEIF-confirmed LEI reviewed by Didit or a proved claim to a registered directory entry satisfies the evidence requirement. A change to the registered name, country or licence invalidates the earlier registration check. Changing the LEI or legal name requires a fresh LEI review.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -332,7 +332,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
   }
 
   /**
-   * VASP licence or registration reference. Empty when not supplied.
+   * The licence or registration reference for your VASP. Empty when omitted from the profile. To request a public register check, enter the issuing authority and reference alongside legal_name and vasp_jurisdiction. Saving the value alone does not approve the listing.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -475,7 +475,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
     }
 
     /**
-     * Your Legal Entity Identifier (ISO 17442): 20 letters and digits whose last two are check digits (ISO 7064 MOD 97-10). It is stored in upper case. Surfaced in the VASP directory. Didit checks it with GLEIF; didit_network.lei_check shows the answer.
+     * Your optional Legal Entity Identifier (ISO 17442), stored in upper case. It has 20 letters and digits, including two check digits. See didit_network.lei_check for the GLEIF response. Approval through a public registration does not confirm an LEI for directory search.
      *
      * @param lei the value
      * @return this builder
@@ -495,7 +495,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
     }
 
     /**
-     * Whether your VASP profile can be listed in the Didit network: found in GET /v3/travel-rule/vasps/ by other Didit customers and reached on the INTERNAL rail. Listing also needs a live application, Travel Rule on, a legal name, a confirmed compliance email, an LEI that GLEIF lists as issued to an active entity and a review by Didit that you are a virtual asset service provider; didit_network says which are missing. Default true.
+     * Allow your VASP profile to appear in the Didit network. Defaults to true. Listing requires a live eligible application, Travel Rule enabled, a legal name and a confirmed compliance email. Didit can check a public registration or review an LEI confirmed by GLEIF. An invited VASP can also prove a claim to a registered directory entry. See didit_network.missing for the remaining steps.
      *
      * @param isDiscoverable the value
      * @return this builder
@@ -625,7 +625,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
     }
 
     /**
-     * Whether the Didit network lists your VASP profile, so other Didit customers find it in the directory and reach it on the INTERNAL rail, and each condition it still misses. Listing needs: a live (not sandbox) application with Travel Rule on, Discoverable on, a legal name, a compliance email confirmed through the emailed link, an LEI that GLEIF lists as issued to an active entity, and a review by Didit that the company is a virtual asset service provider (the review is for that LEI: changing the LEI or the legal name needs a new review).
+     * Whether other Didit customers can find this VASP in the directory. Listing requires a live eligible application with Travel Rule enabled, a discoverable profile, the registered legal name and a confirmed compliance email. A registration verified by Didit in a public register, a GLEIF-confirmed LEI reviewed by Didit or a proved claim to a registered directory entry satisfies the evidence requirement. A change to the registered name, country or licence invalidates the earlier registration check. Changing the LEI or legal name requires a fresh LEI review.
      *
      * @param diditNetwork the value
      * @return this builder
@@ -635,7 +635,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
     }
 
     /**
-     * VASP licence or registration reference. Empty when not supplied.
+     * The licence or registration reference for your VASP. Empty when omitted from the profile. To request a public register check, enter the issuing authority and reference alongside legal_name and vasp_jurisdiction. Saving the value alone does not approve the listing.
      *
      * @param licence the value
      * @return this builder
@@ -1098,7 +1098,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
   }
 
   /**
-   * Whether the Didit network lists your VASP profile, so other Didit customers find it in the directory and reach it on the INTERNAL rail, and each condition it still misses. Listing needs: a live (not sandbox) application with Travel Rule on, Discoverable on, a legal name, a compliance email confirmed through the emailed link, an LEI that GLEIF lists as issued to an active entity, and a review by Didit that the company is a virtual asset service provider (the review is for that LEI: changing the LEI or the legal name needs a new review).
+   * Whether other Didit customers can find this VASP in the directory. Listing requires a live eligible application with Travel Rule enabled, a discoverable profile, the registered legal name and a confirmed compliance email. A registration verified by Didit in a public register, a GLEIF-confirmed LEI reviewed by Didit or a proved claim to a registered directory entry satisfies the evidence requirement. A change to the registered name, country or licence invalidates the earlier registration check. Changing the LEI or legal name requires a fresh LEI review.
    */
   public static final class DiditNetwork extends JsonModel {
     private static final Set<String> KNOWN_FIELDS = Set.of("listed", "missing", "compliance_email_confirmed", "lei_check");
@@ -1147,7 +1147,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
     }
 
     /**
-     * Empty when listed, in this order when present. lei_missing: set lei with PUT /v3/travel-rule/settings/. lei_unverified: GLEIF does not list the LEI as issued to an active entity; see lei_check.reason. compliance_email_unconfirmed: send the confirmation with POST /v3/travel-rule/settings/compliance-email/confirmation/ and open the emailed link. excluded_by_staff: Didit marked the application as a test, demo, internal or not-a-VASP one. review_pending: Didit has not yet reviewed that the company is a virtual asset service provider for this LEI. A legal name or country that differs from GLEIF does not block the listing by itself: the reviewer sees it and counterparties read it in the lei check of essential_checks. Invited VASPs that joined free and proved their claim of a registered directory entry are listed through that claim.
+     * Remaining steps in the order shown. With lei_missing or lei_unverified, provide an LEI issued to an active company or submit your legal_name, vasp_jurisdiction and licence for a public register check. For compliance_email_unconfirmed, request and open the confirmation link. With only review_pending left, wait for Didit to review the business. An excluded profile cannot be listed. An empty array is expected when listed is true.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1200,7 +1200,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
       }
 
       /**
-       * Empty when listed, in this order when present. lei_missing: set lei with PUT /v3/travel-rule/settings/. lei_unverified: GLEIF does not list the LEI as issued to an active entity; see lei_check.reason. compliance_email_unconfirmed: send the confirmation with POST /v3/travel-rule/settings/compliance-email/confirmation/ and open the emailed link. excluded_by_staff: Didit marked the application as a test, demo, internal or not-a-VASP one. review_pending: Didit has not yet reviewed that the company is a virtual asset service provider for this LEI. A legal name or country that differs from GLEIF does not block the listing by itself: the reviewer sees it and counterparties read it in the lei check of essential_checks. Invited VASPs that joined free and proved their claim of a registered directory entry are listed through that claim.
+       * Remaining steps in the order shown. With lei_missing or lei_unverified, provide an LEI issued to an active company or submit your legal_name, vasp_jurisdiction and licence for a public register check. For compliance_email_unconfirmed, request and open the confirmation link. With only review_pending left, wait for Didit to review the business. An excluded profile cannot be listed. An empty array is expected when listed is true.
        *
        * @param missing the value
        * @return this builder
