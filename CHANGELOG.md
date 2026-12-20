@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.69.0](https://github.com/didit-protocol/sdk-java/compare/v1.68.0...v1.69.0) (2026-12-20)
+
+
+### Features
+
+* **webhooks:** authenticate raw alerts before decoding ([6475ad4](https://github.com/didit-protocol/sdk-java/commit/6475ad4628c36ee12b07076c04509fc9dbca6265))
+
 ## [1.68.0](https://github.com/didit-protocol/sdk-java/compare/v1.67.1...v1.68.0) (2026-12-19)
 
 
