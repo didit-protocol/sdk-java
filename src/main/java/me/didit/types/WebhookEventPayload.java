@@ -181,7 +181,7 @@ public final class WebhookEventPayload extends JsonUnion {
   /**
    * Whether this value is a {@code UserDataUpdatedEvent}.
    *
-   * Fields of a user changed. Not sent when the user is created. One save can produce both a status and a data event.
+   * Fields of a user changed. Not sent when the user is created, or when a partial update omits <code>portrait_image</code> and an unwritten <code>portrait_image</code> was the only difference. One save can produce both a status and a data event.
    *
    * @return true when it matches
    */
