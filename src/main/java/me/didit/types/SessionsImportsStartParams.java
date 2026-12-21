@@ -15,7 +15,7 @@ import me.didit.core.StringEnum;
 
 /** Parameters for {&#64;code sessions.imports.start}. */
 public final class SessionsImportsStartParams extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("status_mapping", "face_templates", "lawful_basis_confirmed");
+  private static final Set<String> KNOWN_FIELDS = Set.of("status_mapping", "face_templates", "lawful_basis_confirmed", "skip_selfies", "biometric_attestation_version");
 
   private SessionsImportsStartParams(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -71,13 +71,33 @@ public final class SessionsImportsStartParams extends JsonModel {
   }
 
   /**
-   * Confirms you have a lawful basis to share these selfies with Didit as processor.
+   * Sent on its own, it replaces the attestation saved on the job: <code>true</code> records a new attestation, <code>false</code> withdraws it (and turns <code>face_templates</code> off). Left out, the saved attestation is kept, so a request that only changes <code>face_templates</code> never wipes it.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
    */
   public Optional<Boolean> lawfulBasisConfirmed() {
     return Json.optional(json, "lawful_basis_confirmed", Conv.BOOLEAN);
+  }
+
+  /**
+   * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Cannot be combined with <code>face_templates</code>. Sending <code>false</code> lifts a skip chosen on the dry run. Sending <code>true</code> clears the attestation and <code>face_templates</code>.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> skipSelfies() {
+    return Json.optional(json, "skip_selfies", Conv.BOOLEAN);
+  }
+
+  /**
+   * Version of the attestation wording you confirmed. Defaults to the current version. Recorded on the job with who confirmed it and from where.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> biometricAttestationVersion() {
+    return Json.optional(json, "biometric_attestation_version", Conv.STRING);
   }
 
   @Override
@@ -114,13 +134,33 @@ public final class SessionsImportsStartParams extends JsonModel {
     }
 
     /**
-     * Confirms you have a lawful basis to share these selfies with Didit as processor.
+     * Sent on its own, it replaces the attestation saved on the job: <code>true</code> records a new attestation, <code>false</code> withdraws it (and turns <code>face_templates</code> off). Left out, the saved attestation is kept, so a request that only changes <code>face_templates</code> never wipes it.
      *
      * @param lawfulBasisConfirmed the value
      * @return this builder
      */
     public Builder lawfulBasisConfirmed(boolean lawfulBasisConfirmed) {
       return set("lawful_basis_confirmed", Conv.BOOLEAN, lawfulBasisConfirmed);
+    }
+
+    /**
+     * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Cannot be combined with <code>face_templates</code>. Sending <code>false</code> lifts a skip chosen on the dry run. Sending <code>true</code> clears the attestation and <code>face_templates</code>.
+     *
+     * @param skipSelfies the value
+     * @return this builder
+     */
+    public Builder skipSelfies(boolean skipSelfies) {
+      return set("skip_selfies", Conv.BOOLEAN, skipSelfies);
+    }
+
+    /**
+     * Version of the attestation wording you confirmed. Defaults to the current version. Recorded on the job with who confirmed it and from where.
+     *
+     * @param biometricAttestationVersion the value
+     * @return this builder
+     */
+    public Builder biometricAttestationVersion(String biometricAttestationVersion) {
+      return set("biometric_attestation_version", Conv.STRING, biometricAttestationVersion);
     }
 
     /**
