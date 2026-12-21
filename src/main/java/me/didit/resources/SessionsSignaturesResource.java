@@ -11,8 +11,10 @@ import me.didit.core.RequestOptions;
 import me.didit.core.ResponseHandler;
 import me.didit.core.Responses;
 import me.didit.types.SessionsSignaturesDownloadEvidenceParams;
+import me.didit.types.SessionsSignaturesResendResponse;
 import me.didit.types.SessionsSignaturesValidateParams;
 import me.didit.types.SessionsSignaturesValidateResponse;
+import me.didit.types.SessionsSignaturesVoidResponse;
 
 /** The {@code sessions.signatures} resource: {@code client.sessions().signatures()}. */
 public final class SessionsSignaturesResource {
@@ -351,6 +353,116 @@ public final class SessionsSignaturesResource {
     return client.executeAsync(validateRequest(sessionId, nodeId, SessionsSignaturesValidateParams.builder().build()), RequestOptions.none(), VALIDATE_RESPONSE).thenApply(RawResponse::data);
   }
 
+  /**
+   * Void a signing request
+   *
+   * <p>Cancel a co-signing request before every signer has signed. Every signer of the step who has not signed becomes <code>voided</code> with the verdict <code>Declined</code>, Didit records the <code>SIGNATURE_VOIDED</code> warning, and a session that is still undecided is declined. A signer's link then answers <code>410</code> with <code>signature_voided</code>. Repeating the call returns the voided step again.
+   *
+   * <p>Your custom-access API key needs <b>Sessions</b> write (and <b>Decisions</b> write). Returns <code>409</code> with <code>signature_already_completed</code> once every signer has signed, and <code>409</code> with <code>signature_state_conflict</code> while a signer is signing.
+   *
+   * <p>{@code POST /v3/session/{sessionId}/signatures/{nodeId}/void/}
+   * <p>Accepts an {@code Idempotency-Key}: set it with {@link RequestOptions.Builder#idempotencyKey(String)}.
+   *
+   * @param sessionId The User Verification (KYC) or Business Verification (KYB) session.
+   * @param nodeId The E-signature step: `node_id` of the item in `signatures[]`.
+   * @param options per-request options that override the client options
+   * @return the response body
+   */
+  public SessionsSignaturesVoidResponse void_(String sessionId, String nodeId, RequestOptions options) {
+    return client.execute(void_Request(sessionId, nodeId), options, VOID_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #void_(String, String, RequestOptions)}.
+   *
+   * @param sessionId the {@code sessionId}
+   * @param nodeId the {@code nodeId}
+   * @param options per-request options
+   * @return a future completed with the result
+   */
+  public CompletableFuture<SessionsSignaturesVoidResponse> void_Async(String sessionId, String nodeId, RequestOptions options) {
+    return client.executeAsync(void_Request(sessionId, nodeId), options, VOID_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #void_(String, String, RequestOptions)}, with the client's options.
+   *
+   * @param sessionId the {@code sessionId}
+   * @param nodeId the {@code nodeId}
+   * @return the result
+   */
+  public SessionsSignaturesVoidResponse void_(String sessionId, String nodeId) {
+    return client.execute(void_Request(sessionId, nodeId), RequestOptions.none(), VOID_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #void_(String, String, RequestOptions)}, with the client's options.
+   *
+   * @param sessionId the {@code sessionId}
+   * @param nodeId the {@code nodeId}
+   * @return a future completed with the result
+   */
+  public CompletableFuture<SessionsSignaturesVoidResponse> void_Async(String sessionId, String nodeId) {
+    return client.executeAsync(void_Request(sessionId, nodeId), RequestOptions.none(), VOID_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Resend a signer's invitation
+   *
+   * <p>Email a pending co-signer their signing link again. Allowed once every 60 seconds per signer.
+   *
+   * <p>Your custom-access API key needs <b>Sessions</b> write. Errors: <code>404</code> <code>signature_signer_not_found</code>; <code>409</code> <code>signature_already_signed</code>, <code>signature_waiting_previous_signer</code>, <code>signature_declined_by_signer</code>, <code>signature_signer_email_missing</code> or <code>signature_state_conflict</code>; <code>410</code> <code>signature_voided</code> or <code>signature_link_expired</code>; <code>429</code> <code>signature_resend_too_soon</code> with <code>resend_after</code>; <code>503</code> <code>signature_email_delivery_failed</code>.
+   *
+   * <p>{@code POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/}
+   * <p>Accepts an {@code Idempotency-Key}: set it with {@link RequestOptions.Builder#idempotencyKey(String)}.
+   *
+   * @param sessionId The User Verification (KYC) or Business Verification (KYB) session.
+   * @param nodeId The E-signature step: `node_id` of the item in `signatures[]`.
+   * @param signerId The signer: `id` of the item in `signers[]` or `signatures[]`.
+   * @param options per-request options that override the client options
+   * @return the response body
+   */
+  public SessionsSignaturesResendResponse resend(String sessionId, String nodeId, String signerId, RequestOptions options) {
+    return client.execute(resendRequest(sessionId, nodeId, signerId), options, RESEND_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #resend(String, String, String, RequestOptions)}.
+   *
+   * @param sessionId the {@code sessionId}
+   * @param nodeId the {@code nodeId}
+   * @param signerId the {@code signerId}
+   * @param options per-request options
+   * @return a future completed with the result
+   */
+  public CompletableFuture<SessionsSignaturesResendResponse> resendAsync(String sessionId, String nodeId, String signerId, RequestOptions options) {
+    return client.executeAsync(resendRequest(sessionId, nodeId, signerId), options, RESEND_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #resend(String, String, String, RequestOptions)}, with the client's options.
+   *
+   * @param sessionId the {@code sessionId}
+   * @param nodeId the {@code nodeId}
+   * @param signerId the {@code signerId}
+   * @return the result
+   */
+  public SessionsSignaturesResendResponse resend(String sessionId, String nodeId, String signerId) {
+    return client.execute(resendRequest(sessionId, nodeId, signerId), RequestOptions.none(), RESEND_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #resend(String, String, String, RequestOptions)}, with the client's options.
+   *
+   * @param sessionId the {@code sessionId}
+   * @param nodeId the {@code nodeId}
+   * @param signerId the {@code signerId}
+   * @return a future completed with the result
+   */
+  public CompletableFuture<SessionsSignaturesResendResponse> resendAsync(String sessionId, String nodeId, String signerId) {
+    return client.executeAsync(resendRequest(sessionId, nodeId, signerId), RequestOptions.none(), RESEND_RESPONSE).thenApply(RawResponse::data);
+  }
+
   private static final ResponseHandler<BinaryResponse> DOWNLOAD_DOCUMENT_RESPONSE = Responses.binary();
 
   private static ApiRequest downloadDocumentRequest(String sessionId, String nodeId, String documentId) {
@@ -393,6 +505,25 @@ public final class SessionsSignaturesResource {
         .pathParam("nodeId", nodeId)
         .params(params)
         .body(ApiRequest.BodyEncoding.JSON)
+        .build();
+  }
+
+  private static final ResponseHandler<SessionsSignaturesVoidResponse> VOID_RESPONSE = Responses.json(Conv.model(SessionsSignaturesVoidResponse::fromJson));
+
+  private static ApiRequest void_Request(String sessionId, String nodeId) {
+    return ApiRequest.builder("POST", "/v3/session/{sessionId}/signatures/{nodeId}/void/")
+        .pathParam("sessionId", sessionId)
+        .pathParam("nodeId", nodeId)
+        .build();
+  }
+
+  private static final ResponseHandler<SessionsSignaturesResendResponse> RESEND_RESPONSE = Responses.json(Conv.model(SessionsSignaturesResendResponse::fromJson));
+
+  private static ApiRequest resendRequest(String sessionId, String nodeId, String signerId) {
+    return ApiRequest.builder("POST", "/v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/")
+        .pathParam("sessionId", sessionId)
+        .pathParam("nodeId", nodeId)
+        .pathParam("signerId", signerId)
         .build();
   }
 
@@ -694,6 +825,102 @@ public final class SessionsSignaturesResource {
      */
     public CompletableFuture<RawResponse<SessionsSignaturesValidateResponse>> validateAsync(String sessionId, String nodeId) {
       return client.executeAsync(validateRequest(sessionId, nodeId, SessionsSignaturesValidateParams.builder().build()), RequestOptions.none(), VALIDATE_RESPONSE);
+    }
+
+    /**
+     * {@link #void_(String, String, RequestOptions)} with the raw response.
+     *
+     * @param sessionId the {@code sessionId}
+     * @param nodeId the {@code nodeId}
+     * @param options per-request options
+     * @return the result
+     */
+    public RawResponse<SessionsSignaturesVoidResponse> void_(String sessionId, String nodeId, RequestOptions options) {
+      return client.execute(void_Request(sessionId, nodeId), options, VOID_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #void_(String, String, RequestOptions)} with the raw response.
+     *
+     * @param sessionId the {@code sessionId}
+     * @param nodeId the {@code nodeId}
+     * @param options per-request options
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<SessionsSignaturesVoidResponse>> void_Async(String sessionId, String nodeId, RequestOptions options) {
+      return client.executeAsync(void_Request(sessionId, nodeId), options, VOID_RESPONSE);
+    }
+
+    /**
+     * {@link #void_(String, String, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param sessionId the {@code sessionId}
+     * @param nodeId the {@code nodeId}
+     * @return the result
+     */
+    public RawResponse<SessionsSignaturesVoidResponse> void_(String sessionId, String nodeId) {
+      return client.execute(void_Request(sessionId, nodeId), RequestOptions.none(), VOID_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #void_(String, String, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param sessionId the {@code sessionId}
+     * @param nodeId the {@code nodeId}
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<SessionsSignaturesVoidResponse>> void_Async(String sessionId, String nodeId) {
+      return client.executeAsync(void_Request(sessionId, nodeId), RequestOptions.none(), VOID_RESPONSE);
+    }
+
+    /**
+     * {@link #resend(String, String, String, RequestOptions)} with the raw response.
+     *
+     * @param sessionId the {@code sessionId}
+     * @param nodeId the {@code nodeId}
+     * @param signerId the {@code signerId}
+     * @param options per-request options
+     * @return the result
+     */
+    public RawResponse<SessionsSignaturesResendResponse> resend(String sessionId, String nodeId, String signerId, RequestOptions options) {
+      return client.execute(resendRequest(sessionId, nodeId, signerId), options, RESEND_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #resend(String, String, String, RequestOptions)} with the raw response.
+     *
+     * @param sessionId the {@code sessionId}
+     * @param nodeId the {@code nodeId}
+     * @param signerId the {@code signerId}
+     * @param options per-request options
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<SessionsSignaturesResendResponse>> resendAsync(String sessionId, String nodeId, String signerId, RequestOptions options) {
+      return client.executeAsync(resendRequest(sessionId, nodeId, signerId), options, RESEND_RESPONSE);
+    }
+
+    /**
+     * {@link #resend(String, String, String, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param sessionId the {@code sessionId}
+     * @param nodeId the {@code nodeId}
+     * @param signerId the {@code signerId}
+     * @return the result
+     */
+    public RawResponse<SessionsSignaturesResendResponse> resend(String sessionId, String nodeId, String signerId) {
+      return client.execute(resendRequest(sessionId, nodeId, signerId), RequestOptions.none(), RESEND_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #resend(String, String, String, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param sessionId the {@code sessionId}
+     * @param nodeId the {@code nodeId}
+     * @param signerId the {@code signerId}
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<SessionsSignaturesResendResponse>> resendAsync(String sessionId, String nodeId, String signerId) {
+      return client.executeAsync(resendRequest(sessionId, nodeId, signerId), RequestOptions.none(), RESEND_RESPONSE);
     }
   }
 }

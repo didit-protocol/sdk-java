@@ -185,7 +185,7 @@ public final class SessionsCreateParams extends JsonModel {
   }
 
   /**
-   * E-signature input for this session. <code>documents</code> are the documents to sign, for a workflow whose E-signature step takes documents from the session (<code>signature_documents_source</code> <code>session</code> or <code>both</code>): up to 20 documents and 50 MB in total. <code>field_values</code> fills the fields whose <code>prefill</code> is <code>api.&lt;key&gt;</code>, on workflow and session documents alike. Creating a session again for the same <code>workflow_id</code> and <code>vendor_data</code> returns the pending session when it is eligible for reuse (API-created, legacy unknown-origin, or pending remediation or key-person; never one started on the public link; a legacy unknown-origin session only under the conditions of the Idempotency paragraph of Create session, including the 20-day limit); if that call sends <code>sign</code>, its documents, fields and values must be identical to the first ones, and anything different returns <code>400</code> with <code>{"sign": "signature_document_changed"}</code>. See [E-signature documents](/sessions-api/create-session#e-signature-documents).
+   * E-signature input for this session. <code>documents</code> are the documents to sign, for a workflow whose E-signature step takes documents from the session (<code>signature_documents_source</code> <code>session</code> or <code>both</code>): up to 20 documents and 50 MB in total. <code>field_values</code> fills the fields whose <code>prefill</code> is <code>api.&lt;key&gt;</code>, on workflow and session documents alike. Creating a session again for the same <code>workflow_id</code> and <code>vendor_data</code> returns the pending session when it is eligible for reuse (API-created, legacy unknown-origin, or pending remediation or key-person; never one started on the public link; a legacy unknown-origin session only under the conditions of the Idempotency paragraph of Create session, including the 20-day limit); if that call sends <code>sign</code>, its documents, fields and values must be identical to the first ones, and anything different returns <code>400</code> with <code>{"sign": "signature_document_changed"}</code>. For several signers, see [Co-signers](/sessions-api/create-session#co-signers). See [E-signature documents](/sessions-api/create-session#e-signature-documents).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -358,7 +358,7 @@ public final class SessionsCreateParams extends JsonModel {
     }
 
     /**
-     * E-signature input for this session. <code>documents</code> are the documents to sign, for a workflow whose E-signature step takes documents from the session (<code>signature_documents_source</code> <code>session</code> or <code>both</code>): up to 20 documents and 50 MB in total. <code>field_values</code> fills the fields whose <code>prefill</code> is <code>api.&lt;key&gt;</code>, on workflow and session documents alike. Creating a session again for the same <code>workflow_id</code> and <code>vendor_data</code> returns the pending session when it is eligible for reuse (API-created, legacy unknown-origin, or pending remediation or key-person; never one started on the public link; a legacy unknown-origin session only under the conditions of the Idempotency paragraph of Create session, including the 20-day limit); if that call sends <code>sign</code>, its documents, fields and values must be identical to the first ones, and anything different returns <code>400</code> with <code>{"sign": "signature_document_changed"}</code>. See [E-signature documents](/sessions-api/create-session#e-signature-documents).
+     * E-signature input for this session. <code>documents</code> are the documents to sign, for a workflow whose E-signature step takes documents from the session (<code>signature_documents_source</code> <code>session</code> or <code>both</code>): up to 20 documents and 50 MB in total. <code>field_values</code> fills the fields whose <code>prefill</code> is <code>api.&lt;key&gt;</code>, on workflow and session documents alike. Creating a session again for the same <code>workflow_id</code> and <code>vendor_data</code> returns the pending session when it is eligible for reuse (API-created, legacy unknown-origin, or pending remediation or key-person; never one started on the public link; a legacy unknown-origin session only under the conditions of the Idempotency paragraph of Create session, including the 20-day limit); if that call sends <code>sign</code>, its documents, fields and values must be identical to the first ones, and anything different returns <code>400</code> with <code>{"sign": "signature_document_changed"}</code>. For several signers, see [Co-signers](/sessions-api/create-session#co-signers). See [E-signature documents](/sessions-api/create-session#e-signature-documents).
      *
      * @param sign the value
      * @return this builder
@@ -1528,10 +1528,10 @@ public final class SessionsCreateParams extends JsonModel {
   }
 
   /**
-   * E-signature input for this session. <code>documents</code> are the documents to sign, for a workflow whose E-signature step takes documents from the session (<code>signature_documents_source</code> <code>session</code> or <code>both</code>): up to 20 documents and 50 MB in total. <code>field_values</code> fills the fields whose <code>prefill</code> is <code>api.&lt;key&gt;</code>, on workflow and session documents alike. Creating a session again for the same <code>workflow_id</code> and <code>vendor_data</code> returns the pending session when it is eligible for reuse (API-created, legacy unknown-origin, or pending remediation or key-person; never one started on the public link; a legacy unknown-origin session only under the conditions of the Idempotency paragraph of Create session, including the 20-day limit); if that call sends <code>sign</code>, its documents, fields and values must be identical to the first ones, and anything different returns <code>400</code> with <code>{"sign": "signature_document_changed"}</code>. See [E-signature documents](/sessions-api/create-session#e-signature-documents).
+   * E-signature input for this session. <code>documents</code> are the documents to sign, for a workflow whose E-signature step takes documents from the session (<code>signature_documents_source</code> <code>session</code> or <code>both</code>): up to 20 documents and 50 MB in total. <code>field_values</code> fills the fields whose <code>prefill</code> is <code>api.&lt;key&gt;</code>, on workflow and session documents alike. Creating a session again for the same <code>workflow_id</code> and <code>vendor_data</code> returns the pending session when it is eligible for reuse (API-created, legacy unknown-origin, or pending remediation or key-person; never one started on the public link; a legacy unknown-origin session only under the conditions of the Idempotency paragraph of Create session, including the 20-day limit); if that call sends <code>sign</code>, its documents, fields and values must be identical to the first ones, and anything different returns <code>400</code> with <code>{"sign": "signature_document_changed"}</code>. For several signers, see [Co-signers](/sessions-api/create-session#co-signers). See [E-signature documents](/sessions-api/create-session#e-signature-documents).
    */
   public static final class Sign extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("documents", "field_values");
+    private static final Set<String> KNOWN_FIELDS = Set.of("documents", "field_values", "signers", "send_email", "bcc_completed", "message");
 
     private Sign(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -1586,6 +1586,46 @@ public final class SessionsCreateParams extends JsonModel {
       return Json.optional(json, "field_values", Conv.map(Conv.union(SessionsCreateParams.Sign.FieldValuesValue::fromJson)));
     }
 
+    /**
+     * Several people co-sign the same PDF at the Simple level, each from their own link (<code>signers[].signing_url</code> in the response). For a User Verification workflow with exactly one Simple E-signature step signed by <code>verified_person</code>, or whose step sets <code>signature_signer_mode</code> to <code>multiple</code>. Refused with <code>signature_signers_required</code>, <code>signature_signers_need_one_step</code>, <code>signature_multiple_signers_requires_simple</code>, <code>signature_signers_not_supported</code> (a business session), <code>signature_signer_role_unknown</code> or <code>signature_field_role_unknown</code>. Pricing is unchanged: $0.10 per signed session.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<List<SessionSignSigner>> signers() {
+      return Json.optional(json, "signers", Conv.list(Conv.model(SessionSignSigner::fromJson)));
+    }
+
+    /**
+     * Overrides the step's <code>signature_send_invite_email</code> for this session. With it, Didit emails the first signer (sequential) or every signer (parallel) when the session is created.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<Boolean> sendEmail() {
+      return Json.optional(json, "send_email", Conv.BOOLEAN);
+    }
+
+    /**
+     * Up to 5 addresses that receive the completed PDF and the evidence, added to the step's <code>signature_completed_bcc</code>.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<List<String>> bccCompleted() {
+      return Json.optional(json, "bcc_completed", Conv.list(Conv.STRING));
+    }
+
+    /**
+     * The invitation text.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<SessionsCreateParams.Sign.Message> message() {
+      return Json.optional(json, "message", Conv.model(SessionsCreateParams.Sign.Message::fromJson));
+    }
+
     @Override
     protected Set<String> knownFields() {
       return KNOWN_FIELDS;
@@ -1617,6 +1657,46 @@ public final class SessionsCreateParams extends JsonModel {
        */
       public Builder fieldValues(Map<String, SessionsCreateParams.Sign.FieldValuesValue> fieldValues) {
         return set("field_values", Conv.map(Conv.union(SessionsCreateParams.Sign.FieldValuesValue::fromJson)), fieldValues);
+      }
+
+      /**
+       * Several people co-sign the same PDF at the Simple level, each from their own link (<code>signers[].signing_url</code> in the response). For a User Verification workflow with exactly one Simple E-signature step signed by <code>verified_person</code>, or whose step sets <code>signature_signer_mode</code> to <code>multiple</code>. Refused with <code>signature_signers_required</code>, <code>signature_signers_need_one_step</code>, <code>signature_multiple_signers_requires_simple</code>, <code>signature_signers_not_supported</code> (a business session), <code>signature_signer_role_unknown</code> or <code>signature_field_role_unknown</code>. Pricing is unchanged: $0.10 per signed session.
+       *
+       * @param signers the value
+       * @return this builder
+       */
+      public Builder signers(List<SessionSignSigner> signers) {
+        return set("signers", Conv.list(Conv.model(SessionSignSigner::fromJson)), signers);
+      }
+
+      /**
+       * Overrides the step's <code>signature_send_invite_email</code> for this session. With it, Didit emails the first signer (sequential) or every signer (parallel) when the session is created.
+       *
+       * @param sendEmail the value
+       * @return this builder
+       */
+      public Builder sendEmail(boolean sendEmail) {
+        return set("send_email", Conv.BOOLEAN, sendEmail);
+      }
+
+      /**
+       * Up to 5 addresses that receive the completed PDF and the evidence, added to the step's <code>signature_completed_bcc</code>.
+       *
+       * @param bccCompleted the value
+       * @return this builder
+       */
+      public Builder bccCompleted(List<String> bccCompleted) {
+        return set("bcc_completed", Conv.list(Conv.STRING), bccCompleted);
+      }
+
+      /**
+       * The invitation text.
+       *
+       * @param message the value
+       * @return this builder
+       */
+      public Builder message(SessionsCreateParams.Sign.Message message) {
+        return set("message", Conv.model(SessionsCreateParams.Sign.Message::fromJson), message);
       }
 
       /**
@@ -1708,6 +1788,112 @@ public final class SessionsCreateParams extends JsonModel {
        */
       public Optional<Boolean> asBoolean() {
         return isBoolean() ? Optional.of(Conv.BOOLEAN.read(json)) : Optional.empty();
+      }
+    }
+
+    /** The invitation text. */
+    public static final class Message extends JsonModel {
+      private static final Set<String> KNOWN_FIELDS = Set.of("subject", "body");
+
+      private Message(ObjectNode json, Map<String, List<FileUpload>> files) {
+        super(json, files);
+      }
+
+      /**
+       * Reads a {@code Message} from JSON. Unknown fields are kept and readable
+       * through {@link #_additionalProperties()}.
+       *
+       * @param json a JSON object
+       * @return the parsed value
+       */
+      public static Message fromJson(JsonNode json) {
+        return new Message(Json.copyObject(json), Map.of());
+      }
+
+      /**
+       * Returns an empty builder.
+       *
+       * @return a new builder
+       */
+      public static Builder builder() {
+        return new Builder();
+      }
+
+      /**
+       * Returns a builder holding a copy of every field of this value.
+       *
+       * @return a new builder
+       */
+      public Builder toBuilder() {
+        return new Builder(this);
+      }
+
+      /**
+       * The <code>subject</code> field.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<String> subject() {
+        return Json.optional(json, "subject", Conv.STRING);
+      }
+
+      /**
+       * The <code>body</code> field.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<String> body() {
+        return Json.optional(json, "body", Conv.STRING);
+      }
+
+      @Override
+      protected Set<String> knownFields() {
+        return KNOWN_FIELDS;
+      }
+
+      /** Builds a {@link Message}. */
+      public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+        private Builder() {}
+
+        private Builder(Message from) {
+          super(from);
+        }
+
+        /**
+         * The <code>subject</code> field.
+         *
+         * @param subject the value
+         * @return this builder
+         */
+        public Builder subject(String subject) {
+          return set("subject", Conv.STRING, subject);
+        }
+
+        /**
+         * The <code>body</code> field.
+         *
+         * @param body the value
+         * @return this builder
+         */
+        public Builder body(String body) {
+          return set("body", Conv.STRING, body);
+        }
+
+        /**
+         * Builds the value.
+         *
+         * @return a new immutable {@code Message}
+         */
+        public Message build() {
+          return new Message(buildJson(), buildFiles());
+        }
+
+        @Override
+        protected Builder self() {
+          return this;
+        }
       }
     }
   }

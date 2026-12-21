@@ -16,7 +16,7 @@ import me.didit.core.StringEnum;
 import org.jspecify.annotations.Nullable;
 
 public final class SessionsCreateResponse extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("session_id", "session_number", "session_token", "url", "vendor_data", "metadata", "tags", "expires_at", "status", "callback", "workflow_id", "workflow_version");
+  private static final Set<String> KNOWN_FIELDS = Set.of("session_id", "session_number", "session_token", "url", "vendor_data", "metadata", "tags", "expires_at", "status", "callback", "workflow_id", "workflow_version", "signers");
 
   private SessionsCreateResponse(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -171,6 +171,16 @@ public final class SessionsCreateResponse extends JsonModel {
     return Json.required(json, "workflow_version", Conv.LONG);
   }
 
+  /**
+   * Co-signers of the session, one per signer, each with their own <code>signing_url</code>. Present when the session co-signs a PDF.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<List<SignatureSigner>> signers() {
+    return Json.optional(json, "signers", Conv.list(Conv.model(SignatureSigner::fromJson)));
+  }
+
   @Override
   protected Set<String> knownFields() {
     return KNOWN_FIELDS;
@@ -302,6 +312,16 @@ public final class SessionsCreateResponse extends JsonModel {
      */
     public Builder workflowVersion(long workflowVersion) {
       return set("workflow_version", Conv.LONG, workflowVersion);
+    }
+
+    /**
+     * Co-signers of the session, one per signer, each with their own <code>signing_url</code>. Present when the session co-signs a PDF.
+     *
+     * @param signers the value
+     * @return this builder
+     */
+    public Builder signers(List<SignatureSigner> signers) {
+      return set("signers", Conv.list(Conv.model(SignatureSigner::fromJson)), signers);
     }
 
     /**
