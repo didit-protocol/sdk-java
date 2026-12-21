@@ -15,7 +15,7 @@ import me.didit.core.JsonModel;
 
 /** Parameters for {&#64;code sessions.imports.retry}. */
 public final class SessionsImportsRetryParams extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("credentials", "file");
+  private static final Set<String> KNOWN_FIELDS = Set.of("credentials", "file", "lawful_basis_confirmed", "skip_selfies", "biometric_attestation_version");
 
   private SessionsImportsRetryParams(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -69,6 +69,36 @@ public final class SessionsImportsRetryParams extends JsonModel {
     return file("file");
   }
 
+  /**
+   * Attest lawful basis for ingesting selfies and liveness videos on the retry. File and API retries create a new job and require re-attesting; in-place Sumsub provider resumes preserve the original job's recorded attestation unless you override it.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> lawfulBasisConfirmed() {
+    return Json.optional(json, "lawful_basis_confirmed", Conv.BOOLEAN);
+  }
+
+  /**
+   * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Cannot be combined with <code>face_templates</code>.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> skipSelfies() {
+    return Json.optional(json, "skip_selfies", Conv.BOOLEAN);
+  }
+
+  /**
+   * Version of the attestation wording you confirmed. Defaults to the current version. Recorded on the job with who confirmed it and from where.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> biometricAttestationVersion() {
+    return Json.optional(json, "biometric_attestation_version", Conv.STRING);
+  }
+
   @Override
   protected Set<String> knownFields() {
     return KNOWN_FIELDS;
@@ -110,6 +140,36 @@ public final class SessionsImportsRetryParams extends JsonModel {
      */
     public Builder file(Path path) {
       return setFile("file", FileUpload.of(path));
+    }
+
+    /**
+     * Attest lawful basis for ingesting selfies and liveness videos on the retry. File and API retries create a new job and require re-attesting; in-place Sumsub provider resumes preserve the original job's recorded attestation unless you override it.
+     *
+     * @param lawfulBasisConfirmed the value
+     * @return this builder
+     */
+    public Builder lawfulBasisConfirmed(boolean lawfulBasisConfirmed) {
+      return set("lawful_basis_confirmed", Conv.BOOLEAN, lawfulBasisConfirmed);
+    }
+
+    /**
+     * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Cannot be combined with <code>face_templates</code>.
+     *
+     * @param skipSelfies the value
+     * @return this builder
+     */
+    public Builder skipSelfies(boolean skipSelfies) {
+      return set("skip_selfies", Conv.BOOLEAN, skipSelfies);
+    }
+
+    /**
+     * Version of the attestation wording you confirmed. Defaults to the current version. Recorded on the job with who confirmed it and from where.
+     *
+     * @param biometricAttestationVersion the value
+     * @return this builder
+     */
+    public Builder biometricAttestationVersion(String biometricAttestationVersion) {
+      return set("biometric_attestation_version", Conv.STRING, biometricAttestationVersion);
     }
 
     /**

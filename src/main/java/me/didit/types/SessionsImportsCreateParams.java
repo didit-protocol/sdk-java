@@ -16,7 +16,7 @@ import me.didit.core.StringEnum;
 
 /** Parameters for {&#64;code sessions.imports.create}. */
 public final class SessionsImportsCreateParams extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("import_type", "workflow_id", "source_format", "file", "source_file_url", "source", "provider", "credentials", "options", "status_mapping", "dry_run", "face_templates", "lawful_basis_confirmed");
+  private static final Set<String> KNOWN_FIELDS = Set.of("import_type", "workflow_id", "source_format", "file", "source_file_url", "source", "provider", "credentials", "options", "status_mapping", "dry_run", "face_templates", "lawful_basis_confirmed", "skip_selfies", "biometric_attestation_version");
 
   private SessionsImportsCreateParams(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -171,13 +171,33 @@ public final class SessionsImportsCreateParams extends JsonModel {
   }
 
   /**
-   * Confirms you have a lawful basis to share these selfies with Didit as processor.
+   * Attest that you have a lawful basis to share the selfies and liveness videos of this import with Didit as processor. Without it, the import keeps every KYC record and leaves the face media out, unless a record carries its own <code>biometric_consent_at</code>. A record of a person in a US state whose law covers biometrics (Illinois, Texas, Colorado) needs its own <code>biometric_consent_at</code> whatever you attest. Required for <code>face_templates</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
    */
   public Optional<Boolean> lawfulBasisConfirmed() {
     return Json.optional(json, "lawful_basis_confirmed", Conv.BOOLEAN);
+  }
+
+  /**
+   * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Cannot be combined with <code>face_templates</code>.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> skipSelfies() {
+    return Json.optional(json, "skip_selfies", Conv.BOOLEAN);
+  }
+
+  /**
+   * Version of the attestation wording you confirmed. Defaults to the current version. Recorded on the job with who confirmed it and from where.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> biometricAttestationVersion() {
+    return Json.optional(json, "biometric_attestation_version", Conv.STRING);
   }
 
   @Override
@@ -324,13 +344,33 @@ public final class SessionsImportsCreateParams extends JsonModel {
     }
 
     /**
-     * Confirms you have a lawful basis to share these selfies with Didit as processor.
+     * Attest that you have a lawful basis to share the selfies and liveness videos of this import with Didit as processor. Without it, the import keeps every KYC record and leaves the face media out, unless a record carries its own <code>biometric_consent_at</code>. A record of a person in a US state whose law covers biometrics (Illinois, Texas, Colorado) needs its own <code>biometric_consent_at</code> whatever you attest. Required for <code>face_templates</code>.
      *
      * @param lawfulBasisConfirmed the value
      * @return this builder
      */
     public Builder lawfulBasisConfirmed(boolean lawfulBasisConfirmed) {
       return set("lawful_basis_confirmed", Conv.BOOLEAN, lawfulBasisConfirmed);
+    }
+
+    /**
+     * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Cannot be combined with <code>face_templates</code>.
+     *
+     * @param skipSelfies the value
+     * @return this builder
+     */
+    public Builder skipSelfies(boolean skipSelfies) {
+      return set("skip_selfies", Conv.BOOLEAN, skipSelfies);
+    }
+
+    /**
+     * Version of the attestation wording you confirmed. Defaults to the current version. Recorded on the job with who confirmed it and from where.
+     *
+     * @param biometricAttestationVersion the value
+     * @return this builder
+     */
+    public Builder biometricAttestationVersion(String biometricAttestationVersion) {
+      return set("biometric_attestation_version", Conv.STRING, biometricAttestationVersion);
     }
 
     /**

@@ -16,7 +16,7 @@ import me.didit.core.StringEnum;
 import org.jspecify.annotations.Nullable;
 
 public final class SessionImportJob extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "status", "import_type", "source_format", "source_filename", "total_rows", "processed_rows", "checkpoint_row", "created_count", "updated_count", "skipped_count", "failed_count", "total_media_bytes", "last_error", "created_at", "updated_at", "started_at", "completed_at", "state", "source", "provider", "provider_options", "credential_hint", "credentials_expires_at", "resumes_at", "status_mapping", "is_dry_run", "dry_run_summary", "face_templates_enabled", "lawful_basis_confirmed_at", "not_finished_count", "same_person_count", "face_templates_count", "face_duplicates_count", "face_blocklist_hits_count", "created_by_name", "created_by_email", "limit_lane", "waiting_reason", "checks", "review_note", "limit_request", "granted_records", "can_undo", "undone_count", "undone_at", "undone_by");
+  private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "status", "import_type", "source_format", "source_filename", "total_rows", "processed_rows", "checkpoint_row", "created_count", "updated_count", "skipped_count", "failed_count", "total_media_bytes", "last_error", "created_at", "updated_at", "started_at", "completed_at", "state", "source", "provider", "provider_options", "credential_hint", "credentials_expires_at", "resumes_at", "status_mapping", "is_dry_run", "dry_run_summary", "face_templates_enabled", "lawful_basis_confirmed_at", "not_finished_count", "same_person_count", "face_templates_count", "face_duplicates_count", "face_blocklist_hits_count", "created_by_name", "created_by_email", "limit_lane", "waiting_reason", "checks", "review_note", "limit_request", "granted_records", "can_undo", "undone_count", "undone_at", "undone_by", "biometric_attestation_version", "biometric_attestation_covers_selfies", "biometric_skip_selfies");
 
   private SessionImportJob(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -322,7 +322,7 @@ public final class SessionImportJob extends JsonModel {
   }
 
   /**
-   * What a dry run found: <code>total</code>, <code>by_status</code>, <code>already_in_didit</code>, <code>same_person</code>, <code>not_finished</code>, <code>failed</code>, <code>unmapped_statuses</code> and <code>checks</code> (only the checks that fired, the same list as the job's <code>checks</code>).
+   * What a dry run found: <code>total</code>, <code>by_status</code>, <code>already_in_didit</code>, <code>same_person</code>, <code>not_finished</code>, <code>failed</code>, <code>unmapped_statuses</code> and <code>checks</code> (only the checks that fired, the same list as the job's <code>checks</code>). A row with an invalid or future <code>biometric_consent_at</code> is counted in <code>dry_run_summary.failed</code> and in none of the other counts, as the import itself rejects it.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -332,7 +332,7 @@ public final class SessionImportJob extends JsonModel {
   }
 
   /**
-   * The <code>face_templates_enabled</code> field.
+   * Whether face templates are built from the imported selfies.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -519,6 +519,36 @@ public final class SessionImportJob extends JsonModel {
    */
   public Optional<String> undoneBy() {
     return Json.optional(json, "undone_by", Conv.STRING);
+  }
+
+  /**
+   * Version of the attestation wording the operator confirmed; <code>null</code> when nobody attested.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> biometricAttestationVersion() {
+    return Json.optional(json, "biometric_attestation_version", Conv.STRING);
+  }
+
+  /**
+   * Whether the operator attested a lawful basis for the job's selfies and liveness videos.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> biometricAttestationCoversSelfies() {
+    return Json.optional(json, "biometric_attestation_covers_selfies", Conv.BOOLEAN);
+  }
+
+  /**
+   * Whether the job was started with <code>skip_selfies</code>: no selfie or liveness video is ingested.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> biometricSkipSelfies() {
+    return Json.optional(json, "biometric_skip_selfies", Conv.BOOLEAN);
   }
 
   @Override
@@ -805,7 +835,7 @@ public final class SessionImportJob extends JsonModel {
     }
 
     /**
-     * What a dry run found: <code>total</code>, <code>by_status</code>, <code>already_in_didit</code>, <code>same_person</code>, <code>not_finished</code>, <code>failed</code>, <code>unmapped_statuses</code> and <code>checks</code> (only the checks that fired, the same list as the job's <code>checks</code>).
+     * What a dry run found: <code>total</code>, <code>by_status</code>, <code>already_in_didit</code>, <code>same_person</code>, <code>not_finished</code>, <code>failed</code>, <code>unmapped_statuses</code> and <code>checks</code> (only the checks that fired, the same list as the job's <code>checks</code>). A row with an invalid or future <code>biometric_consent_at</code> is counted in <code>dry_run_summary.failed</code> and in none of the other counts, as the import itself rejects it.
      *
      * @param dryRunSummary the value
      * @return this builder
@@ -815,7 +845,7 @@ public final class SessionImportJob extends JsonModel {
     }
 
     /**
-     * The <code>face_templates_enabled</code> field.
+     * Whether face templates are built from the imported selfies.
      *
      * @param faceTemplatesEnabled the value
      * @return this builder
@@ -1002,6 +1032,36 @@ public final class SessionImportJob extends JsonModel {
      */
     public Builder undoneBy(@Nullable String undoneBy) {
       return setNullable("undone_by", Conv.STRING, undoneBy);
+    }
+
+    /**
+     * Version of the attestation wording the operator confirmed; <code>null</code> when nobody attested.
+     *
+     * @param biometricAttestationVersion the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder biometricAttestationVersion(@Nullable String biometricAttestationVersion) {
+      return setNullable("biometric_attestation_version", Conv.STRING, biometricAttestationVersion);
+    }
+
+    /**
+     * Whether the operator attested a lawful basis for the job's selfies and liveness videos.
+     *
+     * @param biometricAttestationCoversSelfies the value
+     * @return this builder
+     */
+    public Builder biometricAttestationCoversSelfies(boolean biometricAttestationCoversSelfies) {
+      return set("biometric_attestation_covers_selfies", Conv.BOOLEAN, biometricAttestationCoversSelfies);
+    }
+
+    /**
+     * Whether the job was started with <code>skip_selfies</code>: no selfie or liveness video is ingested.
+     *
+     * @param biometricSkipSelfies the value
+     * @return this builder
+     */
+    public Builder biometricSkipSelfies(boolean biometricSkipSelfies) {
+      return set("biometric_skip_selfies", Conv.BOOLEAN, biometricSkipSelfies);
     }
 
     /**
