@@ -53,7 +53,7 @@ public final class IdVerificationVerifyParams extends JsonModel {
   }
 
   /**
-   * Front side of the identity document. Allowed extensions: <code>tiff</code>, <code>jpg</code>, <code>jpeg</code>, <code>png</code>, <code>webp</code>, <code>pdf</code>. Maximum upload size: <b>10 MB</b> (larger files are rejected with <code>400</code>). PDFs are rendered to an image before OCR; encrypted PDFs require <code>front_image_password</code>. Static single-frame images up to 80 megapixels have sensitive metadata stripped and EXIF orientation applied, and are compressed to ~2 MB when over target (images over 80 megapixels, multi-page TIFFs, multi-picture JPEGs/MPOs (except single-capture camera JPEGs carrying only auxiliary HDR gain-map or thumbnail frames), animated WebP, animated PNG (APNG), and 16-bit color-key transparent PNGs requiring re-encoding are rejected with a field-level <code>400</code>). Upload the full, uncropped capture with all four corners of the document visible.
+   * Front side of the identity document. Allowed extensions: <code>tiff</code>, <code>jpg</code>, <code>jpeg</code>, <code>png</code>, <code>webp</code>, <code>pdf</code>. Maximum upload size: <b>10 MB</b> (larger files are rejected with <code>400</code>). PDFs are rendered to an image before OCR; encrypted PDFs require <code>front_image_password</code>. Static single-frame images up to 80 megapixels are accepted; EXIF orientation is applied and images over ~2 MB are automatically compressed. Unsupported, corrupt, or multi-frame images return a field-level <code>400</code>. Upload the full, uncropped capture with all four corners of the document visible.
    *
    * @return the file to upload, if set
    */
@@ -72,7 +72,7 @@ public final class IdVerificationVerifyParams extends JsonModel {
   }
 
   /**
-   * Back side of the document — send it whenever the document has one (many ID cards carry the MRZ or a barcode on the back; omitting it simply leaves the MRZ and back-side fields empty in the response — this endpoint does not raise a missing-MRZ warning). Same format, 10 MB upload, 80 MP pixel, ~2 MB compression target, metadata stripping, and single-frame static-image limits as <code>front_image</code> (images over 80 megapixels, multi-page TIFFs, multi-picture JPEGs/MPOs (except single-capture camera JPEGs carrying only auxiliary HDR gain-map or thumbnail frames), animated WebP, animated PNG (APNG), and 16-bit color-key transparent PNGs requiring re-encoding are rejected with a field-level <code>400</code>). When omitted, <code>back_image</code> and back-side fields are <code>null</code> in the response.
+   * Back side of the document — send it whenever the document has one (many ID cards carry the MRZ or a barcode on the back; omitting it simply leaves the MRZ and back-side fields empty in the response — this endpoint does not raise a missing-MRZ warning). Same format, size, and static single-frame image limits as <code>front_image</code>. When omitted, <code>back_image</code> and back-side fields are <code>null</code> in the response.
    *
    * @return the file to upload, if set
    */
@@ -214,7 +214,7 @@ public final class IdVerificationVerifyParams extends JsonModel {
     }
 
     /**
-     * Front side of the identity document. Allowed extensions: <code>tiff</code>, <code>jpg</code>, <code>jpeg</code>, <code>png</code>, <code>webp</code>, <code>pdf</code>. Maximum upload size: <b>10 MB</b> (larger files are rejected with <code>400</code>). PDFs are rendered to an image before OCR; encrypted PDFs require <code>front_image_password</code>. Static single-frame images up to 80 megapixels have sensitive metadata stripped and EXIF orientation applied, and are compressed to ~2 MB when over target (images over 80 megapixels, multi-page TIFFs, multi-picture JPEGs/MPOs (except single-capture camera JPEGs carrying only auxiliary HDR gain-map or thumbnail frames), animated WebP, animated PNG (APNG), and 16-bit color-key transparent PNGs requiring re-encoding are rejected with a field-level <code>400</code>). Upload the full, uncropped capture with all four corners of the document visible.
+     * Front side of the identity document. Allowed extensions: <code>tiff</code>, <code>jpg</code>, <code>jpeg</code>, <code>png</code>, <code>webp</code>, <code>pdf</code>. Maximum upload size: <b>10 MB</b> (larger files are rejected with <code>400</code>). PDFs are rendered to an image before OCR; encrypted PDFs require <code>front_image_password</code>. Static single-frame images up to 80 megapixels are accepted; EXIF orientation is applied and images over ~2 MB are automatically compressed. Unsupported, corrupt, or multi-frame images return a field-level <code>400</code>. Upload the full, uncropped capture with all four corners of the document visible.
      *
      * @param frontImage the value
      * @return this builder
@@ -244,7 +244,7 @@ public final class IdVerificationVerifyParams extends JsonModel {
     }
 
     /**
-     * Back side of the document — send it whenever the document has one (many ID cards carry the MRZ or a barcode on the back; omitting it simply leaves the MRZ and back-side fields empty in the response — this endpoint does not raise a missing-MRZ warning). Same format, 10 MB upload, 80 MP pixel, ~2 MB compression target, metadata stripping, and single-frame static-image limits as <code>front_image</code> (images over 80 megapixels, multi-page TIFFs, multi-picture JPEGs/MPOs (except single-capture camera JPEGs carrying only auxiliary HDR gain-map or thumbnail frames), animated WebP, animated PNG (APNG), and 16-bit color-key transparent PNGs requiring re-encoding are rejected with a field-level <code>400</code>). When omitted, <code>back_image</code> and back-side fields are <code>null</code> in the response.
+     * Back side of the document — send it whenever the document has one (many ID cards carry the MRZ or a barcode on the back; omitting it simply leaves the MRZ and back-side fields empty in the response — this endpoint does not raise a missing-MRZ warning). Same format, size, and static single-frame image limits as <code>front_image</code>. When omitted, <code>back_image</code> and back-side fields are <code>null</code> in the response.
      *
      * @param backImage the value
      * @return this builder
