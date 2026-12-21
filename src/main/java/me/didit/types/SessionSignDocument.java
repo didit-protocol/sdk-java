@@ -79,7 +79,7 @@ public final class SessionSignDocument extends JsonModel {
   }
 
   /**
-   * Optional fields to place on this document, up to 200. Pages and positions refer to the PDF, or to the converted PDF for a Word file. Without fields, the signer reads the document and agrees to it.
+   * Optional fields to place on this document, up to 100. Pages and positions refer to the PDF, or to the converted PDF for a Word file. Without fields, the signer reads the document and agrees to it.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -132,7 +132,7 @@ public final class SessionSignDocument extends JsonModel {
     }
 
     /**
-     * Optional fields to place on this document, up to 200. Pages and positions refer to the PDF, or to the converted PDF for a Word file. Without fields, the signer reads the document and agrees to it.
+     * Optional fields to place on this document, up to 100. Pages and positions refer to the PDF, or to the converted PDF for a Word file. Without fields, the signer reads the document and agrees to it.
      *
      * @param fields the value
      * @return this builder

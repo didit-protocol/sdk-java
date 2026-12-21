@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  * A field of a signed document, with its value on this signer's copy. See [Fields](/core-technology/electronic-signature/report-electronic-signature#fields).
  */
 public final class SignatureFieldResult extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("key", "type", "role", "label", "page", "x", "y", "width", "height", "required", "value", "display_value", "value_source", "filled_at", "image_url", "value_unavailable_reason");
+  private static final Set<String> KNOWN_FIELDS = Set.of("key", "type", "role", "label", "page", "x", "y", "width", "height", "required", "value", "display_value", "value_source", "filled_at", "image_url", "value_unavailable_reason", "prefilled_value");
 
   private SignatureFieldResult(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -75,13 +75,13 @@ public final class SignatureFieldResult extends JsonModel {
   }
 
   /**
-   * The <code>role</code> field.
+   * The signer role that filled the field: a built-in role (<code>verified_person</code>, <code>legal_representative</code>, <code>key_people</code>) or a custom co-signer role key.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
    */
-  public Optional<SignatureFieldResult.Role> role() {
-    return Json.optional(json, "role", Conv.enumeration(SignatureFieldResult.Role::of));
+  public Optional<String> role() {
+    return Json.optional(json, "role", Conv.STRING);
   }
 
   /**
@@ -155,7 +155,7 @@ public final class SignatureFieldResult extends JsonModel {
   }
 
   /**
-   * A string for <code>text</code>, <code>email</code>, <code>full_name</code>, <code>date_signed</code> and <code>data</code>, a boolean for a <code>checkbox</code>, and <code>true</code> for an applied signature or initials. <code>null</code> when empty.
+   * A string for <code>text</code>, <code>email</code>, <code>full_name</code>, <code>date_signed</code> and <code>data</code>, a boolean for a <code>checkbox</code>, and <code>true</code> for an applied signature or initials. <code>null</code> when empty, a <code>YYYY-MM-DD</code> string for a <code>date</code> field.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -214,6 +214,16 @@ public final class SignatureFieldResult extends JsonModel {
     return Json.optional(json, "value_unavailable_reason", Conv.enumeration(SignatureFieldResult.ValueUnavailableReason::of));
   }
 
+  /**
+   * For <code>text</code> fields, the value Didit pre-filled when the attempt started (<code>null</code> when nothing pre-filled it).
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> prefilledValue() {
+    return Json.optional(json, "prefilled_value", Conv.STRING);
+  }
+
   @Override
   protected Set<String> knownFields() {
     return KNOWN_FIELDS;
@@ -248,13 +258,13 @@ public final class SignatureFieldResult extends JsonModel {
     }
 
     /**
-     * The <code>role</code> field.
+     * The signer role that filled the field: a built-in role (<code>verified_person</code>, <code>legal_representative</code>, <code>key_people</code>) or a custom co-signer role key.
      *
-     * @param role the value
+     * @param role the value, or {@code null} to send JSON null
      * @return this builder
      */
-    public Builder role(SignatureFieldResult.Role role) {
-      return set("role", Conv.enumeration(SignatureFieldResult.Role::of), role);
+    public Builder role(@Nullable String role) {
+      return setNullable("role", Conv.STRING, role);
     }
 
     /**
@@ -328,7 +338,7 @@ public final class SignatureFieldResult extends JsonModel {
     }
 
     /**
-     * A string for <code>text</code>, <code>email</code>, <code>full_name</code>, <code>date_signed</code> and <code>data</code>, a boolean for a <code>checkbox</code>, and <code>true</code> for an applied signature or initials. <code>null</code> when empty.
+     * A string for <code>text</code>, <code>email</code>, <code>full_name</code>, <code>date_signed</code> and <code>data</code>, a boolean for a <code>checkbox</code>, and <code>true</code> for an applied signature or initials. <code>null</code> when empty, a <code>YYYY-MM-DD</code> string for a <code>date</code> field.
      *
      * @param value the value, or {@code null} to send JSON null
      * @return this builder
@@ -388,6 +398,16 @@ public final class SignatureFieldResult extends JsonModel {
     }
 
     /**
+     * For <code>text</code> fields, the value Didit pre-filled when the attempt started (<code>null</code> when nothing pre-filled it).
+     *
+     * @param prefilledValue the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder prefilledValue(@Nullable String prefilledValue) {
+      return setNullable("prefilled_value", Conv.STRING, prefilledValue);
+    }
+
+    /**
      * Builds the value.
      *
      * @return a new immutable {@code SignatureFieldResult}
@@ -431,7 +451,10 @@ public final class SignatureFieldResult extends JsonModel {
     /** The value {@code "data"}. */
     public static final Type DATA = new Type("data");
 
-    private static final List<Type> KNOWN_VALUES = List.of(SIGNATURE, INITIALS, FULL_NAME, DATE_SIGNED, TEXT, CHECKBOX, EMAIL, DATA);
+    /** The value {@code "date"}. */
+    public static final Type DATE = new Type("date");
+
+    private static final List<Type> KNOWN_VALUES = List.of(SIGNATURE, INITIALS, FULL_NAME, DATE_SIGNED, TEXT, CHECKBOX, EMAIL, DATA, DATE);
 
     private Type(String value) {
       super(value);
@@ -453,51 +476,6 @@ public final class SignatureFieldResult extends JsonModel {
      * @return the known values
      */
     public static List<Type> knownValues() {
-      return KNOWN_VALUES;
-    }
-
-    @Override
-    public boolean isKnown() {
-      return KNOWN_VALUES.contains(this);
-    }
-  }
-
-  /**
-   *
-   * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
-   */
-  public static final class Role extends StringEnum {
-    /** The value {@code "verified_person"}. */
-    public static final Role VERIFIED_PERSON = new Role("verified_person");
-
-    /** The value {@code "legal_representative"}. */
-    public static final Role LEGAL_REPRESENTATIVE = new Role("legal_representative");
-
-    /** The value {@code "key_people"}. */
-    public static final Role KEY_PEOPLE = new Role("key_people");
-
-    private static final List<Role> KNOWN_VALUES = List.of(VERIFIED_PERSON, LEGAL_REPRESENTATIVE, KEY_PEOPLE);
-
-    private Role(String value) {
-      super(value);
-    }
-
-    /**
-     * Returns the constant for a known value, or a new instance for any other value.
-     *
-     * @param value the string value
-     * @return the enum value
-     */
-    public static Role of(String value) {
-      return StringEnum.lookup(KNOWN_VALUES, value, Role::new);
-    }
-
-    /**
-     * Returns the values known to this SDK version.
-     *
-     * @return the known values
-     */
-    public static List<Role> knownValues() {
       return KNOWN_VALUES;
     }
 

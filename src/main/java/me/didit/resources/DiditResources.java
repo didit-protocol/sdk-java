@@ -48,6 +48,7 @@ public abstract class DiditResources {
   private final ReportsResource reports;
   private final SandboxResource sandbox;
   private final SessionsResource sessions;
+  private final SignaturesResource signatures;
   private final TransactionsResource transactions;
   private final TravelRuleResource travelRule;
   private final UsersResource users;
@@ -101,6 +102,7 @@ public abstract class DiditResources {
     this.reports = new ReportsResource(client);
     this.sandbox = new SandboxResource(client);
     this.sessions = new SessionsResource(client);
+    this.signatures = new SignaturesResource(client);
     this.transactions = new TransactionsResource(client);
     this.travelRule = new TravelRuleResource(client);
     this.users = new UsersResource(client);
@@ -467,6 +469,15 @@ public abstract class DiditResources {
    */
   public final SessionsResource sessions() {
     return sessions;
+  }
+
+  /**
+   * The {@code signatures} resource.
+   *
+   * @return the resource
+   */
+  public final SignaturesResource signatures() {
+    return signatures;
   }
 
   /**

@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  * One signer's result for one E-signature step. See the [E-signature report](/core-technology/electronic-signature/report-electronic-signature).
  */
 public final class SignatureResult extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("id", "node_id", "status", "verdict", "level", "format", "profile", "signer", "identity_used", "certificate", "confirmation", "timestamp", "documents", "adopted_signature", "electronic_signature_consent_at", "evidence_file", "warnings", "validation", "declined_at", "declined_action", "signed_at", "expires_at", "email_sent_at", "email_unavailable_reason", "ip_address", "place", "place_unavailable_reason");
+  private static final Set<String> KNOWN_FIELDS = Set.of("id", "node_id", "status", "verdict", "level", "format", "profile", "signer", "identity_used", "certificate", "confirmation", "timestamp", "documents", "adopted_signature", "electronic_signature_consent_at", "evidence_file", "warnings", "validation", "declined_at", "declined_action", "signed_at", "expires_at", "email_sent_at", "email_unavailable_reason", "ip_address", "place", "place_unavailable_reason", "signer_role", "signer_order", "signer_mode", "signer_order_mode", "signers", "is_final_signer", "all_signers_completed", "final_signature_id", "voided_at", "voided_by");
 
   private SignatureResult(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -324,6 +324,106 @@ public final class SignatureResult extends JsonModel {
     return Json.optional(json, "place_unavailable_reason", Conv.enumeration(SignatureResult.PlaceUnavailableReason::of));
   }
 
+  /**
+   * Co-signing: the signer's role key.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> signerRole() {
+    return Json.optional(json, "signer_role", Conv.STRING);
+  }
+
+  /**
+   * Co-signing: the signer's 1-based place in the order.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Long> signerOrder() {
+    return Json.optional(json, "signer_order", Conv.LONG);
+  }
+
+  /**
+   * <code>multiple</code> when several people co-sign.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<SignatureResult.SignerMode> signerMode() {
+    return Json.optional(json, "signer_mode", Conv.enumeration(SignatureResult.SignerMode::of));
+  }
+
+  /**
+   * Co-signing order (<code>sequential</code> or <code>parallel</code>) when <code>signer_mode</code> is <code>multiple</code>, otherwise <code>null</code>.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<SignatureResult.SignerOrderMode> signerOrderMode() {
+    return Json.optional(json, "signer_order_mode", Conv.enumeration(SignatureResult.SignerOrderMode::of));
+  }
+
+  /**
+   * Every co-signer of the step in signing order. Empty for single-signer steps.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<List<SignatureResult.Signers>> signers() {
+    return Json.optional(json, "signers", Conv.list(Conv.model(SignatureResult.Signers::fromJson)));
+  }
+
+  /**
+   * <code>true</code> when every other signer has signed.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> isFinalSigner() {
+    return Json.optional(json, "is_final_signer", Conv.BOOLEAN);
+  }
+
+  /**
+   * The <code>all_signers_completed</code> field.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> allSignersCompleted() {
+    return Json.optional(json, "all_signers_completed", Conv.BOOLEAN);
+  }
+
+  /**
+   * The signature that completed the request.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> finalSignatureId() {
+    return Json.optional(json, "final_signature_id", Conv.STRING);
+  }
+
+  /**
+   * The <code>voided_at</code> field.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<OffsetDateTime> voidedAt() {
+    return Json.optional(json, "voided_at", Conv.DATE_TIME);
+  }
+
+  /**
+   * A team member's email, or <code>api</code>.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> voidedBy() {
+    return Json.optional(json, "voided_by", Conv.STRING);
+  }
+
   @Override
   protected Set<String> knownFields() {
     return KNOWN_FIELDS;
@@ -608,6 +708,106 @@ public final class SignatureResult extends JsonModel {
     }
 
     /**
+     * Co-signing: the signer's role key.
+     *
+     * @param signerRole the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder signerRole(@Nullable String signerRole) {
+      return setNullable("signer_role", Conv.STRING, signerRole);
+    }
+
+    /**
+     * Co-signing: the signer's 1-based place in the order.
+     *
+     * @param signerOrder the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder signerOrder(@Nullable Long signerOrder) {
+      return setNullable("signer_order", Conv.LONG, signerOrder);
+    }
+
+    /**
+     * <code>multiple</code> when several people co-sign.
+     *
+     * @param signerMode the value
+     * @return this builder
+     */
+    public Builder signerMode(SignatureResult.SignerMode signerMode) {
+      return set("signer_mode", Conv.enumeration(SignatureResult.SignerMode::of), signerMode);
+    }
+
+    /**
+     * Co-signing order (<code>sequential</code> or <code>parallel</code>) when <code>signer_mode</code> is <code>multiple</code>, otherwise <code>null</code>.
+     *
+     * @param signerOrderMode the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder signerOrderMode(SignatureResult.@Nullable SignerOrderMode signerOrderMode) {
+      return setNullable("signer_order_mode", Conv.enumeration(SignatureResult.SignerOrderMode::of), signerOrderMode);
+    }
+
+    /**
+     * Every co-signer of the step in signing order. Empty for single-signer steps.
+     *
+     * @param signers the value
+     * @return this builder
+     */
+    public Builder signers(List<SignatureResult.Signers> signers) {
+      return set("signers", Conv.list(Conv.model(SignatureResult.Signers::fromJson)), signers);
+    }
+
+    /**
+     * <code>true</code> when every other signer has signed.
+     *
+     * @param isFinalSigner the value
+     * @return this builder
+     */
+    public Builder isFinalSigner(boolean isFinalSigner) {
+      return set("is_final_signer", Conv.BOOLEAN, isFinalSigner);
+    }
+
+    /**
+     * The <code>all_signers_completed</code> field.
+     *
+     * @param allSignersCompleted the value
+     * @return this builder
+     */
+    public Builder allSignersCompleted(boolean allSignersCompleted) {
+      return set("all_signers_completed", Conv.BOOLEAN, allSignersCompleted);
+    }
+
+    /**
+     * The signature that completed the request.
+     *
+     * @param finalSignatureId the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder finalSignatureId(@Nullable String finalSignatureId) {
+      return setNullable("final_signature_id", Conv.STRING, finalSignatureId);
+    }
+
+    /**
+     * The <code>voided_at</code> field.
+     *
+     * @param voidedAt the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder voidedAt(@Nullable OffsetDateTime voidedAt) {
+      return setNullable("voided_at", Conv.DATE_TIME, voidedAt);
+    }
+
+    /**
+     * A team member's email, or <code>api</code>.
+     *
+     * @param voidedBy the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder voidedBy(@Nullable String voidedBy) {
+      return setNullable("voided_by", Conv.STRING, voidedBy);
+    }
+
+    /**
      * Builds the value.
      *
      * @return a new immutable {@code SignatureResult}
@@ -646,7 +846,10 @@ public final class SignatureResult extends JsonModel {
     /** The value {@code "declined"}. */
     public static final Status DECLINED = new Status("declined");
 
-    private static final List<Status> KNOWN_VALUES = List.of(INTRO, REVIEW, CODE, SIGNING, SIGNED, DECLINED);
+    /** The value {@code "voided"}. */
+    public static final Status VOIDED = new Status("voided");
+
+    private static final List<Status> KNOWN_VALUES = List.of(INTRO, REVIEW, CODE, SIGNING, SIGNED, DECLINED, VOIDED);
 
     private Status(String value) {
       super(value);
@@ -816,7 +1019,7 @@ public final class SignatureResult extends JsonModel {
   }
 
   public static final class Signer extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("name", "capacity", "company", "role", "roles", "identity_session_id");
+    private static final Set<String> KNOWN_FIELDS = Set.of("name", "capacity", "company", "role", "roles", "identity_session_id", "name_source");
 
     private Signer(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -911,6 +1114,16 @@ public final class SignatureResult extends JsonModel {
       return Json.optional(json, "identity_session_id", Conv.STRING);
     }
 
+    /**
+     * How the signer's name was supplied: <code>verified_id</code>, <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request).
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<SignatureResult.Signer.NameSource> nameSource() {
+      return Json.optional(json, "name_source", Conv.enumeration(SignatureResult.Signer.NameSource::of));
+    }
+
     @Override
     protected Set<String> knownFields() {
       return KNOWN_FIELDS;
@@ -985,6 +1198,16 @@ public final class SignatureResult extends JsonModel {
       }
 
       /**
+       * How the signer's name was supplied: <code>verified_id</code>, <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request).
+       *
+       * @param nameSource the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder nameSource(SignatureResult.Signer.@Nullable NameSource nameSource) {
+        return setNullable("name_source", Conv.enumeration(SignatureResult.Signer.NameSource::of), nameSource);
+      }
+
+      /**
        * Builds the value.
        *
        * @return a new immutable {@code Signer}
@@ -1032,6 +1255,52 @@ public final class SignatureResult extends JsonModel {
        * @return the known values
        */
       public static List<Capacity> knownValues() {
+        return KNOWN_VALUES;
+      }
+
+      @Override
+      public boolean isKnown() {
+        return KNOWN_VALUES.contains(this);
+      }
+    }
+
+    /**
+     * How the signer's name was supplied: <code>verified_id</code>, <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request).
+     *
+     * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+     */
+    public static final class NameSource extends StringEnum {
+      /** The value {@code "verified_id"}. */
+      public static final NameSource VERIFIED_ID = new NameSource("verified_id");
+
+      /** The value {@code "declared"}. */
+      public static final NameSource DECLARED = new NameSource("declared");
+
+      /** The value {@code "sender"}. */
+      public static final NameSource SENDER = new NameSource("sender");
+
+      private static final List<NameSource> KNOWN_VALUES = List.of(VERIFIED_ID, DECLARED, SENDER);
+
+      private NameSource(String value) {
+        super(value);
+      }
+
+      /**
+       * Returns the constant for a known value, or a new instance for any other value.
+       *
+       * @param value the string value
+       * @return the enum value
+       */
+      public static NameSource of(String value) {
+        return StringEnum.lookup(KNOWN_VALUES, value, NameSource::new);
+      }
+
+      /**
+       * Returns the values known to this SDK version.
+       *
+       * @return the known values
+       */
+      public static List<NameSource> knownValues() {
         return KNOWN_VALUES;
       }
 
@@ -2884,7 +3153,10 @@ public final class SignatureResult extends JsonModel {
       /** The value {@code "SIGNATURE_FIELD_DATA_MISSING"}. */
       public static final Code SIGNATURE_FIELD_DATA_MISSING = new Code("SIGNATURE_FIELD_DATA_MISSING");
 
-      private static final List<Code> KNOWN_VALUES = List.of(SIGNATURE_DECLINED, SIGNATURE_OTP_FAILED, SIGNATURE_OTP_NOT_CONFIRMED, SIGNATURE_NAME_MISMATCH, SIGNATURE_IDENTITY_NOT_VERIFIED, SIGNATURE_DOCUMENT_CHANGED, SIGNATURE_FIELD_DATA_MISSING);
+      /** The value {@code "SIGNATURE_VOIDED"}. */
+      public static final Code SIGNATURE_VOIDED = new Code("SIGNATURE_VOIDED");
+
+      private static final List<Code> KNOWN_VALUES = List.of(SIGNATURE_DECLINED, SIGNATURE_OTP_FAILED, SIGNATURE_OTP_NOT_CONFIRMED, SIGNATURE_NAME_MISMATCH, SIGNATURE_IDENTITY_NOT_VERIFIED, SIGNATURE_DOCUMENT_CHANGED, SIGNATURE_FIELD_DATA_MISSING, SIGNATURE_VOIDED);
 
       private Code(String value) {
         super(value);
@@ -4100,6 +4372,454 @@ public final class SignatureResult extends JsonModel {
     @Override
     public boolean isKnown() {
       return KNOWN_VALUES.contains(this);
+    }
+  }
+
+  /**
+   * <code>multiple</code> when several people co-sign.
+   *
+   * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+   */
+  public static final class SignerMode extends StringEnum {
+    /** The value {@code "single"}. */
+    public static final SignerMode SINGLE = new SignerMode("single");
+
+    /** The value {@code "multiple"}. */
+    public static final SignerMode MULTIPLE = new SignerMode("multiple");
+
+    private static final List<SignerMode> KNOWN_VALUES = List.of(SINGLE, MULTIPLE);
+
+    private SignerMode(String value) {
+      super(value);
+    }
+
+    /**
+     * Returns the constant for a known value, or a new instance for any other value.
+     *
+     * @param value the string value
+     * @return the enum value
+     */
+    public static SignerMode of(String value) {
+      return StringEnum.lookup(KNOWN_VALUES, value, SignerMode::new);
+    }
+
+    /**
+     * Returns the values known to this SDK version.
+     *
+     * @return the known values
+     */
+    public static List<SignerMode> knownValues() {
+      return KNOWN_VALUES;
+    }
+
+    @Override
+    public boolean isKnown() {
+      return KNOWN_VALUES.contains(this);
+    }
+  }
+
+  /**
+   * Co-signing order (<code>sequential</code> or <code>parallel</code>) when <code>signer_mode</code> is <code>multiple</code>, otherwise <code>null</code>.
+   *
+   * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+   */
+  public static final class SignerOrderMode extends StringEnum {
+    /** The value {@code "sequential"}. */
+    public static final SignerOrderMode SEQUENTIAL = new SignerOrderMode("sequential");
+
+    /** The value {@code "parallel"}. */
+    public static final SignerOrderMode PARALLEL = new SignerOrderMode("parallel");
+
+    private static final List<SignerOrderMode> KNOWN_VALUES = List.of(SEQUENTIAL, PARALLEL);
+
+    private SignerOrderMode(String value) {
+      super(value);
+    }
+
+    /**
+     * Returns the constant for a known value, or a new instance for any other value.
+     *
+     * @param value the string value
+     * @return the enum value
+     */
+    public static SignerOrderMode of(String value) {
+      return StringEnum.lookup(KNOWN_VALUES, value, SignerOrderMode::new);
+    }
+
+    /**
+     * Returns the values known to this SDK version.
+     *
+     * @return the known values
+     */
+    public static List<SignerOrderMode> knownValues() {
+      return KNOWN_VALUES;
+    }
+
+    @Override
+    public boolean isKnown() {
+      return KNOWN_VALUES.contains(this);
+    }
+  }
+
+  public static final class Signers extends JsonModel {
+    private static final Set<String> KNOWN_FIELDS = Set.of("id", "role", "label", "order", "name", "email", "status", "signing_url", "signed_at", "declined_at", "voided_at", "invite_sent_at");
+
+    private Signers(ObjectNode json, Map<String, List<FileUpload>> files) {
+      super(json, files);
+    }
+
+    /**
+     * Reads a {@code Signers} from JSON. Unknown fields are kept and readable
+     * through {@link #_additionalProperties()}.
+     *
+     * @param json a JSON object
+     * @return the parsed value
+     */
+    public static Signers fromJson(JsonNode json) {
+      return new Signers(Json.copyObject(json), Map.of());
+    }
+
+    /**
+     * Returns an empty builder.
+     *
+     * @return a new builder
+     */
+    public static Builder builder() {
+      return new Builder();
+    }
+
+    /**
+     * Returns a builder holding a copy of every field of this value.
+     *
+     * @return a new builder
+     */
+    public Builder toBuilder() {
+      return new Builder(this);
+    }
+
+    /**
+     * The <code>id</code> field.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<String> id() {
+      return Json.optional(json, "id", Conv.STRING);
+    }
+
+    /**
+     * The <code>role</code> field.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<String> role() {
+      return Json.optional(json, "role", Conv.STRING);
+    }
+
+    /**
+     * The <code>label</code> field.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<String> label() {
+      return Json.optional(json, "label", Conv.STRING);
+    }
+
+    /**
+     * The <code>order</code> field.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<Long> order() {
+      return Json.optional(json, "order", Conv.LONG);
+    }
+
+    /**
+     * The <code>name</code> field.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<String> name() {
+      return Json.optional(json, "name", Conv.STRING);
+    }
+
+    /**
+     * The <code>email</code> field.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<String> email() {
+      return Json.optional(json, "email", Conv.STRING);
+    }
+
+    /**
+     * The <code>status</code> field.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<SignatureResult.Signers.Status> status() {
+      return Json.optional(json, "status", Conv.enumeration(SignatureResult.Signers.Status::of));
+    }
+
+    /**
+     * The <code>signing_url</code> field.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<String> signingUrl() {
+      return Json.optional(json, "signing_url", Conv.STRING);
+    }
+
+    /**
+     * The <code>signed_at</code> field.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<OffsetDateTime> signedAt() {
+      return Json.optional(json, "signed_at", Conv.DATE_TIME);
+    }
+
+    /**
+     * The <code>declined_at</code> field.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<OffsetDateTime> declinedAt() {
+      return Json.optional(json, "declined_at", Conv.DATE_TIME);
+    }
+
+    /**
+     * The <code>voided_at</code> field.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<OffsetDateTime> voidedAt() {
+      return Json.optional(json, "voided_at", Conv.DATE_TIME);
+    }
+
+    /**
+     * The <code>invite_sent_at</code> field.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<OffsetDateTime> inviteSentAt() {
+      return Json.optional(json, "invite_sent_at", Conv.DATE_TIME);
+    }
+
+    @Override
+    protected Set<String> knownFields() {
+      return KNOWN_FIELDS;
+    }
+
+    /** Builds a {@link Signers}. */
+    public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+      private Builder() {}
+
+      private Builder(Signers from) {
+        super(from);
+      }
+
+      /**
+       * The <code>id</code> field.
+       *
+       * @param id the value
+       * @return this builder
+       */
+      public Builder id(String id) {
+        return set("id", Conv.STRING, id);
+      }
+
+      /**
+       * The <code>role</code> field.
+       *
+       * @param role the value
+       * @return this builder
+       */
+      public Builder role(String role) {
+        return set("role", Conv.STRING, role);
+      }
+
+      /**
+       * The <code>label</code> field.
+       *
+       * @param label the value
+       * @return this builder
+       */
+      public Builder label(String label) {
+        return set("label", Conv.STRING, label);
+      }
+
+      /**
+       * The <code>order</code> field.
+       *
+       * @param order the value
+       * @return this builder
+       */
+      public Builder order(long order) {
+        return set("order", Conv.LONG, order);
+      }
+
+      /**
+       * The <code>name</code> field.
+       *
+       * @param name the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder name(@Nullable String name) {
+        return setNullable("name", Conv.STRING, name);
+      }
+
+      /**
+       * The <code>email</code> field.
+       *
+       * @param email the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder email(@Nullable String email) {
+        return setNullable("email", Conv.STRING, email);
+      }
+
+      /**
+       * The <code>status</code> field.
+       *
+       * @param status the value
+       * @return this builder
+       */
+      public Builder status(SignatureResult.Signers.Status status) {
+        return set("status", Conv.enumeration(SignatureResult.Signers.Status::of), status);
+      }
+
+      /**
+       * The <code>signing_url</code> field.
+       *
+       * @param signingUrl the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder signingUrl(@Nullable String signingUrl) {
+        return setNullable("signing_url", Conv.STRING, signingUrl);
+      }
+
+      /**
+       * The <code>signed_at</code> field.
+       *
+       * @param signedAt the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder signedAt(@Nullable OffsetDateTime signedAt) {
+        return setNullable("signed_at", Conv.DATE_TIME, signedAt);
+      }
+
+      /**
+       * The <code>declined_at</code> field.
+       *
+       * @param declinedAt the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder declinedAt(@Nullable OffsetDateTime declinedAt) {
+        return setNullable("declined_at", Conv.DATE_TIME, declinedAt);
+      }
+
+      /**
+       * The <code>voided_at</code> field.
+       *
+       * @param voidedAt the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder voidedAt(@Nullable OffsetDateTime voidedAt) {
+        return setNullable("voided_at", Conv.DATE_TIME, voidedAt);
+      }
+
+      /**
+       * The <code>invite_sent_at</code> field.
+       *
+       * @param inviteSentAt the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder inviteSentAt(@Nullable OffsetDateTime inviteSentAt) {
+        return setNullable("invite_sent_at", Conv.DATE_TIME, inviteSentAt);
+      }
+
+      /**
+       * Builds the value.
+       *
+       * @return a new immutable {@code Signers}
+       */
+      public Signers build() {
+        return new Signers(buildJson(), buildFiles());
+      }
+
+      @Override
+      protected Builder self() {
+        return this;
+      }
+    }
+
+    /**
+     *
+     * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+     */
+    public static final class Status extends StringEnum {
+      /** The value {@code "intro"}. */
+      public static final Status INTRO = new Status("intro");
+
+      /** The value {@code "review"}. */
+      public static final Status REVIEW = new Status("review");
+
+      /** The value {@code "code"}. */
+      public static final Status CODE = new Status("code");
+
+      /** The value {@code "signing"}. */
+      public static final Status SIGNING = new Status("signing");
+
+      /** The value {@code "signed"}. */
+      public static final Status SIGNED = new Status("signed");
+
+      /** The value {@code "declined"}. */
+      public static final Status DECLINED = new Status("declined");
+
+      /** The value {@code "voided"}. */
+      public static final Status VOIDED = new Status("voided");
+
+      private static final List<Status> KNOWN_VALUES = List.of(INTRO, REVIEW, CODE, SIGNING, SIGNED, DECLINED, VOIDED);
+
+      private Status(String value) {
+        super(value);
+      }
+
+      /**
+       * Returns the constant for a known value, or a new instance for any other value.
+       *
+       * @param value the string value
+       * @return the enum value
+       */
+      public static Status of(String value) {
+        return StringEnum.lookup(KNOWN_VALUES, value, Status::new);
+      }
+
+      /**
+       * Returns the values known to this SDK version.
+       *
+       * @return the known values
+       */
+      public static List<Status> knownValues() {
+        return KNOWN_VALUES;
+      }
+
+      @Override
+      public boolean isKnown() {
+        return KNOWN_VALUES.contains(this);
+      }
     }
   }
 }

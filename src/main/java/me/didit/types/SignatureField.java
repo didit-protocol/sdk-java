@@ -15,10 +15,10 @@ import me.didit.core.StringEnum;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A field to place on a session document: which signer fills it, how, and where. Give either a position (<code>page</code>, <code>x</code>, <code>y</code>, <code>width</code> and <code>height</code>) or an <code>anchor</code>. Positions are fractions of the page as it's displayed, from its top-left corner, rounded to 4 decimals, and the field must fit inside the page. A document takes up to 200 fields and one signer up to 500, and every role with fields on a document needs a <code>signature</code> or <code>initials</code> field there. See [Fields on the document](/core-technology/electronic-signature/overview#fields-on-the-document).
+ * A field to place on a session document: which signer fills it, how, and where. Give either a position (<code>page</code>, <code>x</code>, <code>y</code>, <code>width</code> and <code>height</code>) or an <code>anchor</code>. Positions are fractions of the page as it's displayed, from its top-left corner, rounded to 4 decimals, and the field must fit inside the page. A document takes up to 100 fields and one signer up to 500, and every role with fields on a document needs a <code>signature</code> or <code>initials</code> field there. See [Fields on the document](/core-technology/electronic-signature/overview#fields-on-the-document).
  */
 public final class SignatureField extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("key", "type", "role", "page", "x", "y", "width", "height", "anchor", "required", "label", "placeholder", "validation", "prefill", "editable_when_prefilled", "checked_by_default", "date_format");
+  private static final Set<String> KNOWN_FIELDS = Set.of("key", "type", "role", "page", "x", "y", "width", "height", "anchor", "required", "label", "placeholder", "validation", "prefill", "editable_when_prefilled", "checked_by_default", "date_format", "default_value");
 
   private SignatureField(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -64,7 +64,7 @@ public final class SignatureField extends JsonModel {
   }
 
   /**
-   * What the field holds. The signer applies their adopted <code>signature</code> and <code>initials</code>, types <code>text</code>, ticks a <code>checkbox</code>, and types an <code>email</code> when the session has no verified email. Didit fills <code>full_name</code> (the verified name), <code>date_signed</code> (the date of signing, in the signer's time zone), <code>data</code> (from <code>prefill</code>) and a verified <code>email</code>, and shows them read-only. There is no date picker type: use <code>text</code>. After an Advanced (AES) signing fails and goes back to review, the <code>date_signed</code> fields are cleared (<code>value</code> and <code>filled_at</code> are <code>null</code>) and Didit fills them again when the signer confirms the new code.
+   * What the field holds. The signer applies their adopted <code>signature</code> and <code>initials</code>, types <code>text</code>, picks a <code>date</code>, ticks a <code>checkbox</code>, and types an <code>email</code> when the session has no verified email. Didit fills <code>full_name</code> (the verified name), <code>date_signed</code> (the date of signing, in the signer's time zone), <code>data</code> (from <code>prefill</code>) and a verified <code>email</code>, and shows them read-only. After an Advanced (AES) signing fails and goes back to review, the <code>date_signed</code> fields are cleared (<code>value</code> and <code>filled_at</code> are <code>null</code>) and Didit fills them again when the signer confirms the new code.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -74,13 +74,13 @@ public final class SignatureField extends JsonModel {
   }
 
   /**
-   * Who fills the field, with the <code>signature_signer</code> values. A step fills and stamps only the fields of its own signer. Defaults to the step's signer.
+   * Who fills this field: a built-in role (<code>verified_person</code>, <code>legal_representative</code>, <code>key_people</code>) or a custom co-signer role key (<code>^[a-z][a-z0-9_]{0,31}$</code>). Defaults to the step's signer.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
    */
-  public Optional<SignatureField.Role> role() {
-    return Json.optional(json, "role", Conv.enumeration(SignatureField.Role::of));
+  public Optional<String> role() {
+    return Json.optional(json, "role", Conv.STRING);
   }
 
   /**
@@ -114,7 +114,7 @@ public final class SignatureField extends JsonModel {
   }
 
   /**
-   * Width, as a fraction of the page width. A signature is at least <code>0.12</code> wide.
+   * Width, as a fraction of the page width. At least <code>0.005</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -124,7 +124,7 @@ public final class SignatureField extends JsonModel {
   }
 
   /**
-   * Height, as a fraction of the page height. A signature is at least <code>0.035</code> high.
+   * Height, as a fraction of the page height. At least <code>0.005</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -174,7 +174,7 @@ public final class SignatureField extends JsonModel {
   }
 
   /**
-   * Rules for a <code>text</code> field's value. The console preview, the signing flow and the API apply the same rules.
+   * Rules for a <code>text</code> field's value. The console preview, the signing flow and the API apply the same rules. For <code>date</code> fields, validates <code>date_format</code>, <code>min</code>, and <code>max</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -184,7 +184,7 @@ public final class SignatureField extends JsonModel {
   }
 
   /**
-   * Where the value comes from: <code>identity.full_name</code>, <code>identity.first_name</code>, <code>identity.last_name</code>, <code>identity.date_of_birth</code> (<code>DD/MM/YYYY</code>), <code>identity.nationality</code>, <code>identity.document_number</code>, <code>identity.document_type</code>, <code>identity.issuing_country</code>, <code>identity.address</code>, <code>contact.email</code>, <code>contact.phone</code>, <code>company.name</code>, <code>company.registration_number</code>, <code>company.address</code>, <code>company.country</code> (KYB), <code>session.vendor_data</code>, <code>metadata.&lt;key&gt;</code> (a key of the session's <code>metadata</code>) or <code>api.&lt;key&gt;</code> (a key of <code>sign.field_values</code>). Required for <code>data</code>. <code>full_name</code> always uses <code>identity.full_name</code> and <code>email</code> uses <code>contact.email</code>. The values of <code>data</code>, <code>full_name</code> and verified <code>email</code> fields are fixed when the signer starts signing.
+   * Where the value comes from: <code>identity.full_name</code>, <code>identity.first_name</code>, <code>identity.last_name</code>, <code>identity.date_of_birth</code> (<code>DD/MM/YYYY</code>), <code>identity.nationality</code>, <code>identity.document_number</code>, <code>identity.document_type</code>, <code>identity.issuing_country</code>, <code>identity.address</code>, <code>contact.email</code>, <code>contact.phone</code>, <code>company.name</code>, <code>company.registration_number</code>, <code>company.address</code>, <code>company.country</code> (KYB), <code>session.vendor_data</code>, <code>metadata.&lt;key&gt;</code> (a key of the session's <code>metadata</code>) or <code>api.&lt;key&gt;</code> (a key of <code>sign.field_values</code>). Required for <code>data</code>. <code>full_name</code> always uses <code>identity.full_name</code> and <code>email</code> uses <code>contact.email</code>. The values of <code>data</code>, <code>full_name</code> and verified <code>email</code> fields are fixed when the signer starts signing. A <code>text</code> field takes <code>session.vendor_data</code>, <code>metadata.&lt;key&gt;</code> or <code>api.&lt;key&gt;</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -194,7 +194,7 @@ public final class SignatureField extends JsonModel {
   }
 
   /**
-   * <code>text</code> and <code>email</code> only: the signer can change a pre-filled value.
+   * <code>text</code> fields only: lets the signer edit a pre-filled value. Default <code>false</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -223,6 +223,16 @@ public final class SignatureField extends JsonModel {
     return Json.optional(json, "date_format", Conv.enumeration(SignatureField.DateFormat::of));
   }
 
+  /**
+   * <code>text</code> only: the value the field starts with when its <code>prefill</code> source has none.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> defaultValue() {
+    return Json.optional(json, "default_value", Conv.STRING);
+  }
+
   @Override
   protected Set<String> knownFields() {
     return KNOWN_FIELDS;
@@ -247,7 +257,7 @@ public final class SignatureField extends JsonModel {
     }
 
     /**
-     * What the field holds. The signer applies their adopted <code>signature</code> and <code>initials</code>, types <code>text</code>, ticks a <code>checkbox</code>, and types an <code>email</code> when the session has no verified email. Didit fills <code>full_name</code> (the verified name), <code>date_signed</code> (the date of signing, in the signer's time zone), <code>data</code> (from <code>prefill</code>) and a verified <code>email</code>, and shows them read-only. There is no date picker type: use <code>text</code>. After an Advanced (AES) signing fails and goes back to review, the <code>date_signed</code> fields are cleared (<code>value</code> and <code>filled_at</code> are <code>null</code>) and Didit fills them again when the signer confirms the new code.
+     * What the field holds. The signer applies their adopted <code>signature</code> and <code>initials</code>, types <code>text</code>, picks a <code>date</code>, ticks a <code>checkbox</code>, and types an <code>email</code> when the session has no verified email. Didit fills <code>full_name</code> (the verified name), <code>date_signed</code> (the date of signing, in the signer's time zone), <code>data</code> (from <code>prefill</code>) and a verified <code>email</code>, and shows them read-only. After an Advanced (AES) signing fails and goes back to review, the <code>date_signed</code> fields are cleared (<code>value</code> and <code>filled_at</code> are <code>null</code>) and Didit fills them again when the signer confirms the new code.
      *
      * @param type the value
      * @return this builder
@@ -257,13 +267,13 @@ public final class SignatureField extends JsonModel {
     }
 
     /**
-     * Who fills the field, with the <code>signature_signer</code> values. A step fills and stamps only the fields of its own signer. Defaults to the step's signer.
+     * Who fills this field: a built-in role (<code>verified_person</code>, <code>legal_representative</code>, <code>key_people</code>) or a custom co-signer role key (<code>^[a-z][a-z0-9_]{0,31}$</code>). Defaults to the step's signer.
      *
-     * @param role the value
+     * @param role the value, or {@code null} to send JSON null
      * @return this builder
      */
-    public Builder role(SignatureField.Role role) {
-      return set("role", Conv.enumeration(SignatureField.Role::of), role);
+    public Builder role(@Nullable String role) {
+      return setNullable("role", Conv.STRING, role);
     }
 
     /**
@@ -297,7 +307,7 @@ public final class SignatureField extends JsonModel {
     }
 
     /**
-     * Width, as a fraction of the page width. A signature is at least <code>0.12</code> wide.
+     * Width, as a fraction of the page width. At least <code>0.005</code>.
      *
      * @param width the value
      * @return this builder
@@ -307,7 +317,7 @@ public final class SignatureField extends JsonModel {
     }
 
     /**
-     * Height, as a fraction of the page height. A signature is at least <code>0.035</code> high.
+     * Height, as a fraction of the page height. At least <code>0.005</code>.
      *
      * @param height the value
      * @return this builder
@@ -357,7 +367,7 @@ public final class SignatureField extends JsonModel {
     }
 
     /**
-     * Rules for a <code>text</code> field's value. The console preview, the signing flow and the API apply the same rules.
+     * Rules for a <code>text</code> field's value. The console preview, the signing flow and the API apply the same rules. For <code>date</code> fields, validates <code>date_format</code>, <code>min</code>, and <code>max</code>.
      *
      * @param validation the value, or {@code null} to send JSON null
      * @return this builder
@@ -367,7 +377,7 @@ public final class SignatureField extends JsonModel {
     }
 
     /**
-     * Where the value comes from: <code>identity.full_name</code>, <code>identity.first_name</code>, <code>identity.last_name</code>, <code>identity.date_of_birth</code> (<code>DD/MM/YYYY</code>), <code>identity.nationality</code>, <code>identity.document_number</code>, <code>identity.document_type</code>, <code>identity.issuing_country</code>, <code>identity.address</code>, <code>contact.email</code>, <code>contact.phone</code>, <code>company.name</code>, <code>company.registration_number</code>, <code>company.address</code>, <code>company.country</code> (KYB), <code>session.vendor_data</code>, <code>metadata.&lt;key&gt;</code> (a key of the session's <code>metadata</code>) or <code>api.&lt;key&gt;</code> (a key of <code>sign.field_values</code>). Required for <code>data</code>. <code>full_name</code> always uses <code>identity.full_name</code> and <code>email</code> uses <code>contact.email</code>. The values of <code>data</code>, <code>full_name</code> and verified <code>email</code> fields are fixed when the signer starts signing.
+     * Where the value comes from: <code>identity.full_name</code>, <code>identity.first_name</code>, <code>identity.last_name</code>, <code>identity.date_of_birth</code> (<code>DD/MM/YYYY</code>), <code>identity.nationality</code>, <code>identity.document_number</code>, <code>identity.document_type</code>, <code>identity.issuing_country</code>, <code>identity.address</code>, <code>contact.email</code>, <code>contact.phone</code>, <code>company.name</code>, <code>company.registration_number</code>, <code>company.address</code>, <code>company.country</code> (KYB), <code>session.vendor_data</code>, <code>metadata.&lt;key&gt;</code> (a key of the session's <code>metadata</code>) or <code>api.&lt;key&gt;</code> (a key of <code>sign.field_values</code>). Required for <code>data</code>. <code>full_name</code> always uses <code>identity.full_name</code> and <code>email</code> uses <code>contact.email</code>. The values of <code>data</code>, <code>full_name</code> and verified <code>email</code> fields are fixed when the signer starts signing. A <code>text</code> field takes <code>session.vendor_data</code>, <code>metadata.&lt;key&gt;</code> or <code>api.&lt;key&gt;</code>.
      *
      * @param prefill the value, or {@code null} to send JSON null
      * @return this builder
@@ -377,7 +387,7 @@ public final class SignatureField extends JsonModel {
     }
 
     /**
-     * <code>text</code> and <code>email</code> only: the signer can change a pre-filled value.
+     * <code>text</code> fields only: lets the signer edit a pre-filled value. Default <code>false</code>.
      *
      * @param editableWhenPrefilled the value
      * @return this builder
@@ -407,6 +417,16 @@ public final class SignatureField extends JsonModel {
     }
 
     /**
+     * <code>text</code> only: the value the field starts with when its <code>prefill</code> source has none.
+     *
+     * @param defaultValue the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder defaultValue(@Nullable String defaultValue) {
+      return setNullable("default_value", Conv.STRING, defaultValue);
+    }
+
+    /**
      * Builds the value.
      *
      * @return a new immutable {@code SignatureField}
@@ -425,7 +445,7 @@ public final class SignatureField extends JsonModel {
   }
 
   /**
-   * What the field holds. The signer applies their adopted <code>signature</code> and <code>initials</code>, types <code>text</code>, ticks a <code>checkbox</code>, and types an <code>email</code> when the session has no verified email. Didit fills <code>full_name</code> (the verified name), <code>date_signed</code> (the date of signing, in the signer's time zone), <code>data</code> (from <code>prefill</code>) and a verified <code>email</code>, and shows them read-only. There is no date picker type: use <code>text</code>. After an Advanced (AES) signing fails and goes back to review, the <code>date_signed</code> fields are cleared (<code>value</code> and <code>filled_at</code> are <code>null</code>) and Didit fills them again when the signer confirms the new code.
+   * What the field holds. The signer applies their adopted <code>signature</code> and <code>initials</code>, types <code>text</code>, picks a <code>date</code>, ticks a <code>checkbox</code>, and types an <code>email</code> when the session has no verified email. Didit fills <code>full_name</code> (the verified name), <code>date_signed</code> (the date of signing, in the signer's time zone), <code>data</code> (from <code>prefill</code>) and a verified <code>email</code>, and shows them read-only. After an Advanced (AES) signing fails and goes back to review, the <code>date_signed</code> fields are cleared (<code>value</code> and <code>filled_at</code> are <code>null</code>) and Didit fills them again when the signer confirms the new code.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
@@ -445,6 +465,9 @@ public final class SignatureField extends JsonModel {
     /** The value {@code "text"}. */
     public static final Type TEXT = new Type("text");
 
+    /** The value {@code "date"}. */
+    public static final Type DATE = new Type("date");
+
     /** The value {@code "checkbox"}. */
     public static final Type CHECKBOX = new Type("checkbox");
 
@@ -454,7 +477,7 @@ public final class SignatureField extends JsonModel {
     /** The value {@code "data"}. */
     public static final Type DATA = new Type("data");
 
-    private static final List<Type> KNOWN_VALUES = List.of(SIGNATURE, INITIALS, FULL_NAME, DATE_SIGNED, TEXT, CHECKBOX, EMAIL, DATA);
+    private static final List<Type> KNOWN_VALUES = List.of(SIGNATURE, INITIALS, FULL_NAME, DATE_SIGNED, TEXT, DATE, CHECKBOX, EMAIL, DATA);
 
     private Type(String value) {
       super(value);
@@ -476,52 +499,6 @@ public final class SignatureField extends JsonModel {
      * @return the known values
      */
     public static List<Type> knownValues() {
-      return KNOWN_VALUES;
-    }
-
-    @Override
-    public boolean isKnown() {
-      return KNOWN_VALUES.contains(this);
-    }
-  }
-
-  /**
-   * Who fills the field, with the <code>signature_signer</code> values. A step fills and stamps only the fields of its own signer. Defaults to the step's signer.
-   *
-   * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
-   */
-  public static final class Role extends StringEnum {
-    /** The value {@code "verified_person"}. */
-    public static final Role VERIFIED_PERSON = new Role("verified_person");
-
-    /** The value {@code "legal_representative"}. */
-    public static final Role LEGAL_REPRESENTATIVE = new Role("legal_representative");
-
-    /** The value {@code "key_people"}. */
-    public static final Role KEY_PEOPLE = new Role("key_people");
-
-    private static final List<Role> KNOWN_VALUES = List.of(VERIFIED_PERSON, LEGAL_REPRESENTATIVE, KEY_PEOPLE);
-
-    private Role(String value) {
-      super(value);
-    }
-
-    /**
-     * Returns the constant for a known value, or a new instance for any other value.
-     *
-     * @param value the string value
-     * @return the enum value
-     */
-    public static Role of(String value) {
-      return StringEnum.lookup(KNOWN_VALUES, value, Role::new);
-    }
-
-    /**
-     * Returns the values known to this SDK version.
-     *
-     * @return the known values
-     */
-    public static List<Role> knownValues() {
       return KNOWN_VALUES;
     }
 

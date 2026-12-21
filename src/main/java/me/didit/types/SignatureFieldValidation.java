@@ -15,10 +15,10 @@ import me.didit.core.StringEnum;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Rules for a <code>text</code> field's value. The console preview, the signing flow and the API apply the same rules.
+ * Rules for a <code>text</code> field's value. The console preview, the signing flow and the API apply the same rules. For <code>date</code> fields, validates <code>date_format</code>, <code>min</code>, and <code>max</code>.
  */
 public final class SignatureFieldValidation extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("kind", "min_length", "max_length", "pattern", "message");
+  private static final Set<String> KNOWN_FIELDS = Set.of("kind", "min_length", "max_length", "pattern", "message", "date_format", "min", "max");
 
   private SignatureFieldValidation(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -103,6 +103,36 @@ public final class SignatureFieldValidation extends JsonModel {
     return Json.optional(json, "message", Conv.STRING);
   }
 
+  /**
+   * For <code>date</code> fields, the display and entry format.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<SignatureFieldValidation.DateFormat> dateFormat() {
+    return Json.optional(json, "date_format", Conv.enumeration(SignatureFieldValidation.DateFormat::of));
+  }
+
+  /**
+   * For <code>date</code> fields, the earliest allowed date (<code>YYYY-MM-DD</code>).
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> min() {
+    return Json.optional(json, "min", Conv.STRING);
+  }
+
+  /**
+   * For <code>date</code> fields, the latest allowed date (<code>YYYY-MM-DD</code>).
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> max() {
+    return Json.optional(json, "max", Conv.STRING);
+  }
+
   @Override
   protected Set<String> knownFields() {
     return KNOWN_FIELDS;
@@ -167,6 +197,36 @@ public final class SignatureFieldValidation extends JsonModel {
     }
 
     /**
+     * For <code>date</code> fields, the display and entry format.
+     *
+     * @param dateFormat the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder dateFormat(SignatureFieldValidation.@Nullable DateFormat dateFormat) {
+      return setNullable("date_format", Conv.enumeration(SignatureFieldValidation.DateFormat::of), dateFormat);
+    }
+
+    /**
+     * For <code>date</code> fields, the earliest allowed date (<code>YYYY-MM-DD</code>).
+     *
+     * @param min the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder min(@Nullable String min) {
+      return setNullable("min", Conv.STRING, min);
+    }
+
+    /**
+     * For <code>date</code> fields, the latest allowed date (<code>YYYY-MM-DD</code>).
+     *
+     * @param max the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder max(@Nullable String max) {
+      return setNullable("max", Conv.STRING, max);
+    }
+
+    /**
      * Builds the value.
      *
      * @return a new immutable {@code SignatureFieldValidation}
@@ -224,6 +284,52 @@ public final class SignatureFieldValidation extends JsonModel {
      * @return the known values
      */
     public static List<Kind> knownValues() {
+      return KNOWN_VALUES;
+    }
+
+    @Override
+    public boolean isKnown() {
+      return KNOWN_VALUES.contains(this);
+    }
+  }
+
+  /**
+   * For <code>date</code> fields, the display and entry format.
+   *
+   * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+   */
+  public static final class DateFormat extends StringEnum {
+    /** The value {@code "YYYY-MM-DD"}. */
+    public static final DateFormat YYYY_MM_DD = new DateFormat("YYYY-MM-DD");
+
+    /** The value {@code "DD/MM/YYYY"}. */
+    public static final DateFormat DD_MM_YYYY = new DateFormat("DD/MM/YYYY");
+
+    /** The value {@code "MM/DD/YYYY"}. */
+    public static final DateFormat MM_DD_YYYY = new DateFormat("MM/DD/YYYY");
+
+    private static final List<DateFormat> KNOWN_VALUES = List.of(YYYY_MM_DD, DD_MM_YYYY, MM_DD_YYYY);
+
+    private DateFormat(String value) {
+      super(value);
+    }
+
+    /**
+     * Returns the constant for a known value, or a new instance for any other value.
+     *
+     * @param value the string value
+     * @return the enum value
+     */
+    public static DateFormat of(String value) {
+      return StringEnum.lookup(KNOWN_VALUES, value, DateFormat::new);
+    }
+
+    /**
+     * Returns the values known to this SDK version.
+     *
+     * @return the known values
+     */
+    public static List<DateFormat> knownValues() {
       return KNOWN_VALUES;
     }
 
