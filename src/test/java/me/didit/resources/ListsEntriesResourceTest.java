@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import me.didit.Didit;
@@ -46,7 +47,7 @@ final class ListsEntriesResourceTest {
 
   @Test
   void create() {
-    ListsEntriesCreateParams params = ListsEntriesCreateParams.builder().value("value-value").referenceSessionId("00000000-0000-4000-8000-000000005673").referenceObjectUuid("00000000-0000-4000-8000-000000005ee9").faceImageSource(ListsEntriesCreateParams.FaceImageSource.LIVENESS).referenceNodeId("value-reference-node-id").displayLabel("value-display-label").comment("value-comment").metadata(ListsEntriesCreateParams.Metadata.builder().referenceType(ListsEntriesCreateParams.Metadata.ReferenceType.TRANSACTION).referenceId("value-reference-id").build()).build();
+    ListsEntriesCreateParams params = ListsEntriesCreateParams.builder().value("value-value").referenceSessionId("00000000-0000-4000-8000-000000005673").referenceObjectUuid("00000000-0000-4000-8000-000000005ee9").faceImageSource(ListsEntriesCreateParams.FaceImageSource.LIVENESS).referenceNodeId("value-reference-node-id").displayLabel("value-display-label").comment("value-comment").metadata(ListsEntriesCreateParams.Metadata.builder().referenceType(ListsEntriesCreateParams.Metadata.ReferenceType.TRANSACTION).referenceId("value-reference-id").build()).expiresInDays(1L).expiresAt(OffsetDateTime.parse("2026-11-01T10:15:30Z")).jurisdiction("value-jurisdiction").build();
     RequestOptions options = RequestOptions.builder().idempotencyKey("idem-1").build();
     JsonNode example = SpecExamples.response("verification.json", "POST", "/v3/lists/{list_uuid}/entries/", "201");
     transport.respondJson(201, example);
@@ -58,7 +59,7 @@ final class ListsEntriesResourceTest {
     assertEquals("test-api-key", request.header("x-api-key"));
     assertEquals("https://verification.didit.me", request.origin());
     assertEquals("idem-1", request.header("Idempotency-Key"));
-    TestJson.assertJsonEquals("{\"value\":\"value-value\",\"reference_session_id\":\"00000000-0000-4000-8000-000000005673\",\"reference_object_uuid\":\"00000000-0000-4000-8000-000000005ee9\",\"face_image_source\":\"liveness\",\"reference_node_id\":\"value-reference-node-id\",\"display_label\":\"value-display-label\",\"comment\":\"value-comment\",\"metadata\":{\"reference_type\":\"transaction\",\"reference_id\":\"value-reference-id\"}}", request.body());
+    TestJson.assertJsonEquals("{\"value\":\"value-value\",\"reference_session_id\":\"00000000-0000-4000-8000-000000005673\",\"reference_object_uuid\":\"00000000-0000-4000-8000-000000005ee9\",\"face_image_source\":\"liveness\",\"reference_node_id\":\"value-reference-node-id\",\"display_label\":\"value-display-label\",\"comment\":\"value-comment\",\"metadata\":{\"reference_type\":\"transaction\",\"reference_id\":\"value-reference-id\"},\"expires_in_days\":1,\"expires_at\":\"2026-11-01T10:15:30Z\",\"jurisdiction\":\"value-jurisdiction\"}", request.body());
     TestJson.assertJsonEquals(example, Json.toNode(result));
     TestModels.readAll(result);
   }
@@ -80,7 +81,7 @@ final class ListsEntriesResourceTest {
 
   @Test
   void uploadFace() {
-    ListsEntriesUploadFaceParams params = ListsEntriesUploadFaceParams.builder().image("value-image").comment("value-comment").build();
+    ListsEntriesUploadFaceParams params = ListsEntriesUploadFaceParams.builder().image("value-image").comment("value-comment").expiresInDays(1L).expiresAt(OffsetDateTime.parse("2026-11-01T10:15:30Z")).jurisdiction("value-jurisdiction").build();
     RequestOptions options = RequestOptions.builder().idempotencyKey("idem-1").build();
     JsonNode example = SpecExamples.response("verification.json", "POST", "/v3/lists/{list_uuid}/entries/face-upload/", "201");
     transport.respondJson(201, example);
@@ -92,7 +93,7 @@ final class ListsEntriesResourceTest {
     assertEquals("test-api-key", request.header("x-api-key"));
     assertEquals("https://verification.didit.me", request.origin());
     assertEquals("idem-1", request.header("Idempotency-Key"));
-    TestJson.assertJsonEquals("{\"image\":\"value-image\",\"comment\":\"value-comment\"}", request.body());
+    TestJson.assertJsonEquals("{\"image\":\"value-image\",\"comment\":\"value-comment\",\"expires_in_days\":1,\"expires_at\":\"2026-11-01T10:15:30Z\",\"jurisdiction\":\"value-jurisdiction\"}", request.body());
     TestJson.assertJsonEquals(example, Json.toNode(result));
     TestModels.readAll(result);
   }
