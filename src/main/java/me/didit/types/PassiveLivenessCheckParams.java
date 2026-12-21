@@ -4,6 +4,7 @@ package me.didit.types;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.file.Path;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -15,7 +16,7 @@ import me.didit.core.JsonModel;
 
 /** Parameters for {&#64;code passive_liveness.check}. */
 public final class PassiveLivenessCheckParams extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("user_image", "face_liveness_score_decline_threshold", "rotate_image", "save_api_request", "vendor_data", "metadata");
+  private static final Set<String> KNOWN_FIELDS = Set.of("user_image", "face_liveness_score_decline_threshold", "rotate_image", "save_api_request", "vendor_data", "metadata", "processing", "biometric_consent");
 
   private PassiveLivenessCheckParams(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -109,6 +110,26 @@ public final class PassiveLivenessCheckParams extends JsonModel {
     return Json.optional(json, "metadata", Conv.OBJECT);
   }
 
+  /**
+   * Optional. The processing basis of this request, recorded on the saved session. Unknown keys return <code>400</code>. How long the biometric data is kept is set by the application's retention settings and by the statutory limit of a covered state, never by the request. Recorded only when <code>save_api_request=true</code>, because that is when the request is saved as a session. In multipart requests, send it as a JSON-encoded string field.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<PassiveLivenessCheckParams.Processing> processing() {
+    return Json.optional(json, "processing", Conv.model(PassiveLivenessCheckParams.Processing::fromJson));
+  }
+
+  /**
+   * Optional. Explicit biometric consent you already collected from the person, recorded on the saved session as <code>status: "given"</code> with trigger <code>customer_collected</code>. See [Biometric consent](/getting-started/biometric-consent). Recorded only when <code>save_api_request=true</code>, because that is when the request is saved as a session. In multipart requests, send it as a JSON-encoded string field.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<PassiveLivenessCheckParams.BiometricConsent> biometricConsent() {
+    return Json.optional(json, "biometric_consent", Conv.model(PassiveLivenessCheckParams.BiometricConsent::fromJson));
+  }
+
   @Override
   protected Set<String> knownFields() {
     return KNOWN_FIELDS;
@@ -193,6 +214,26 @@ public final class PassiveLivenessCheckParams extends JsonModel {
     }
 
     /**
+     * Optional. The processing basis of this request, recorded on the saved session. Unknown keys return <code>400</code>. How long the biometric data is kept is set by the application's retention settings and by the statutory limit of a covered state, never by the request. Recorded only when <code>save_api_request=true</code>, because that is when the request is saved as a session. In multipart requests, send it as a JSON-encoded string field.
+     *
+     * @param processing the value
+     * @return this builder
+     */
+    public Builder processing(PassiveLivenessCheckParams.Processing processing) {
+      return set("processing", Conv.model(PassiveLivenessCheckParams.Processing::fromJson), processing);
+    }
+
+    /**
+     * Optional. Explicit biometric consent you already collected from the person, recorded on the saved session as <code>status: "given"</code> with trigger <code>customer_collected</code>. See [Biometric consent](/getting-started/biometric-consent). Recorded only when <code>save_api_request=true</code>, because that is when the request is saved as a session. In multipart requests, send it as a JSON-encoded string field.
+     *
+     * @param biometricConsent the value
+     * @return this builder
+     */
+    public Builder biometricConsent(PassiveLivenessCheckParams.BiometricConsent biometricConsent) {
+      return set("biometric_consent", Conv.model(PassiveLivenessCheckParams.BiometricConsent::fromJson), biometricConsent);
+    }
+
+    /**
      * Builds the value.
      *
      * @return a new immutable {@code PassiveLivenessCheckParams}
@@ -206,6 +247,225 @@ public final class PassiveLivenessCheckParams extends JsonModel {
     @Override
     protected Builder self() {
       return this;
+    }
+  }
+
+  /**
+   * Optional. The processing basis of this request, recorded on the saved session. Unknown keys return <code>400</code>. How long the biometric data is kept is set by the application's retention settings and by the statutory limit of a covered state, never by the request. Recorded only when <code>save_api_request=true</code>, because that is when the request is saved as a session. In multipart requests, send it as a JSON-encoded string field.
+   */
+  public static final class Processing extends JsonModel {
+    private static final Set<String> KNOWN_FIELDS = Set.of("purposes", "jurisdictions");
+
+    private Processing(ObjectNode json, Map<String, List<FileUpload>> files) {
+      super(json, files);
+    }
+
+    /**
+     * Reads a {@code Processing} from JSON. Unknown fields are kept and readable
+     * through {@link #_additionalProperties()}.
+     *
+     * @param json a JSON object
+     * @return the parsed value
+     */
+    public static Processing fromJson(JsonNode json) {
+      return new Processing(Json.copyObject(json), Map.of());
+    }
+
+    /**
+     * Returns an empty builder.
+     *
+     * @return a new builder
+     */
+    public static Builder builder() {
+      return new Builder();
+    }
+
+    /**
+     * Returns a builder holding a copy of every field of this value.
+     *
+     * @return a new builder
+     */
+    public Builder toBuilder() {
+      return new Builder(this);
+    }
+
+    /**
+     * Why the biometric data is processed (free text, for example <code>authentication</code> or <code>fraud_prevention</code>).
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<List<String>> purposes() {
+      return Json.optional(json, "purposes", Conv.list(Conv.STRING));
+    }
+
+    /**
+     * Where the person is: ISO 3166-2 subdivision codes (<code>US-IL</code>, <code>ES-M</code>) or US state codes (<code>IL</code>). Every covered state in the list is recorded, so <code>["US-NY", "US-IL"]</code> puts the person under the Illinois limit too. A subdivision of another country never matches the US state with the same letters (<code>MX-CO</code> is not Colorado).
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<List<String>> jurisdictions() {
+      return Json.optional(json, "jurisdictions", Conv.list(Conv.STRING));
+    }
+
+    @Override
+    protected Set<String> knownFields() {
+      return KNOWN_FIELDS;
+    }
+
+    /** Builds a {@link Processing}. */
+    public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+      private Builder() {}
+
+      private Builder(Processing from) {
+        super(from);
+      }
+
+      /**
+       * Why the biometric data is processed (free text, for example <code>authentication</code> or <code>fraud_prevention</code>).
+       *
+       * @param purposes the value
+       * @return this builder
+       */
+      public Builder purposes(List<String> purposes) {
+        return set("purposes", Conv.list(Conv.STRING), purposes);
+      }
+
+      /**
+       * Where the person is: ISO 3166-2 subdivision codes (<code>US-IL</code>, <code>ES-M</code>) or US state codes (<code>IL</code>). Every covered state in the list is recorded, so <code>["US-NY", "US-IL"]</code> puts the person under the Illinois limit too. A subdivision of another country never matches the US state with the same letters (<code>MX-CO</code> is not Colorado).
+       *
+       * @param jurisdictions the value
+       * @return this builder
+       */
+      public Builder jurisdictions(List<String> jurisdictions) {
+        return set("jurisdictions", Conv.list(Conv.STRING), jurisdictions);
+      }
+
+      /**
+       * Builds the value.
+       *
+       * @return a new immutable {@code Processing}
+       */
+      public Processing build() {
+        return new Processing(buildJson(), buildFiles());
+      }
+
+      @Override
+      protected Builder self() {
+        return this;
+      }
+    }
+  }
+
+  /**
+   * Optional. Explicit biometric consent you already collected from the person, recorded on the saved session as <code>status: "given"</code> with trigger <code>customer_collected</code>. See [Biometric consent](/getting-started/biometric-consent). Recorded only when <code>save_api_request=true</code>, because that is when the request is saved as a session. In multipart requests, send it as a JSON-encoded string field.
+   */
+  public static final class BiometricConsent extends JsonModel {
+    private static final Set<String> KNOWN_FIELDS = Set.of("given_at", "text_version");
+
+    private BiometricConsent(ObjectNode json, Map<String, List<FileUpload>> files) {
+      super(json, files);
+    }
+
+    /**
+     * Reads a {@code BiometricConsent} from JSON. Unknown fields are kept and readable
+     * through {@link #_additionalProperties()}.
+     *
+     * @param json a JSON object
+     * @return the parsed value
+     */
+    public static BiometricConsent fromJson(JsonNode json) {
+      return new BiometricConsent(Json.copyObject(json), Map.of());
+    }
+
+    /**
+     * Returns an empty builder.
+     *
+     * @return a new builder
+     */
+    public static Builder builder() {
+      return new Builder();
+    }
+
+    /**
+     * Returns a builder holding a copy of every field of this value.
+     *
+     * @return a new builder
+     */
+    public Builder toBuilder() {
+      return new Builder(this);
+    }
+
+    /**
+     * When the person gave explicit biometric consent (ISO 8601). Cannot be in the future.
+     *
+     * @return the value
+     * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+     */
+    public OffsetDateTime givenAt() {
+      return Json.required(json, "given_at", Conv.DATE_TIME);
+    }
+
+    /**
+     * Version id of the consent text the person accepted, in your own records.
+     *
+     * @return the value
+     * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+     */
+    public String textVersion() {
+      return Json.required(json, "text_version", Conv.STRING);
+    }
+
+    @Override
+    protected Set<String> knownFields() {
+      return KNOWN_FIELDS;
+    }
+
+    /** Builds a {@link BiometricConsent}. */
+    public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+      private Builder() {}
+
+      private Builder(BiometricConsent from) {
+        super(from);
+      }
+
+      /**
+       * When the person gave explicit biometric consent (ISO 8601). Cannot be in the future.
+       *
+       * @param givenAt the value
+       * @return this builder
+       */
+      public Builder givenAt(OffsetDateTime givenAt) {
+        return set("given_at", Conv.DATE_TIME, givenAt);
+      }
+
+      /**
+       * Version id of the consent text the person accepted, in your own records.
+       *
+       * @param textVersion the value
+       * @return this builder
+       */
+      public Builder textVersion(String textVersion) {
+        return set("text_version", Conv.STRING, textVersion);
+      }
+
+      /**
+       * Builds the value.
+       *
+       * @return a new immutable {@code BiometricConsent}
+       * @throws IllegalStateException when a required field is missing
+       */
+      public BiometricConsent build() {
+        require("given_at", false);
+        require("text_version", false);
+        return new BiometricConsent(buildJson(), buildFiles());
+      }
+
+      @Override
+      protected Builder self() {
+        return this;
+      }
     }
   }
 }
