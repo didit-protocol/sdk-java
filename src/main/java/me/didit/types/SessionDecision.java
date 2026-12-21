@@ -3758,7 +3758,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Why a non-document method did not end the ID step. Set when a lookup or a wallet sign-in failed: on the document verification the user continued with when the country's fallback switch was <code>fallback_to_document</code> (<code>action</code> is <code>fallback_to_document</code>), or on the declined report when it was <code>decline</code>. <code>null</code> otherwise.
+     * Why a non-document method did not end the ID step. Set when a lookup or a wallet sign-in failed: on the document verification the user continued with when the country's fallback switch was <code>fallback_to_document</code> (<code>action</code> is <code>fallback_to_document</code>), or on the declined report when it was <code>decline</code>. For a wallet sign-in that is tied to the verification attempt (such as EUDI and Diia), it reflects only failures of the current attempt: after a reviewer resubmits the step it is <code>null</code> again unless the new attempt falls back itself. <code>null</code> otherwise.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -4301,7 +4301,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Why a non-document method did not end the ID step. Set when a lookup or a wallet sign-in failed: on the document verification the user continued with when the country's fallback switch was <code>fallback_to_document</code> (<code>action</code> is <code>fallback_to_document</code>), or on the declined report when it was <code>decline</code>. <code>null</code> otherwise.
+       * Why a non-document method did not end the ID step. Set when a lookup or a wallet sign-in failed: on the document verification the user continued with when the country's fallback switch was <code>fallback_to_document</code> (<code>action</code> is <code>fallback_to_document</code>), or on the declined report when it was <code>decline</code>. For a wallet sign-in that is tied to the verification attempt (such as EUDI and Diia), it reflects only failures of the current attempt: after a reviewer resubmits the step it is <code>null</code> again unless the new attempt falls back itself. <code>null</code> otherwise.
        *
        * @param fallbackFrom the value, or {@code null} to send JSON null
        * @return this builder
@@ -4898,7 +4898,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Why a non-document method did not end the ID step. Set when a lookup or a wallet sign-in failed: on the document verification the user continued with when the country's fallback switch was <code>fallback_to_document</code> (<code>action</code> is <code>fallback_to_document</code>), or on the declined report when it was <code>decline</code>. <code>null</code> otherwise.
+     * Why a non-document method did not end the ID step. Set when a lookup or a wallet sign-in failed: on the document verification the user continued with when the country's fallback switch was <code>fallback_to_document</code> (<code>action</code> is <code>fallback_to_document</code>), or on the declined report when it was <code>decline</code>. For a wallet sign-in that is tied to the verification attempt (such as EUDI and Diia), it reflects only failures of the current attempt: after a reviewer resubmits the step it is <code>null</code> again unless the new attempt falls back itself. <code>null</code> otherwise.
      */
     public static final class FallbackFrom extends JsonModel {
       private static final Set<String> KNOWN_FIELDS = Set.of("method", "reason", "action");
