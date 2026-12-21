@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.78.0](https://github.com/didit-protocol/sdk-java/compare/v1.77.0...v1.78.0) (2026-12-21)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-21 ([d1ba285](https://github.com/didit-protocol/sdk-java/commit/d1ba28599daa097cfadecf051f3a07e4a573963e))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/session/{sessionId}/decision/` response `signatures[].documents[].fields[].role`: can now be null ([d1ba285](https://github.com/didit-protocol/sdk-java/commit/d1ba28599daa097cfadecf051f3a07e4a573963e))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/validate/` response `signatures[].documents[].fields[].role`: can now be null ([d1ba285](https://github.com/didit-protocol/sdk-java/commit/d1ba28599daa097cfadecf051f3a07e4a573963e))
+* **spec:** `POST /v3/session/import-shared/` response `signatures[].documents[].fields[].role`: can now be null ([d1ba285](https://github.com/didit-protocol/sdk-java/commit/d1ba28599daa097cfadecf051f3a07e4a573963e))
+
 ## [1.77.0](https://github.com/didit-protocol/sdk-java/compare/v1.76.0...v1.77.0) (2026-12-21)
 
 
