@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import me.didit.Didit;
@@ -27,7 +28,7 @@ final class FaceMatchResourceTest {
 
   @Test
   void compare() {
-    FaceMatchCompareParams params = FaceMatchCompareParams.builder().userImage(FileUpload.of(new byte[] {37, 80, 68, 70}, "user_image.pdf", "application/pdf")).refImage(FileUpload.of(new byte[] {37, 80, 68, 70}, "ref_image.pdf", "application/pdf")).faceMatchScoreDeclineThreshold(1.5).rotateImage(true).saveApiRequest(true).vendorData("value-vendor-data").metadata(Map.of("key", "value")).build();
+    FaceMatchCompareParams params = FaceMatchCompareParams.builder().userImage(FileUpload.of(new byte[] {37, 80, 68, 70}, "user_image.pdf", "application/pdf")).refImage(FileUpload.of(new byte[] {37, 80, 68, 70}, "ref_image.pdf", "application/pdf")).faceMatchScoreDeclineThreshold(1.5).rotateImage(true).saveApiRequest(true).vendorData("value-vendor-data").metadata(Map.of("key", "value")).processing(FaceMatchCompareParams.Processing.builder().purposes(List.of("value-purposes")).jurisdictions(List.of("value-jurisdictions")).build()).biometricConsent(FaceMatchCompareParams.BiometricConsent.builder().givenAt(OffsetDateTime.parse("2026-11-01T10:15:30Z")).textVersion("value-text-version").build()).build();
     RequestOptions options = RequestOptions.builder().idempotencyKey("idem-1").build();
     JsonNode example = SpecExamples.response("verification.json", "POST", "/v3/face-match/", "200");
     transport.respondJson(200, example);
@@ -39,7 +40,7 @@ final class FaceMatchResourceTest {
     assertEquals("test-api-key", request.header("x-api-key"));
     assertEquals("https://verification.didit.me", request.origin());
     assertEquals("idem-1", request.header("Idempotency-Key"));
-    assertEquals(Map.ofEntries(Map.entry("face_match_score_decline_threshold", List.of("1.5")), Map.entry("rotate_image", List.of("true")), Map.entry("save_api_request", List.of("true")), Map.entry("vendor_data", List.of("value-vendor-data")), Map.entry("metadata", List.of("{\"key\":\"value\"}"))), request.multipartFields());
+    assertEquals(Map.ofEntries(Map.entry("face_match_score_decline_threshold", List.of("1.5")), Map.entry("rotate_image", List.of("true")), Map.entry("save_api_request", List.of("true")), Map.entry("vendor_data", List.of("value-vendor-data")), Map.entry("metadata", List.of("{\"key\":\"value\"}")), Map.entry("processing", List.of("{\"purposes\":[\"value-purposes\"],\"jurisdictions\":[\"value-jurisdictions\"]}")), Map.entry("biometric_consent", List.of("{\"given_at\":\"2026-11-01T10:15:30Z\",\"text_version\":\"value-text-version\"}"))), request.multipartFields());
     assertEquals(Map.ofEntries(Map.entry("user_image", List.of("user_image.pdf")), Map.entry("ref_image", List.of("ref_image.pdf"))), request.multipartFiles());
     TestJson.assertJsonEquals(example, Json.toNode(result));
     TestModels.readAll(result);
