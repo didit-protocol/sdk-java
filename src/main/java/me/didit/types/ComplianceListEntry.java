@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
 
 /** One value in a list. */
 public final class ComplianceListEntry extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "value", "display_label", "comment", "added_by", "reference_session_id", "reference_session_number", "reference_session_type", "reference_object_uuid", "metadata", "created_at");
+  private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "value", "display_label", "comment", "added_by", "reference_session_id", "reference_session_number", "reference_session_type", "reference_object_uuid", "metadata", "created_at", "expires_at", "jurisdiction");
 
   private ComplianceListEntry(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -162,6 +162,26 @@ public final class ComplianceListEntry extends JsonModel {
     return Json.required(json, "created_at", Conv.DATE_TIME);
   }
 
+  /**
+   * When the entry expires. A face added via Upload a face to a list or from a document-capture selfie always carries one: when it passes, Didit removes the entry together with its stored face, vectors and uploaded images, and the face stops matching. <code>null</code> for non-face entries, legacy face entries created before finite expiry existed, and entries taken from a session's liveness face (which remain on the list as decoupled entries if the session is operationally deleted, and are purged when you remove the entry, delete the User, or a covered US state's statutory cap is reached).
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<OffsetDateTime> expiresAt() {
+    return Json.optional(json, "expires_at", Conv.DATE_TIME);
+  }
+
+  /**
+   * ISO 3166-2 subdivision stored for the entry (for example <code>US-IL</code>, <code>US-NY</code>, <code>CA-QC</code>, or <code>ES-MD</code>). US states with a statutory biometric retention cap shorten <code>expires_at</code>; subdivisions of other countries or non-capped US states are stored without shortening it. Empty string when not recorded.
+   *
+   * @return the value
+   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+   */
+  public String jurisdiction() {
+    return Json.required(json, "jurisdiction", Conv.STRING);
+  }
+
   @Override
   protected Set<String> knownFields() {
     return KNOWN_FIELDS;
@@ -286,6 +306,26 @@ public final class ComplianceListEntry extends JsonModel {
     }
 
     /**
+     * When the entry expires. A face added via Upload a face to a list or from a document-capture selfie always carries one: when it passes, Didit removes the entry together with its stored face, vectors and uploaded images, and the face stops matching. <code>null</code> for non-face entries, legacy face entries created before finite expiry existed, and entries taken from a session's liveness face (which remain on the list as decoupled entries if the session is operationally deleted, and are purged when you remove the entry, delete the User, or a covered US state's statutory cap is reached).
+     *
+     * @param expiresAt the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder expiresAt(@Nullable OffsetDateTime expiresAt) {
+      return setNullable("expires_at", Conv.DATE_TIME, expiresAt);
+    }
+
+    /**
+     * ISO 3166-2 subdivision stored for the entry (for example <code>US-IL</code>, <code>US-NY</code>, <code>CA-QC</code>, or <code>ES-MD</code>). US states with a statutory biometric retention cap shorten <code>expires_at</code>; subdivisions of other countries or non-capped US states are stored without shortening it. Empty string when not recorded.
+     *
+     * @param jurisdiction the value
+     * @return this builder
+     */
+    public Builder jurisdiction(String jurisdiction) {
+      return set("jurisdiction", Conv.STRING, jurisdiction);
+    }
+
+    /**
      * Builds the value.
      *
      * @return a new immutable {@code ComplianceListEntry}
@@ -303,6 +343,8 @@ public final class ComplianceListEntry extends JsonModel {
       require("reference_object_uuid", true);
       require("metadata", true);
       require("created_at", false);
+      require("expires_at", true);
+      require("jurisdiction", false);
       return new ComplianceListEntry(buildJson(), buildFiles());
     }
 
