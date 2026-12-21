@@ -185,7 +185,7 @@ public final class SignatureFieldResult extends JsonModel {
   }
 
   /**
-   * The <code>filled_at</code> field.
+   * When the field got its value. <code>null</code> while it is empty, and again for a <code>date_signed</code> field after an Advanced (AES) signing failed and went back to review, until the signer confirms a new code.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -358,7 +358,7 @@ public final class SignatureFieldResult extends JsonModel {
     }
 
     /**
-     * The <code>filled_at</code> field.
+     * When the field got its value. <code>null</code> while it is empty, and again for a <code>date_signed</code> field after an Advanced (AES) signing failed and went back to review, until the signer confirms a new code.
      *
      * @param filledAt the value, or {@code null} to send JSON null
      * @return this builder

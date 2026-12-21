@@ -64,7 +64,7 @@ public final class SignatureField extends JsonModel {
   }
 
   /**
-   * What the field holds. The signer applies their adopted <code>signature</code> and <code>initials</code>, types <code>text</code>, ticks a <code>checkbox</code>, and types an <code>email</code> when the session has no verified email. Didit fills <code>full_name</code> (the verified name), <code>date_signed</code> (the date of signing, in the signer's time zone), <code>data</code> (from <code>prefill</code>) and a verified <code>email</code>, and shows them read-only. There is no date picker type: use <code>text</code>.
+   * What the field holds. The signer applies their adopted <code>signature</code> and <code>initials</code>, types <code>text</code>, ticks a <code>checkbox</code>, and types an <code>email</code> when the session has no verified email. Didit fills <code>full_name</code> (the verified name), <code>date_signed</code> (the date of signing, in the signer's time zone), <code>data</code> (from <code>prefill</code>) and a verified <code>email</code>, and shows them read-only. There is no date picker type: use <code>text</code>. After an Advanced (AES) signing fails and goes back to review, the <code>date_signed</code> fields are cleared (<code>value</code> and <code>filled_at</code> are <code>null</code>) and Didit fills them again when the signer confirms the new code.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -247,7 +247,7 @@ public final class SignatureField extends JsonModel {
     }
 
     /**
-     * What the field holds. The signer applies their adopted <code>signature</code> and <code>initials</code>, types <code>text</code>, ticks a <code>checkbox</code>, and types an <code>email</code> when the session has no verified email. Didit fills <code>full_name</code> (the verified name), <code>date_signed</code> (the date of signing, in the signer's time zone), <code>data</code> (from <code>prefill</code>) and a verified <code>email</code>, and shows them read-only. There is no date picker type: use <code>text</code>.
+     * What the field holds. The signer applies their adopted <code>signature</code> and <code>initials</code>, types <code>text</code>, ticks a <code>checkbox</code>, and types an <code>email</code> when the session has no verified email. Didit fills <code>full_name</code> (the verified name), <code>date_signed</code> (the date of signing, in the signer's time zone), <code>data</code> (from <code>prefill</code>) and a verified <code>email</code>, and shows them read-only. There is no date picker type: use <code>text</code>. After an Advanced (AES) signing fails and goes back to review, the <code>date_signed</code> fields are cleared (<code>value</code> and <code>filled_at</code> are <code>null</code>) and Didit fills them again when the signer confirms the new code.
      *
      * @param type the value
      * @return this builder
@@ -425,7 +425,7 @@ public final class SignatureField extends JsonModel {
   }
 
   /**
-   * What the field holds. The signer applies their adopted <code>signature</code> and <code>initials</code>, types <code>text</code>, ticks a <code>checkbox</code>, and types an <code>email</code> when the session has no verified email. Didit fills <code>full_name</code> (the verified name), <code>date_signed</code> (the date of signing, in the signer's time zone), <code>data</code> (from <code>prefill</code>) and a verified <code>email</code>, and shows them read-only. There is no date picker type: use <code>text</code>.
+   * What the field holds. The signer applies their adopted <code>signature</code> and <code>initials</code>, types <code>text</code>, ticks a <code>checkbox</code>, and types an <code>email</code> when the session has no verified email. Didit fills <code>full_name</code> (the verified name), <code>date_signed</code> (the date of signing, in the signer's time zone), <code>data</code> (from <code>prefill</code>) and a verified <code>email</code>, and shows them read-only. There is no date picker type: use <code>text</code>. After an Advanced (AES) signing fails and goes back to review, the <code>date_signed</code> fields are cleared (<code>value</code> and <code>filled_at</code> are <code>null</code>) and Didit fills them again when the signer confirms the new code.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
