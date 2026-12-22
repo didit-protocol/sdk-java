@@ -70,7 +70,7 @@ public final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends Jso
   }
 
   /**
-   * Events whose public IP address was resolved, from the cache or freshly.
+   * Events whose public IP address was resolved, from the cache or freshly. An event whose lookup was skipped because the organization could not pay for it is not counted.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -80,7 +80,7 @@ public final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends Jso
   }
 
   /**
-   * Lookups answered from the cache.
+   * Lookups answered from the cache or from an already stored record.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -90,7 +90,7 @@ public final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends Jso
   }
 
   /**
-   * Lookups that needed a fresh resolution of the address.
+   * Lookups a remote IP provider answered, either a first lookup or a refresh of a stored record. Answers from the local fallback database are not counted.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -110,7 +110,7 @@ public final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends Jso
   }
 
   /**
-   * Addresses that needed a fresh resolution.
+   * Addresses whose first stored record these events created, whichever source answered. Only a first record created by a remote provider is charged (<code>event_ip_lookup</code>).
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -150,7 +150,7 @@ public final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends Jso
   }
 
   /**
-   * Fresh resolutions per 1000 ingested events, rounded to 2 decimals. Null when no events were ingested.
+   * Remote provider lookups per 1000 ingested events, rounded to 2 decimals. Null when no events were ingested.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -193,7 +193,7 @@ public final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends Jso
     }
 
     /**
-     * Events whose public IP address was resolved, from the cache or freshly.
+     * Events whose public IP address was resolved, from the cache or freshly. An event whose lookup was skipped because the organization could not pay for it is not counted.
      *
      * @param enrichmentLookups the value
      * @return this builder
@@ -203,7 +203,7 @@ public final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends Jso
     }
 
     /**
-     * Lookups answered from the cache.
+     * Lookups answered from the cache or from an already stored record.
      *
      * @param enrichmentCacheHits the value
      * @return this builder
@@ -213,7 +213,7 @@ public final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends Jso
     }
 
     /**
-     * Lookups that needed a fresh resolution of the address.
+     * Lookups a remote IP provider answered, either a first lookup or a refresh of a stored record. Answers from the local fallback database are not counted.
      *
      * @param enrichmentProviderCalls the value
      * @return this builder
@@ -233,7 +233,7 @@ public final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends Jso
     }
 
     /**
-     * Addresses that needed a fresh resolution.
+     * Addresses whose first stored record these events created, whichever source answered. Only a first record created by a remote provider is charged (<code>event_ip_lookup</code>).
      *
      * @param uniqueIpsSeen the value
      * @return this builder
@@ -273,7 +273,7 @@ public final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends Jso
     }
 
     /**
-     * Fresh resolutions per 1000 ingested events, rounded to 2 decimals. Null when no events were ingested.
+     * Remote provider lookups per 1000 ingested events, rounded to 2 decimals. Null when no events were ingested.
      *
      * @param providerCallsPer1KEvents the value, or {@code null} to send JSON null
      * @return this builder
