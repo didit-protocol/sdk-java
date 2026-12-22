@@ -1145,7 +1145,7 @@ public final class SessionsResource {
    *
    * <p>A successful call fires a <code>data.updated</code> webhook and appends an activity entry (with actor attribution) to the session's review trail. For graph workflows with multiple AML checks, pass <code>node_id</code> to target a specific check.
    *
-   * <p>Authenticate with your API key (<code>x-api-key</code>) or a user authorization header — either must carry the <code>write:sessions</code> privilege.
+   * <p>Authenticate with your API key (<code>x-api-key</code>) or a user authorization header. Both methods require the <code>write:sessions</code> privilege. Scoped API keys also need <b>Decisions write</b>. <b>Sessions write</b> alone or with <b>Decisions read</b> returns <code>403</code>.
    *
    * <p>{@code PATCH /v3/session/{sessionId}/update-aml-hit-status/}
    * <p>Accepts an {@code Idempotency-Key}: set it with {@link RequestOptions.Builder#idempotencyKey(String)}.
@@ -1200,7 +1200,7 @@ public final class SessionsResource {
    *
    * <p>The update is all-or-nothing: if any <code>hit_id</code> is not found in the AML check, the request returns <code>404</code> and no hit is changed. A successful call fires a single <code>data.updated</code> webhook and records one activity entry covering all changes. For graph workflows with multiple AML checks, pass <code>node_id</code> to target a specific check.
    *
-   * <p>Authenticate with your API key (<code>x-api-key</code>) or a user authorization header — either must carry the <code>write:sessions</code> privilege.
+   * <p>Authenticate with your API key (<code>x-api-key</code>) or a user authorization header. Both methods require the <code>write:sessions</code> privilege. Scoped API keys also need <b>Decisions write</b>. <b>Sessions write</b> alone or with <b>Decisions read</b> returns <code>403</code>.
    *
    * <p>{@code PATCH /v3/session/{sessionId}/bulk-update-aml-hit-status/}
    * <p>Accepts an {@code Idempotency-Key}: set it with {@link RequestOptions.Builder#idempotencyKey(String)}.
