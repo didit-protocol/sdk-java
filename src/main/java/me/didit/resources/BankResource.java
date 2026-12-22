@@ -819,7 +819,7 @@ public final class BankResource {
    *
    * <p>A one-time connection has no consent to renew: it answers <code>409 one_time_connection</code>, and a new link reads the bank again.
    *
-   * <p>Until the consent has 30 days left or fewer it answers <code>409 renewal_not_needed</code>; after <code>consent.renewable_until</code> it answers <code>409 renewal_window_expired</code> and the person connects again.
+   * <p>If the connection is <code>renewal_required</code>, you can renew immediately even with more than 30 days left. An active connection returns <code>409 renewal_not_needed</code> while more than 30 days remain. After <code>consent.renewable_until</code> it answers <code>409 renewal_window_expired</code> and the person connects again.
    *
    * <p>Needs an API key with write access to Bank data, because this operation changes something: a full-access key has it, and a scoped key needs <code>bank-data</code> write in its scopes. Otherwise the call answers <code>403 bank_data_access_denied</code>.
    *
