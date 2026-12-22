@@ -216,7 +216,7 @@ public final class PhoneSettings extends JsonModel {
     }
 
     /**
-     * The default order.
+     * The order a send that names no channel follows, and the order [moving to the next channel](/standalone-apis/phone-verifications-next) walks. Until you save your own, it is <code>silent</code>, <code>whatsapp</code>, <code>sms</code>, except for numbers in Uzbekistan (+998), where Telegram goes before WhatsApp: <code>silent</code>, <code>telegram</code>, <code>whatsapp</code>, <code>sms</code>. Uzbekistan keeps <code>silent</code>, <code>whatsapp</code>, <code>sms</code> for a send with your own <code>code</code>, which WhatsApp carries whatever it is, while the send's code or your saved <code>code_length</code> is longer than 8 digits, which Telegram does not carry, and when your application switched SMS off or closed it there, because a code Telegram cannot deliver moves to SMS. An order you save, an empty one included, applies in every country.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -226,7 +226,7 @@ public final class PhoneSettings extends JsonModel {
     }
 
     /**
-     * fixed or conversion.
+     * How the SMS route of a code is picked. <code>conversion</code> (the default): Didit picks the route in every country and rests one whose codes are not being entered. <code>fixed</code>: the <code>route</code> you set for a country in [the country settings](/standalone-apis/phone-countries) goes first, and the other route is used when that one cannot take the code. It never changes the channel, which <code>channel_order</code> decides.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -309,7 +309,7 @@ public final class PhoneSettings extends JsonModel {
       }
 
       /**
-       * The default order.
+       * The order a send that names no channel follows, and the order [moving to the next channel](/standalone-apis/phone-verifications-next) walks. Until you save your own, it is <code>silent</code>, <code>whatsapp</code>, <code>sms</code>, except for numbers in Uzbekistan (+998), where Telegram goes before WhatsApp: <code>silent</code>, <code>telegram</code>, <code>whatsapp</code>, <code>sms</code>. Uzbekistan keeps <code>silent</code>, <code>whatsapp</code>, <code>sms</code> for a send with your own <code>code</code>, which WhatsApp carries whatever it is, while the send's code or your saved <code>code_length</code> is longer than 8 digits, which Telegram does not carry, and when your application switched SMS off or closed it there, because a code Telegram cannot deliver moves to SMS. An order you save, an empty one included, applies in every country.
        *
        * @param channelOrder the value
        * @return this builder
@@ -319,7 +319,7 @@ public final class PhoneSettings extends JsonModel {
       }
 
       /**
-       * fixed or conversion.
+       * How the SMS route of a code is picked. <code>conversion</code> (the default): Didit picks the route in every country and rests one whose codes are not being entered. <code>fixed</code>: the <code>route</code> you set for a country in [the country settings](/standalone-apis/phone-countries) goes first, and the other route is used when that one cannot take the code. It never changes the channel, which <code>channel_order</code> decides.
        *
        * @param routing the value
        * @return this builder
@@ -437,7 +437,7 @@ public final class PhoneSettings extends JsonModel {
     }
 
     /**
-     * fixed or conversion.
+     * How the SMS route of a code is picked. <code>conversion</code> (the default): Didit picks the route in every country and rests one whose codes are not being entered. <code>fixed</code>: the <code>route</code> you set for a country in [the country settings](/standalone-apis/phone-countries) goes first, and the other route is used when that one cannot take the code. It never changes the channel, which <code>channel_order</code> decides.
      *
      * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
      */
