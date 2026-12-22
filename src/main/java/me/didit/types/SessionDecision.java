@@ -36559,7 +36559,7 @@ public final class SessionDecision extends JsonModel {
    * Whether the session required explicit biometric consent before a face capture, why, and the evidence of the answer. User Verification (KYC) sessions only; the same object is in the <code>decision</code> of session webhooks. <code>null</code> when the session was never evaluated, for example a workflow without a face capture. Fields with no recorded value are <code>null</code>. A native SDK below 4.10.0, or one that does not report its version, cannot show the consent step: until February 19, 2027 its face captures run as before, and a session that required consent then reports <code>status: "pending"</code> with <code>reason: "BIOMETRIC_CONSENT_UNSUPPORTED_SDK"</code>. From February 19, 2027, the face captures of a native SDK below 4.10.0 answer <code>409</code> with <code>reason: "BIOMETRIC_CONSENT_UNSUPPORTED_SDK"</code> for a person in Illinois, Texas or Colorado while the consent the session requires is still missing. A refused capture collects no face, so this object keeps <code>status: "pending"</code> with <code>reason: null</code> unless an older SDK captured a face earlier in the session. See [Biometric consent](/getting-started/biometric-consent#from-february-19-2027).
    */
   public static final class BiometricConsent extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("required", "trigger", "status", "given_at", "declined_at", "text_version", "text_hash", "locale", "policy_url", "step", "node_id", "ip_address", "ip_country_code", "ip_state", "ip_city", "user_agent", "detected_ip_address", "detected_country_code", "detected_state", "detected_city", "declared_state", "document_state", "jurisdictions", "retention_months", "reason", "decline_reason", "face_data_deleted_at");
+    private static final Set<String> KNOWN_FIELDS = Set.of("required", "trigger", "status", "given_at", "declined_at", "text_version", "text_hash", "locale", "policy_url", "step", "node_id", "ip_address", "ip_country_code", "ip_state", "ip_city", "user_agent", "detected_ip_address", "detected_country_code", "detected_state", "detected_city", "declared_state", "document_state", "jurisdictions", "retention_months", "reason", "decline_reason", "face_data_deleted_at", "receipt_id", "verification_mode");
 
     private BiometricConsent(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -36605,7 +36605,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Why consent is required, or how it was satisfied. <code>declared_state</code>: you declared a covered state (<code>user_state</code>, or a US address in <code>expected_details</code>). <code>ip_state</code>: the person's IP is in a covered state (Illinois, Texas, Colorado). <code>ip_unknown</code>: the evidence places the person in the US but the state cannot be told (the IP is in the US with no state, or cannot be located while your details or the document place the person in the US). <code>document_issuer</code>: the identity document was issued by a covered state. <code>forced</code>: the application's mode is Always. <code>customer_collected</code>: you sent <code>biometric_consent</code> when creating the session. <code>null</code> while not required.
+     * Why consent is required, or how it was satisfied. <code>declared_state</code>: you declared a covered state or Quebec (<code>user_state</code>, or a US address in <code>expected_details</code>). <code>ip_state</code>: the person's IP is in Illinois, Texas, Colorado or Quebec. <code>ip_unknown</code>: the evidence places the person in the US but the state cannot be told (the IP is in the US with no state, or cannot be located while your details or the document place the person in the US). <code>document_issuer</code>: the identity document was issued by a covered state or Quebec. <code>forced</code>: the application's mode is Always. <code>customer_collected</code>: you sent <code>biometric_consent</code> when creating the session. <code>null</code> while not required.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -36615,7 +36615,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * <code>not_required</code>; <code>pending</code> (required and not given: the person has not answered yet, or <code>reason</code> says why it was not collected); <code>given</code>; <code>declined</code> (a decline was recorded and the session ended as <code>Declined</code>; no Didit screen offers a decline today).
+     * <code>not_required</code>; <code>pending</code> (required and not given: the person has not answered yet, or <code>reason</code> says why it was not collected); <code>given</code>; <code>declined</code> (the person declined and the session ended as <code>Declined</code>); <code>alternative_selected</code> (Quebec only: the person chose the verification that uses no biometrics, <code>verification_mode</code> is <code>non_biometric_alternative</code>, and the session's face data was deleted. The session goes to <code>In Review</code> for a person to decide; this value stays after they do, so read the session's own <code>status</code> for the outcome).
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -36815,7 +36815,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * US states (USPS codes, for example <code>IL</code>) whose biometric law covers the person. <code>US</code> when the evidence places the person in the US but no state is known. Empty when none applies.
+     * Jurisdictions whose biometric law covers the person: US states as USPS codes (for example <code>IL</code>), and <code>CA-QC</code> for Quebec. <code>US</code> when the evidence places the person in the US but no state is known. Empty when none applies.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -36855,13 +36855,33 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * When the decline deleted the session's face images, videos and face templates. <code>null</code> unless a decline was recorded.
+     * When the decline, or the Quebec alternative, deleted the session's face images, videos and face templates. <code>null</code> unless a decline or the alternative was recorded.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
      */
     public Optional<OffsetDateTime> faceDataDeletedAt() {
       return Json.optional(json, "face_data_deleted_at", Conv.DATE_TIME);
+    }
+
+    /**
+     * Id of the record Didit wrote with the person's answer. Quote it when you ask Didit about the answer. Also set for consent you collected yourself (<code>customer_collected</code>). <code>null</code> while the person has not answered.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<String> receiptId() {
+      return Json.optional(json, "receipt_id", Conv.STRING);
+    }
+
+    /**
+     * <code>non_biometric_alternative</code> when the person chose the verification that uses no biometrics (<code>status: "alternative_selected"</code>, Quebec only), otherwise <code>null</code>.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<SessionDecision.BiometricConsent.VerificationMode> verificationMode() {
+      return Json.optional(json, "verification_mode", Conv.enumeration(SessionDecision.BiometricConsent.VerificationMode::of));
     }
 
     @Override
@@ -36888,7 +36908,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Why consent is required, or how it was satisfied. <code>declared_state</code>: you declared a covered state (<code>user_state</code>, or a US address in <code>expected_details</code>). <code>ip_state</code>: the person's IP is in a covered state (Illinois, Texas, Colorado). <code>ip_unknown</code>: the evidence places the person in the US but the state cannot be told (the IP is in the US with no state, or cannot be located while your details or the document place the person in the US). <code>document_issuer</code>: the identity document was issued by a covered state. <code>forced</code>: the application's mode is Always. <code>customer_collected</code>: you sent <code>biometric_consent</code> when creating the session. <code>null</code> while not required.
+       * Why consent is required, or how it was satisfied. <code>declared_state</code>: you declared a covered state or Quebec (<code>user_state</code>, or a US address in <code>expected_details</code>). <code>ip_state</code>: the person's IP is in Illinois, Texas, Colorado or Quebec. <code>ip_unknown</code>: the evidence places the person in the US but the state cannot be told (the IP is in the US with no state, or cannot be located while your details or the document place the person in the US). <code>document_issuer</code>: the identity document was issued by a covered state or Quebec. <code>forced</code>: the application's mode is Always. <code>customer_collected</code>: you sent <code>biometric_consent</code> when creating the session. <code>null</code> while not required.
        *
        * @param trigger the value, or {@code null} to send JSON null
        * @return this builder
@@ -36898,7 +36918,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * <code>not_required</code>; <code>pending</code> (required and not given: the person has not answered yet, or <code>reason</code> says why it was not collected); <code>given</code>; <code>declined</code> (a decline was recorded and the session ended as <code>Declined</code>; no Didit screen offers a decline today).
+       * <code>not_required</code>; <code>pending</code> (required and not given: the person has not answered yet, or <code>reason</code> says why it was not collected); <code>given</code>; <code>declined</code> (the person declined and the session ended as <code>Declined</code>); <code>alternative_selected</code> (Quebec only: the person chose the verification that uses no biometrics, <code>verification_mode</code> is <code>non_biometric_alternative</code>, and the session's face data was deleted. The session goes to <code>In Review</code> for a person to decide; this value stays after they do, so read the session's own <code>status</code> for the outcome).
        *
        * @param status the value
        * @return this builder
@@ -37098,7 +37118,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * US states (USPS codes, for example <code>IL</code>) whose biometric law covers the person. <code>US</code> when the evidence places the person in the US but no state is known. Empty when none applies.
+       * Jurisdictions whose biometric law covers the person: US states as USPS codes (for example <code>IL</code>), and <code>CA-QC</code> for Quebec. <code>US</code> when the evidence places the person in the US but no state is known. Empty when none applies.
        *
        * @param jurisdictions the value
        * @return this builder
@@ -37138,13 +37158,33 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * When the decline deleted the session's face images, videos and face templates. <code>null</code> unless a decline was recorded.
+       * When the decline, or the Quebec alternative, deleted the session's face images, videos and face templates. <code>null</code> unless a decline or the alternative was recorded.
        *
        * @param faceDataDeletedAt the value, or {@code null} to send JSON null
        * @return this builder
        */
       public Builder faceDataDeletedAt(@Nullable OffsetDateTime faceDataDeletedAt) {
         return setNullable("face_data_deleted_at", Conv.DATE_TIME, faceDataDeletedAt);
+      }
+
+      /**
+       * Id of the record Didit wrote with the person's answer. Quote it when you ask Didit about the answer. Also set for consent you collected yourself (<code>customer_collected</code>). <code>null</code> while the person has not answered.
+       *
+       * @param receiptId the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder receiptId(@Nullable String receiptId) {
+        return setNullable("receipt_id", Conv.STRING, receiptId);
+      }
+
+      /**
+       * <code>non_biometric_alternative</code> when the person chose the verification that uses no biometrics (<code>status: "alternative_selected"</code>, Quebec only), otherwise <code>null</code>.
+       *
+       * @param verificationMode the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder verificationMode(SessionDecision.BiometricConsent.@Nullable VerificationMode verificationMode) {
+        return setNullable("verification_mode", Conv.enumeration(SessionDecision.BiometricConsent.VerificationMode::of), verificationMode);
       }
 
       /**
@@ -37163,7 +37203,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Why consent is required, or how it was satisfied. <code>declared_state</code>: you declared a covered state (<code>user_state</code>, or a US address in <code>expected_details</code>). <code>ip_state</code>: the person's IP is in a covered state (Illinois, Texas, Colorado). <code>ip_unknown</code>: the evidence places the person in the US but the state cannot be told (the IP is in the US with no state, or cannot be located while your details or the document place the person in the US). <code>document_issuer</code>: the identity document was issued by a covered state. <code>forced</code>: the application's mode is Always. <code>customer_collected</code>: you sent <code>biometric_consent</code> when creating the session. <code>null</code> while not required.
+     * Why consent is required, or how it was satisfied. <code>declared_state</code>: you declared a covered state or Quebec (<code>user_state</code>, or a US address in <code>expected_details</code>). <code>ip_state</code>: the person's IP is in Illinois, Texas, Colorado or Quebec. <code>ip_unknown</code>: the evidence places the person in the US but the state cannot be told (the IP is in the US with no state, or cannot be located while your details or the document place the person in the US). <code>document_issuer</code>: the identity document was issued by a covered state or Quebec. <code>forced</code>: the application's mode is Always. <code>customer_collected</code>: you sent <code>biometric_consent</code> when creating the session. <code>null</code> while not required.
      *
      * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
      */
@@ -37218,7 +37258,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * <code>not_required</code>; <code>pending</code> (required and not given: the person has not answered yet, or <code>reason</code> says why it was not collected); <code>given</code>; <code>declined</code> (a decline was recorded and the session ended as <code>Declined</code>; no Didit screen offers a decline today).
+     * <code>not_required</code>; <code>pending</code> (required and not given: the person has not answered yet, or <code>reason</code> says why it was not collected); <code>given</code>; <code>declined</code> (the person declined and the session ended as <code>Declined</code>); <code>alternative_selected</code> (Quebec only: the person chose the verification that uses no biometrics, <code>verification_mode</code> is <code>non_biometric_alternative</code>, and the session's face data was deleted. The session goes to <code>In Review</code> for a person to decide; this value stays after they do, so read the session's own <code>status</code> for the outcome).
      *
      * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
      */
@@ -37235,7 +37275,10 @@ public final class SessionDecision extends JsonModel {
       /** The value {@code "declined"}. */
       public static final Status DECLINED = new Status("declined");
 
-      private static final List<Status> KNOWN_VALUES = List.of(NOT_REQUIRED, PENDING, GIVEN, DECLINED);
+      /** The value {@code "alternative_selected"}. */
+      public static final Status ALTERNATIVE_SELECTED = new Status("alternative_selected");
+
+      private static final List<Status> KNOWN_VALUES = List.of(NOT_REQUIRED, PENDING, GIVEN, DECLINED, ALTERNATIVE_SELECTED);
 
       private Status(String value) {
         super(value);
@@ -37340,6 +37383,46 @@ public final class SessionDecision extends JsonModel {
        * @return the known values
        */
       public static List<DeclineReason> knownValues() {
+        return KNOWN_VALUES;
+      }
+
+      @Override
+      public boolean isKnown() {
+        return KNOWN_VALUES.contains(this);
+      }
+    }
+
+    /**
+     * <code>non_biometric_alternative</code> when the person chose the verification that uses no biometrics (<code>status: "alternative_selected"</code>, Quebec only), otherwise <code>null</code>.
+     *
+     * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+     */
+    public static final class VerificationMode extends StringEnum {
+      /** The value {@code "non_biometric_alternative"}. */
+      public static final VerificationMode NON_BIOMETRIC_ALTERNATIVE = new VerificationMode("non_biometric_alternative");
+
+      private static final List<VerificationMode> KNOWN_VALUES = List.of(NON_BIOMETRIC_ALTERNATIVE);
+
+      private VerificationMode(String value) {
+        super(value);
+      }
+
+      /**
+       * Returns the constant for a known value, or a new instance for any other value.
+       *
+       * @param value the string value
+       * @return the enum value
+       */
+      public static VerificationMode of(String value) {
+        return StringEnum.lookup(KNOWN_VALUES, value, VerificationMode::new);
+      }
+
+      /**
+       * Returns the values known to this SDK version.
+       *
+       * @return the known values
+       */
+      public static List<VerificationMode> knownValues() {
         return KNOWN_VALUES;
       }
 

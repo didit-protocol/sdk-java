@@ -195,7 +195,7 @@ public final class SessionsCreateParams extends JsonModel {
   }
 
   /**
-   * Where the person lives, when you know it: an ISO 3166-2 subdivision code (<code>US-IL</code>, <code>ES-M</code>) or a US state code or name (<code>IL</code>, <code>Illinois</code>). A state whose law requires explicit biometric consent (Illinois, Texas, Colorado) makes the verification flow ask for it before capturing a face, with trigger <code>declared_state</code>. An unrecognized value returns <code>400</code>. See [Biometric consent](/getting-started/biometric-consent).
+   * Where the person lives, when you know it: an ISO 3166-2 subdivision code (<code>US-IL</code>, <code>CA-QC</code>, <code>ES-M</code>) or a US state code or name (<code>IL</code>, <code>Illinois</code>). A place whose law requires explicit biometric consent (Illinois, Texas, Colorado, Quebec) makes the verification flow ask for it before capturing a face, with trigger <code>declared_state</code>. An unrecognized value returns <code>400</code>. See [Biometric consent](/getting-started/biometric-consent).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -368,7 +368,7 @@ public final class SessionsCreateParams extends JsonModel {
     }
 
     /**
-     * Where the person lives, when you know it: an ISO 3166-2 subdivision code (<code>US-IL</code>, <code>ES-M</code>) or a US state code or name (<code>IL</code>, <code>Illinois</code>). A state whose law requires explicit biometric consent (Illinois, Texas, Colorado) makes the verification flow ask for it before capturing a face, with trigger <code>declared_state</code>. An unrecognized value returns <code>400</code>. See [Biometric consent](/getting-started/biometric-consent).
+     * Where the person lives, when you know it: an ISO 3166-2 subdivision code (<code>US-IL</code>, <code>CA-QC</code>, <code>ES-M</code>) or a US state code or name (<code>IL</code>, <code>Illinois</code>). A place whose law requires explicit biometric consent (Illinois, Texas, Colorado, Quebec) makes the verification flow ask for it before capturing a face, with trigger <code>declared_state</code>. An unrecognized value returns <code>400</code>. See [Biometric consent](/getting-started/biometric-consent).
      *
      * @param userState the value
      * @return this builder
