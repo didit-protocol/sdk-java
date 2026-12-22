@@ -542,7 +542,7 @@ public final class AMLScreening extends JsonModel {
     }
 
     /**
-     * Weighted identity confidence score (0-100) calculated from name similarity, date of birth, and country matching. Used to determine if hit is a False Positive or Possible Match.
+     * Weighted identity confidence score (0-100) calculated from name similarity, date of birth, and country matching. Used to determine if hit is a False Positive or Possible Match. For a company hit whose name exactly equals one of the record's aliases in any script, at least the higher of 75 and the match score threshold, rounded up (see <code>score_breakdown.score_floor</code>).
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -798,7 +798,7 @@ public final class AMLScreening extends JsonModel {
       }
 
       /**
-       * Weighted identity confidence score (0-100) calculated from name similarity, date of birth, and country matching. Used to determine if hit is a False Positive or Possible Match.
+       * Weighted identity confidence score (0-100) calculated from name similarity, date of birth, and country matching. Used to determine if hit is a False Positive or Possible Match. For a company hit whose name exactly equals one of the record's aliases in any script, at least the higher of 75 and the match score threshold, rounded up (see <code>score_breakdown.score_floor</code>).
        *
        * @param matchScore the value, or {@code null} to send JSON null
        * @return this builder
@@ -2233,7 +2233,7 @@ public final class AMLScreening extends JsonModel {
 
     /** Detailed breakdown of how the match_score was calculated. */
     public static final class ScoreBreakdown extends JsonModel {
-      private static final Set<String> KNOWN_FIELDS = Set.of("compared_fields", "source_missing_fields", "match_basis", "name_score", "name_weight", "name_weight_normalized", "name_contribution", "dob_score", "dob_weight", "dob_weight_normalized", "dob_contribution", "country_score", "country_weight", "country_weight_normalized", "country_contribution", "document_number_match_type", "document_number_effect", "total_score");
+      private static final Set<String> KNOWN_FIELDS = Set.of("compared_fields", "source_missing_fields", "match_basis", "name_score", "name_weight", "name_weight_normalized", "name_contribution", "dob_score", "dob_weight", "dob_weight_normalized", "dob_contribution", "country_score", "country_weight", "country_weight_normalized", "country_contribution", "document_number_match_type", "document_number_effect", "score_floor", "score_floor_reason", "total_score");
 
       private ScoreBreakdown(ObjectNode json, Map<String, List<FileUpload>> files) {
         super(json, files);
@@ -2439,7 +2439,27 @@ public final class AMLScreening extends JsonModel {
       }
 
       /**
-       * Final weighted match score (0-100).
+       * Minimum match score applied to a company hit because the screened name exactly equals one of the record's aliases in any script, after ignoring case, spacing, quotes, edge punctuation and a recognized leading legal form (for example <code>АО</code>, <code>ПАО</code>, <code>JSC</code>). The value is the higher of 75 and the match score threshold, rounded up. Present only when it raised <code>total_score</code>; absent otherwise.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<Long> scoreFloor() {
+        return Json.optional(json, "score_floor", Conv.LONG);
+      }
+
+      /**
+       * Why <code>score_floor</code> was applied. Present only together with <code>score_floor</code>.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<AMLScreening.Hits.ScoreBreakdown.ScoreFloorReason> scoreFloorReason() {
+        return Json.optional(json, "score_floor_reason", Conv.enumeration(AMLScreening.Hits.ScoreBreakdown.ScoreFloorReason::of));
+      }
+
+      /**
+       * Final weighted match score (0-100). Never below <code>score_floor</code> when that field is present.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -2632,7 +2652,27 @@ public final class AMLScreening extends JsonModel {
         }
 
         /**
-         * Final weighted match score (0-100).
+         * Minimum match score applied to a company hit because the screened name exactly equals one of the record's aliases in any script, after ignoring case, spacing, quotes, edge punctuation and a recognized leading legal form (for example <code>АО</code>, <code>ПАО</code>, <code>JSC</code>). The value is the higher of 75 and the match score threshold, rounded up. Present only when it raised <code>total_score</code>; absent otherwise.
+         *
+         * @param scoreFloor the value
+         * @return this builder
+         */
+        public Builder scoreFloor(long scoreFloor) {
+          return set("score_floor", Conv.LONG, scoreFloor);
+        }
+
+        /**
+         * Why <code>score_floor</code> was applied. Present only together with <code>score_floor</code>.
+         *
+         * @param scoreFloorReason the value
+         * @return this builder
+         */
+        public Builder scoreFloorReason(AMLScreening.Hits.ScoreBreakdown.ScoreFloorReason scoreFloorReason) {
+          return set("score_floor_reason", Conv.enumeration(AMLScreening.Hits.ScoreBreakdown.ScoreFloorReason::of), scoreFloorReason);
+        }
+
+        /**
+         * Final weighted match score (0-100). Never below <code>score_floor</code> when that field is present.
          *
          * @param totalScore the value
          * @return this builder
@@ -2693,6 +2733,46 @@ public final class AMLScreening extends JsonModel {
          * @return the known values
          */
         public static List<DocumentNumberMatchType> knownValues() {
+          return KNOWN_VALUES;
+        }
+
+        @Override
+        public boolean isKnown() {
+          return KNOWN_VALUES.contains(this);
+        }
+      }
+
+      /**
+       * Why <code>score_floor</code> was applied. Present only together with <code>score_floor</code>.
+       *
+       * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+       */
+      public static final class ScoreFloorReason extends StringEnum {
+        /** The value {@code "exact_company_alias"}. */
+        public static final ScoreFloorReason EXACT_COMPANY_ALIAS = new ScoreFloorReason("exact_company_alias");
+
+        private static final List<ScoreFloorReason> KNOWN_VALUES = List.of(EXACT_COMPANY_ALIAS);
+
+        private ScoreFloorReason(String value) {
+          super(value);
+        }
+
+        /**
+         * Returns the constant for a known value, or a new instance for any other value.
+         *
+         * @param value the string value
+         * @return the enum value
+         */
+        public static ScoreFloorReason of(String value) {
+          return StringEnum.lookup(KNOWN_VALUES, value, ScoreFloorReason::new);
+        }
+
+        /**
+         * Returns the values known to this SDK version.
+         *
+         * @return the known values
+         */
+        public static List<ScoreFloorReason> knownValues() {
           return KNOWN_VALUES;
         }
 
