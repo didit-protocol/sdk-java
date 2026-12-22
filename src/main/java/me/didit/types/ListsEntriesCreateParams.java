@@ -133,7 +133,7 @@ public final class ListsEntriesCreateParams extends JsonModel {
   }
 
   /**
-   * Only with a document-capture <code>face_image_source</code> (<code>front_image_camera_front</code> or <code>back_image_camera_front</code>); sent with any other entry, including one taken from a session's liveness face, it is refused with a <code>400</code> (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, User deletion, or covered US state caps, rather than using these fields). How many days the face is kept before Didit removes it from the list. Defaults to 365. Send either <code>expires_in_days</code> or <code>expires_at</code>, not both. The application's biometric retention and the statutory cap of the person's state can shorten it: the entry's <code>expires_at</code> in the response is the date that applies.
+   * Only with a document-capture <code>face_image_source</code> (<code>front_image_camera_front</code> or <code>back_image_camera_front</code>); sent with any other entry, including one taken from a session's liveness face, it is refused with a <code>400</code> (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, a <code>privacy_erasure</code> deletion of their session, User deletion, or covered US state caps, rather than using these fields). How many days the face is kept before Didit removes it from the list. Defaults to 365. Send either <code>expires_in_days</code> or <code>expires_at</code>, not both. The application's biometric retention and the statutory cap of the person's state can shorten it: the entry's <code>expires_at</code> in the response is the date that applies.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -143,7 +143,7 @@ public final class ListsEntriesCreateParams extends JsonModel {
   }
 
   /**
-   * Only with a document-capture <code>face_image_source</code> (<code>front_image_camera_front</code> or <code>back_image_camera_front</code>); sent with any other entry, including one taken from a session's liveness face, it is refused with a <code>400</code> (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, User deletion, or covered US state caps, rather than using these fields). When Didit removes the face from the list (ISO 8601, in the future, at most 3650 days ahead), instead of <code>expires_in_days</code>. Shortened the same way.
+   * Only with a document-capture <code>face_image_source</code> (<code>front_image_camera_front</code> or <code>back_image_camera_front</code>); sent with any other entry, including one taken from a session's liveness face, it is refused with a <code>400</code> (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, a <code>privacy_erasure</code> deletion of their session, User deletion, or covered US state caps, rather than using these fields). When Didit removes the face from the list (ISO 8601, in the future, at most 3650 days ahead), instead of <code>expires_in_days</code>. Shortened the same way.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -153,7 +153,7 @@ public final class ListsEntriesCreateParams extends JsonModel {
   }
 
   /**
-   * Only with a document-capture <code>face_image_source</code> (<code>front_image_camera_front</code> or <code>back_image_camera_front</code>); sent with any other entry, including one taken from a session's liveness face, it is refused with a <code>400</code> (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, User deletion, or covered US state caps, rather than using these fields). ISO 3166-2 subdivision of the person (for example <code>US-IL</code>; a US state may also be sent as <code>IL</code>). A US state with a statutory retention cap shortens the entry's <code>expires_at</code>. Subdivisions of other countries or non-capped US states are stored without shortening it. A value that is not a subdivision is refused with a <code>400</code>.
+   * Only with a document-capture <code>face_image_source</code> (<code>front_image_camera_front</code> or <code>back_image_camera_front</code>); sent with any other entry, including one taken from a session's liveness face, it is refused with a <code>400</code> (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, a <code>privacy_erasure</code> deletion of their session, User deletion, or covered US state caps, rather than using these fields). ISO 3166-2 subdivision of the person (for example <code>US-IL</code>; a US state may also be sent as <code>IL</code>). A US state with a statutory retention cap shortens the entry's <code>expires_at</code>. Subdivisions of other countries or non-capped US states are stored without shortening it. A value that is not a subdivision is refused with a <code>400</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -256,7 +256,7 @@ public final class ListsEntriesCreateParams extends JsonModel {
     }
 
     /**
-     * Only with a document-capture <code>face_image_source</code> (<code>front_image_camera_front</code> or <code>back_image_camera_front</code>); sent with any other entry, including one taken from a session's liveness face, it is refused with a <code>400</code> (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, User deletion, or covered US state caps, rather than using these fields). How many days the face is kept before Didit removes it from the list. Defaults to 365. Send either <code>expires_in_days</code> or <code>expires_at</code>, not both. The application's biometric retention and the statutory cap of the person's state can shorten it: the entry's <code>expires_at</code> in the response is the date that applies.
+     * Only with a document-capture <code>face_image_source</code> (<code>front_image_camera_front</code> or <code>back_image_camera_front</code>); sent with any other entry, including one taken from a session's liveness face, it is refused with a <code>400</code> (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, a <code>privacy_erasure</code> deletion of their session, User deletion, or covered US state caps, rather than using these fields). How many days the face is kept before Didit removes it from the list. Defaults to 365. Send either <code>expires_in_days</code> or <code>expires_at</code>, not both. The application's biometric retention and the statutory cap of the person's state can shorten it: the entry's <code>expires_at</code> in the response is the date that applies.
      *
      * @param expiresInDays the value, or {@code null} to send JSON null
      * @return this builder
@@ -266,7 +266,7 @@ public final class ListsEntriesCreateParams extends JsonModel {
     }
 
     /**
-     * Only with a document-capture <code>face_image_source</code> (<code>front_image_camera_front</code> or <code>back_image_camera_front</code>); sent with any other entry, including one taken from a session's liveness face, it is refused with a <code>400</code> (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, User deletion, or covered US state caps, rather than using these fields). When Didit removes the face from the list (ISO 8601, in the future, at most 3650 days ahead), instead of <code>expires_in_days</code>. Shortened the same way.
+     * Only with a document-capture <code>face_image_source</code> (<code>front_image_camera_front</code> or <code>back_image_camera_front</code>); sent with any other entry, including one taken from a session's liveness face, it is refused with a <code>400</code> (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, a <code>privacy_erasure</code> deletion of their session, User deletion, or covered US state caps, rather than using these fields). When Didit removes the face from the list (ISO 8601, in the future, at most 3650 days ahead), instead of <code>expires_in_days</code>. Shortened the same way.
      *
      * @param expiresAt the value, or {@code null} to send JSON null
      * @return this builder
@@ -276,7 +276,7 @@ public final class ListsEntriesCreateParams extends JsonModel {
     }
 
     /**
-     * Only with a document-capture <code>face_image_source</code> (<code>front_image_camera_front</code> or <code>back_image_camera_front</code>); sent with any other entry, including one taken from a session's liveness face, it is refused with a <code>400</code> (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, User deletion, or covered US state caps, rather than using these fields). ISO 3166-2 subdivision of the person (for example <code>US-IL</code>; a US state may also be sent as <code>IL</code>). A US state with a statutory retention cap shortens the entry's <code>expires_at</code>. Subdivisions of other countries or non-capped US states are stored without shortening it. A value that is not a subdivision is refused with a <code>400</code>.
+     * Only with a document-capture <code>face_image_source</code> (<code>front_image_camera_front</code> or <code>back_image_camera_front</code>); sent with any other entry, including one taken from a session's liveness face, it is refused with a <code>400</code> (liveness-face entries stay decoupled on operational session deletion and are purged on entry removal, a <code>privacy_erasure</code> deletion of their session, User deletion, or covered US state caps, rather than using these fields). ISO 3166-2 subdivision of the person (for example <code>US-IL</code>; a US state may also be sent as <code>IL</code>). A US state with a statutory retention cap shortens the entry's <code>expires_at</code>. Subdivisions of other countries or non-capped US states are stored without shortening it. A value that is not a subdivision is refused with a <code>400</code>.
      *
      * @param jurisdiction the value
      * @return this builder
