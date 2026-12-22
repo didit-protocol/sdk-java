@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.80.0](https://github.com/didit-protocol/sdk-java/compare/v1.79.0...v1.80.0) (2026-12-22)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-22 ([3f3261f](https://github.com/didit-protocol/sdk-java/commit/3f3261f8a4753dd967aa3a155c1ea258be062bb1))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/session/{sessionId}/decision/` response `signatures[].signer.name_source`: enum value "verified_id" removed ([3f3261f](https://github.com/didit-protocol/sdk-java/commit/3f3261f8a4753dd967aa3a155c1ea258be062bb1))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/` response `signatures[].signer.name_source`: enum value "verified_id" removed ([3f3261f](https://github.com/didit-protocol/sdk-java/commit/3f3261f8a4753dd967aa3a155c1ea258be062bb1))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/validate/` response `signatures[].signer.name_source`: enum value "verified_id" removed ([3f3261f](https://github.com/didit-protocol/sdk-java/commit/3f3261f8a4753dd967aa3a155c1ea258be062bb1))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/void/` response `signatures[].signer.name_source`: enum value "verified_id" removed ([3f3261f](https://github.com/didit-protocol/sdk-java/commit/3f3261f8a4753dd967aa3a155c1ea258be062bb1))
+* **spec:** `POST /v3/session/` response `signers[].name`: can now be null ([3f3261f](https://github.com/didit-protocol/sdk-java/commit/3f3261f8a4753dd967aa3a155c1ea258be062bb1))
+* **spec:** `POST /v3/session/import-shared/` response `signatures[].signer.name_source`: enum value "verified_id" removed ([3f3261f](https://github.com/didit-protocol/sdk-java/commit/3f3261f8a4753dd967aa3a155c1ea258be062bb1))
+
 ## [1.79.0](https://github.com/didit-protocol/sdk-java/compare/v1.78.0...v1.79.0) (2026-12-22)
 
 
