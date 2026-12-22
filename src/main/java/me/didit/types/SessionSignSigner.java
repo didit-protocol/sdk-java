@@ -11,6 +11,7 @@ import me.didit.core.Conv;
 import me.didit.core.FileUpload;
 import me.didit.core.Json;
 import me.didit.core.JsonModel;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One person who co-signs the same PDF. See [Co-signing](/core-technology/electronic-signature/overview#co-signing-one-pdf-with-several-signers).
@@ -62,13 +63,13 @@ public final class SessionSignSigner extends JsonModel {
   }
 
   /**
-   * The name Didit shows for the signer. The evidence says the sender gave it and Didit did not verify it; the signer can type a different one.
+   * The name Didit shows for the signer, 2 to 200 characters. The evidence says the sender gave it and Didit did not verify it. Leave it out, or send <code>null</code> or an empty string, when you do not know who signs: the signer then types their own name before signing.
    *
-   * @return the value
-   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
    */
-  public String name() {
-    return Json.required(json, "name", Conv.STRING);
+  public Optional<String> name() {
+    return Json.optional(json, "name", Conv.STRING);
   }
 
   /**
@@ -115,13 +116,13 @@ public final class SessionSignSigner extends JsonModel {
     }
 
     /**
-     * The name Didit shows for the signer. The evidence says the sender gave it and Didit did not verify it; the signer can type a different one.
+     * The name Didit shows for the signer, 2 to 200 characters. The evidence says the sender gave it and Didit did not verify it. Leave it out, or send <code>null</code> or an empty string, when you do not know who signs: the signer then types their own name before signing.
      *
-     * @param name the value
+     * @param name the value, or {@code null} to send JSON null
      * @return this builder
      */
-    public Builder name(String name) {
-      return set("name", Conv.STRING, name);
+    public Builder name(@Nullable String name) {
+      return setNullable("name", Conv.STRING, name);
     }
 
     /**
@@ -152,7 +153,6 @@ public final class SessionSignSigner extends JsonModel {
      */
     public SessionSignSigner build() {
       require("role", false);
-      require("name", false);
       require("email", false);
       return new SessionSignSigner(buildJson(), buildFiles());
     }

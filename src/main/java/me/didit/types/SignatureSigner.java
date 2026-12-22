@@ -92,7 +92,7 @@ public final class SignatureSigner extends JsonModel {
   }
 
   /**
-   * The <code>name</code> field.
+   * The name the sender gave, or the one the signer typed. <code>null</code> until a signer sent without a name signs.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -235,13 +235,13 @@ public final class SignatureSigner extends JsonModel {
     }
 
     /**
-     * The <code>name</code> field.
+     * The name the sender gave, or the one the signer typed. <code>null</code> until a signer sent without a name signs.
      *
-     * @param name the value
+     * @param name the value, or {@code null} to send JSON null
      * @return this builder
      */
-    public Builder name(String name) {
-      return set("name", Conv.STRING, name);
+    public Builder name(@Nullable String name) {
+      return setNullable("name", Conv.STRING, name);
     }
 
     /**

@@ -1115,7 +1115,7 @@ public final class SignatureResult extends JsonModel {
     }
 
     /**
-     * How the signer's name was supplied: <code>verified_id</code>, <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request).
+     * How the signer's name was supplied: <code>verified</code> (from the ID checked in the session), <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request).
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1198,7 +1198,7 @@ public final class SignatureResult extends JsonModel {
       }
 
       /**
-       * How the signer's name was supplied: <code>verified_id</code>, <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request).
+       * How the signer's name was supplied: <code>verified</code> (from the ID checked in the session), <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request).
        *
        * @param nameSource the value, or {@code null} to send JSON null
        * @return this builder
@@ -1265,13 +1265,13 @@ public final class SignatureResult extends JsonModel {
     }
 
     /**
-     * How the signer's name was supplied: <code>verified_id</code>, <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request).
+     * How the signer's name was supplied: <code>verified</code> (from the ID checked in the session), <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request).
      *
      * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
      */
     public static final class NameSource extends StringEnum {
-      /** The value {@code "verified_id"}. */
-      public static final NameSource VERIFIED_ID = new NameSource("verified_id");
+      /** The value {@code "verified"}. */
+      public static final NameSource VERIFIED = new NameSource("verified");
 
       /** The value {@code "declared"}. */
       public static final NameSource DECLARED = new NameSource("declared");
@@ -1279,7 +1279,7 @@ public final class SignatureResult extends JsonModel {
       /** The value {@code "sender"}. */
       public static final NameSource SENDER = new NameSource("sender");
 
-      private static final List<NameSource> KNOWN_VALUES = List.of(VERIFIED_ID, DECLARED, SENDER);
+      private static final List<NameSource> KNOWN_VALUES = List.of(VERIFIED, DECLARED, SENDER);
 
       private NameSource(String value) {
         super(value);
