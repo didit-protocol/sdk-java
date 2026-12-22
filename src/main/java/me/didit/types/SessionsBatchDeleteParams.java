@@ -105,7 +105,7 @@ public final class SessionsBatchDeleteParams extends JsonModel {
   }
 
   /**
-   * The class of instruction you are giving. <code>operational_session_delete</code> deletes the session and retains a template only when the policy or <code>retain_face_embeddings</code> says so. <code>privacy_erasure</code> purges every retained biometric template anchored to the session's User before deleting the session, cannot be overridden by the application policy, and cannot be combined with <code>retain_face_embeddings: true</code> (<code>400</code>).
+   * The class of instruction you are giving. <code>operational_session_delete</code> deletes the session and retains a template only when the policy or <code>retain_face_embeddings</code> says so. <code>privacy_erasure</code> purges every retained biometric template anchored to the session's User and the face list entries made from the deleted session before deleting it, cannot be overridden by the application policy, and cannot be combined with <code>retain_face_embeddings: true</code> (<code>400</code>).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -368,7 +368,7 @@ public final class SessionsBatchDeleteParams extends JsonModel {
     }
 
     /**
-     * The class of instruction you are giving. <code>operational_session_delete</code> deletes the session and retains a template only when the policy or <code>retain_face_embeddings</code> says so. <code>privacy_erasure</code> purges every retained biometric template anchored to the session's User before deleting the session, cannot be overridden by the application policy, and cannot be combined with <code>retain_face_embeddings: true</code> (<code>400</code>).
+     * The class of instruction you are giving. <code>operational_session_delete</code> deletes the session and retains a template only when the policy or <code>retain_face_embeddings</code> says so. <code>privacy_erasure</code> purges every retained biometric template anchored to the session's User and the face list entries made from the deleted session before deleting it, cannot be overridden by the application policy, and cannot be combined with <code>retain_face_embeddings: true</code> (<code>400</code>).
      *
      * @param deletionInstruction the value
      * @return this builder
@@ -583,7 +583,7 @@ public final class SessionsBatchDeleteParams extends JsonModel {
   }
 
   /**
-   * The class of instruction you are giving. <code>operational_session_delete</code> deletes the session and retains a template only when the policy or <code>retain_face_embeddings</code> says so. <code>privacy_erasure</code> purges every retained biometric template anchored to the session's User before deleting the session, cannot be overridden by the application policy, and cannot be combined with <code>retain_face_embeddings: true</code> (<code>400</code>).
+   * The class of instruction you are giving. <code>operational_session_delete</code> deletes the session and retains a template only when the policy or <code>retain_face_embeddings</code> says so. <code>privacy_erasure</code> purges every retained biometric template anchored to the session's User and the face list entries made from the deleted session before deleting it, cannot be overridden by the application policy, and cannot be combined with <code>retain_face_embeddings: true</code> (<code>400</code>).
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
