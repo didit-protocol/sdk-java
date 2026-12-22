@@ -153,7 +153,7 @@ public final class AmlScreenParams extends JsonModel {
   }
 
   /**
-   * Per-hit cutoff: hits with <code>match_score</code> below this are <code>False Positive</code> (excluded from risk assessment); at or above are <code>Unreviewed</code> possible matches.
+   * Per-hit cutoff: hits with <code>match_score</code> below this are <code>False Positive</code> (excluded from risk assessment); at or above are <code>Unreviewed</code> possible matches. For a company hit, when the screened name exactly equals one of the record's aliases in any script, <code>match_score</code> and <code>score_breakdown.total_score</code> are at least the higher of 75 and this threshold, rounded up, so the hit starts as <code>Unreviewed</code>. Raising the threshold can therefore raise both scores for the same evidence. When this applies, <code>score_breakdown.score_floor</code> gives the minimum and <code>score_breakdown.score_floor_reason</code> is <code>exact_company_alias</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -336,7 +336,7 @@ public final class AmlScreenParams extends JsonModel {
     }
 
     /**
-     * Per-hit cutoff: hits with <code>match_score</code> below this are <code>False Positive</code> (excluded from risk assessment); at or above are <code>Unreviewed</code> possible matches.
+     * Per-hit cutoff: hits with <code>match_score</code> below this are <code>False Positive</code> (excluded from risk assessment); at or above are <code>Unreviewed</code> possible matches. For a company hit, when the screened name exactly equals one of the record's aliases in any script, <code>match_score</code> and <code>score_breakdown.total_score</code> are at least the higher of 75 and this threshold, rounded up, so the hit starts as <code>Unreviewed</code>. Raising the threshold can therefore raise both scores for the same evidence. When this applies, <code>score_breakdown.score_floor</code> gives the minimum and <code>score_breakdown.score_floor_reason</code> is <code>exact_company_alias</code>.
      *
      * @param amlMatchScoreThreshold the value
      * @return this builder
