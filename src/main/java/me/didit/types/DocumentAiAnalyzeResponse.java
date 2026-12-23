@@ -736,7 +736,7 @@ public final class DocumentAiAnalyzeResponse extends JsonModel {
       }
 
       /**
-       * Human-readable one-liner for the risk.
+       * Human-readable one-liner for the risk. For <code>DOCUMENT_AI_NAME_MISMATCH</code> it reads <code>Name mismatch with expected details</code>, whether the expected name is a person's or a business's.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -746,7 +746,7 @@ public final class DocumentAiAnalyzeResponse extends JsonModel {
       }
 
       /**
-       * Human-readable explanation, interpolated with <code>additional_data</code> where relevant.
+       * Human-readable explanation, interpolated with <code>additional_data</code> where relevant. For <code>DOCUMENT_AI_NAME_MISMATCH</code> it reads <code>The name extracted from the document does not match the expected name for this session: the name on the person's identity document, the expected details supplied, or the business's company name.</code>
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -809,7 +809,7 @@ public final class DocumentAiAnalyzeResponse extends JsonModel {
         }
 
         /**
-         * Human-readable one-liner for the risk.
+         * Human-readable one-liner for the risk. For <code>DOCUMENT_AI_NAME_MISMATCH</code> it reads <code>Name mismatch with expected details</code>, whether the expected name is a person's or a business's.
          *
          * @param shortDescription the value
          * @return this builder
@@ -819,7 +819,7 @@ public final class DocumentAiAnalyzeResponse extends JsonModel {
         }
 
         /**
-         * Human-readable explanation, interpolated with <code>additional_data</code> where relevant.
+         * Human-readable explanation, interpolated with <code>additional_data</code> where relevant. For <code>DOCUMENT_AI_NAME_MISMATCH</code> it reads <code>The name extracted from the document does not match the expected name for this session: the name on the person's identity document, the expected details supplied, or the business's company name.</code>
          *
          * @param longDescription the value
          * @return this builder
