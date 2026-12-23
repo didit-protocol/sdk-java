@@ -102,7 +102,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
   }
 
   /**
-   * What happens to the underlying transaction when a transfer expires. Default HOLD. sunrise_policy and non_responsive_policy take precedence when they apply and are set.
+   * What happens to the underlying transaction when a transfer expires. Default HOLD. A transaction that was already declined, or that a reviewer has decided, keeps its status. sunrise_policy and non_responsive_policy take precedence when they apply and are set.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -405,7 +405,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
     }
 
     /**
-     * What happens to the underlying transaction when a transfer expires. Default HOLD. sunrise_policy and non_responsive_policy take precedence when they apply and are set.
+     * What happens to the underlying transaction when a transfer expires. Default HOLD. A transaction that was already declined, or that a reviewer has decided, keeps its status. sunrise_policy and non_responsive_policy take precedence when they apply and are set.
      *
      * @param timeoutOutcome the value
      * @return this builder
@@ -712,7 +712,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
   }
 
   /**
-   * What happens to the underlying transaction when a transfer expires. Default HOLD. sunrise_policy and non_responsive_policy take precedence when they apply and are set.
+   * What happens to the underlying transaction when a transfer expires. Default HOLD. A transaction that was already declined, or that a reviewer has decided, keeps its status. sunrise_policy and non_responsive_policy take precedence when they apply and are set.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
