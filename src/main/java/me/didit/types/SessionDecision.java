@@ -579,7 +579,7 @@ public final class SessionDecision extends JsonModel {
   }
 
   /**
-   * When the live biometric data of this session is deleted.
+   * When the live biometric data of this session is scheduled to be deleted.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1158,7 +1158,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * When the live biometric data of this session is deleted.
+     * When the live biometric data of this session is scheduled to be deleted.
      *
      * @param biometricRetention the value
      * @return this builder

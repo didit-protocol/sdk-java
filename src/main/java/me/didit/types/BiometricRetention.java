@@ -14,7 +14,7 @@ import me.didit.core.Json;
 import me.didit.core.JsonModel;
 import org.jspecify.annotations.Nullable;
 
-/** When the live biometric data of this session is deleted. */
+/** When the live biometric data of this session is scheduled to be deleted. */
 public final class BiometricRetention extends JsonModel {
   private static final Set<String> KNOWN_FIELDS = Set.of("jurisdictions", "deletes_at");
 
@@ -62,7 +62,7 @@ public final class BiometricRetention extends JsonModel {
   }
 
   /**
-   * The date the live biometric data (face images and templates) of this session is deleted, from your application's retention setting and, where one applies, the legal limit for the person's jurisdiction. <code>null</code> when no date applies yet.
+   * The scheduled deletion date of the live biometric data (face images and templates) of this session, from your application's retention setting and, where one applies, the legal limit for the person's jurisdiction. <code>null</code> when no date applies yet.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -95,7 +95,7 @@ public final class BiometricRetention extends JsonModel {
     }
 
     /**
-     * The date the live biometric data (face images and templates) of this session is deleted, from your application's retention setting and, where one applies, the legal limit for the person's jurisdiction. <code>null</code> when no date applies yet.
+     * The scheduled deletion date of the live biometric data (face images and templates) of this session, from your application's retention setting and, where one applies, the legal limit for the person's jurisdiction. <code>null</code> when no date applies yet.
      *
      * @param deletesAt the value, or {@code null} to send JSON null
      * @return this builder
