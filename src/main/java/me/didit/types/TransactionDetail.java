@@ -157,7 +157,7 @@ public final class TransactionDetail extends JsonModel {
   }
 
   /**
-   * How the record originated: <code>LIVE</code> for transactions submitted through the API or SDK, <code>IMPORTED</code> for transactions loaded through the console import.
+   * How the record originated: <code>LIVE</code> for transactions submitted directly through the API or SDK, <code>IMPORTED</code> for transactions loaded by an import job, from the console or the import API.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -570,7 +570,7 @@ public final class TransactionDetail extends JsonModel {
     }
 
     /**
-     * How the record originated: <code>LIVE</code> for transactions submitted through the API or SDK, <code>IMPORTED</code> for transactions loaded through the console import.
+     * How the record originated: <code>LIVE</code> for transactions submitted directly through the API or SDK, <code>IMPORTED</code> for transactions loaded by an import job, from the console or the import API.
      *
      * @param source the value
      * @return this builder
@@ -1020,7 +1020,7 @@ public final class TransactionDetail extends JsonModel {
   }
 
   /**
-   * How the record originated: <code>LIVE</code> for transactions submitted through the API or SDK, <code>IMPORTED</code> for transactions loaded through the console import.
+   * How the record originated: <code>LIVE</code> for transactions submitted directly through the API or SDK, <code>IMPORTED</code> for transactions loaded by an import job, from the console or the import API.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
