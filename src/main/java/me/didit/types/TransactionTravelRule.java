@@ -125,7 +125,7 @@ public final class TransactionTravelRule extends JsonModel {
   }
 
   /**
-   * The name comparison that decided the transfer (score and strictness). Null until one ran. The compared names are masked together with the parties.
+   * <code>matched</code> tells you whether the names matched. When another organization supplies the name for comparison, you receive only <code>matched</code>. Comparisons against your own records can include <code>score</code> and other details. <code>name_match</code> is null until a comparison runs.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -408,7 +408,7 @@ public final class TransactionTravelRule extends JsonModel {
     }
 
     /**
-     * The name comparison that decided the transfer (score and strictness). Null until one ran. The compared names are masked together with the parties.
+     * <code>matched</code> tells you whether the names matched. When another organization supplies the name for comparison, you receive only <code>matched</code>. Comparisons against your own records can include <code>score</code> and other details. <code>name_match</code> is null until a comparison runs.
      *
      * @param nameMatch the value, or {@code null} to send JSON null
      * @return this builder
