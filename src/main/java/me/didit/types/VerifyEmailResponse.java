@@ -110,7 +110,7 @@ public final class VerifyEmailResponse extends JsonModel {
   }
 
   /**
-   * Present and <code>true</code> when the account already has an authenticator app or a passkey. The response then carries <code>temp_token</code> instead of tokens and application keys.
+   * Present and <code>true</code> when the account already has an authenticator app or a passkey and is already linked to the Didit console. The response then carries <code>temp_token</code> instead of tokens and application keys.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -223,7 +223,7 @@ public final class VerifyEmailResponse extends JsonModel {
     }
 
     /**
-     * Present and <code>true</code> when the account already has an authenticator app or a passkey. The response then carries <code>temp_token</code> instead of tokens and application keys.
+     * Present and <code>true</code> when the account already has an authenticator app or a passkey and is already linked to the Didit console. The response then carries <code>temp_token</code> instead of tokens and application keys.
      *
      * @param _2FaRequired the value
      * @return this builder

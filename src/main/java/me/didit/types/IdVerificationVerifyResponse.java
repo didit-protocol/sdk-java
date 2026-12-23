@@ -507,7 +507,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
     }
 
     /**
-     * Document-specific extras that have no dedicated column (e.g. <code>first_surname</code>/<code>second_surname</code> on Spanish IDs, license classes on driving licenses).
+     * Document-specific extras that have no dedicated column (e.g. <code>first_surname</code>/<code>second_surname</code> on Spanish IDs, license classes on driving licenses). Documents that print the holder's parents add <code>father_name</code>/<code>mother_name</code> when each parent is labelled, <code>parent_1_name</code>/<code>parent_2_name</code> when they are not, or <code>parents_names</code> when they were read as a single text, plus the matching <code>*_document_number</code> when it is printed, and <code>legal_representative_name</code>/<code>legal_representative_document_number</code> for a minor's legal representative. A key is absent when the document does not print it.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -870,7 +870,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
       }
 
       /**
-       * Document-specific extras that have no dedicated column (e.g. <code>first_surname</code>/<code>second_surname</code> on Spanish IDs, license classes on driving licenses).
+       * Document-specific extras that have no dedicated column (e.g. <code>first_surname</code>/<code>second_surname</code> on Spanish IDs, license classes on driving licenses). Documents that print the holder's parents add <code>father_name</code>/<code>mother_name</code> when each parent is labelled, <code>parent_1_name</code>/<code>parent_2_name</code> when they are not, or <code>parents_names</code> when they were read as a single text, plus the matching <code>*_document_number</code> when it is printed, and <code>legal_representative_name</code>/<code>legal_representative_document_number</code> for a minor's legal representative. A key is absent when the document does not print it.
        *
        * @param extraFields the value, or {@code null} to send JSON null
        * @return this builder

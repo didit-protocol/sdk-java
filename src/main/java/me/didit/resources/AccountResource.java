@@ -66,6 +66,10 @@ public final class AccountResource {
    *
    * <p>Register with the mailbox address without a <code>+tag</code>. If normalization removes a tag (for example, <code>you+test&#64;yourdomain.com</code> becomes <code>you&#64;yourdomain.com</code>), registration returns 400 with an <code>email</code> field error naming that address, before looking up an account. The response is the same whether the account exists or not. No account is created or changed and no code is sent. Only explicitly configured staging test mailboxes keep their tags; production does not allow this exception.
    *
+   * <p>Registering an address whose mailbox is already verified (a mailbox confirmed with a code or through email verification, or an account whose owner set a password while signed in) changes nothing on that account and returns the same <code>201</code> response as a new registration, without issuing a confirmation code. The same <code>201</code> without a code is returned for an established account that has no password and has already signed in (for example one that signs in with an email link): no password is planted on it.
+   *
+   * <p>Registering a pending signup again (not verified yet and never signed in) returns <code>200</code> and emails a new code. The password in that request is staged for 1 hour: it supersedes earlier codes, and only that password works on <code>/programmatic/resend-otp/</code>. It becomes the account's password when the new code is verified.
+   *
    * <p>{@code POST /programmatic/register/}
    *
    * @param params the request parameters
@@ -110,7 +114,11 @@ public final class AccountResource {
   /**
    * Verify Email and Issue Credentials
    *
-   * <p>Step 2 of onboarding. Exchanges the 6-char code for a verified account, a default org+app, and a JWT pair. Persist the returned <code>api_key</code>. An account that already has an authenticator app or a passkey gets the same second-factor step as the login instead: <code>2fa_required: true</code> and a <code>temp_token</code>, with no tokens and no application keys.
+   * <p>Step 2 of onboarding. Exchanges the 6-char code for a verified account, a default org+app, and a JWT pair. Persist the returned <code>api_key</code>. A pending signup that already has an authenticator app or a passkey, and is already linked to the Didit console, gets the same second-factor step as the login instead: <code>2fa_required: true</code> and a <code>temp_token</code>, with no tokens and no application keys. The staged password is not applied and no session is revoked. Without that console link, the code is rejected with HTTP 400.
+   *
+   * <p>On success, the password sent in the latest <code>/programmatic/register/</code> request becomes the account's password, and the account's earlier sessions and tokens are revoked.
+   *
+   * <p>A code is bound to the account and password present when it was issued: an otherwise unexpired code is rejected with HTTP 400 (<code>Invalid or expired verification code.</code>) if the pending password was replaced or cleared, if the account was erased or renamed in the meantime (replacing the earlier <code>User not found.</code> response), or if the account has already signed in. A newer code also supersedes it. Unbound codes issued before this binding change are invalidated on rollout; call <code>/programmatic/register/</code> again to get a fresh code (<code>/programmatic/resend-otp/</code> cannot resend for these signups).
    *
    * <p>{@code POST /programmatic/verify-email/}
    *
@@ -156,7 +164,7 @@ public final class AccountResource {
   /**
    * Programmatic Login
    *
-   * <p>Authenticate a verified email/password Didit account that belongs to at least one organization and receive an RS256 JWT pair (default lifetime 86400s). An account that belongs to no organization any more gets <code>400</code> <code>No organization found for this account.</code> even with the right credentials: retrying or changing the password does not help, the person has to join an organization first. Console-created email/password accounts can use this endpoint; OAuth-only console accounts must set a password first.
+   * <p>Authenticate a verified email/password Didit account that belongs to at least one organization and receive an RS256 JWT pair (default lifetime 86400s). An account that belongs to no organization any more gets <code>400</code> <code>No organization found for this account.</code> even with the right credentials: retrying or changing the password does not help, the person has to join an organization first. Console-created email/password accounts can use this endpoint; OAuth-only console accounts must set a password first. An account is verified when its email was confirmed with a code or through email verification, or when its owner set a password while signed in; any of these enables password sign-in.
    *
    * <p>{@code POST /programmatic/login/}
    *
@@ -207,6 +215,10 @@ public final class AccountResource {
    * <p>Rate limits: a per-email cooldown of 60 seconds between resends (HTTP 429 with <code>Retry-After</code>), and the same 5-per-IP-per-hour and per-network hourly budgets as registration.
    *
    * <p>The password is required on every resend request. Omitting it returns HTTP 400 with {"password": ["This field is required."]}; no code is sent.
+   *
+   * <p>An account whose mailbox ownership is already verified (a verified email address, including one confirmed through email verification, or an account whose owner set a password while signed in) is rejected with HTTP 400 instead of receiving a new code.
+   *
+   * <p>For a pending signup, the password must be the one sent in the latest <code>/programmatic/register/</code> request, and resend works only within 1 hour of the latest code issued by register or resend. After that hour, and for signups still pending from before this rule, resend returns HTTP 400 (<code>Invalid email or password.</code>): call <code>/programmatic/register/</code> again. An account that has already signed in cannot get a new code.
    *
    * <p>{@code POST /programmatic/resend-otp/}
    *

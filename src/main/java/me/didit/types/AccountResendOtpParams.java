@@ -59,7 +59,7 @@ public final class AccountResendOtpParams extends JsonModel {
   }
 
   /**
-   * Password chosen at registration.
+   * Password sent in the latest <code>POST /programmatic/register/</code> request.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -92,7 +92,7 @@ public final class AccountResendOtpParams extends JsonModel {
     }
 
     /**
-     * Password chosen at registration.
+     * Password sent in the latest <code>POST /programmatic/register/</code> request.
      *
      * @param password the value
      * @return this builder
