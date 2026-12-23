@@ -172,7 +172,7 @@ public final class BusinessDetailItem extends JsonModel {
   }
 
   /**
-   * Aggregated per-feature status across all of this business's KYB sessions. Currently the only key is <code>KYB</code> (the registry company check status). Possible values: <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Not Finished</code>, <code>Resub Requested</code>.
+   * Per-feature status of the business. Currently the only key is <code>KYB</code>: the combined decision of this business's KYB sessions that are not deleted. It is <code>Approved</code> when at least one session is Approved; otherwise <code>Declined</code> when one is Declined; otherwise <code>In Review</code> when one is In Review; otherwise <code>Resub Requested</code> when one is Resubmitted; otherwise <code>Not Finished</code> (including when no session remains). The key is absent when the business has no session and no KYB history. Independent of the business <code>status</code> and of the session counters. Possible values: <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Not Finished</code>, <code>Resub Requested</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -182,7 +182,7 @@ public final class BusinessDetailItem extends JsonModel {
   }
 
   /**
-   * Same data as <code>features</code>, as an ordered array of <code>{feature, status}</code> objects.
+   * Same data as <code>features</code>, as an ordered array of <code>{feature, status}</code> objects. The <code>KYB</code> entry, when present, always has the same status as <code>features.KYB</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -395,7 +395,7 @@ public final class BusinessDetailItem extends JsonModel {
     }
 
     /**
-     * Aggregated per-feature status across all of this business's KYB sessions. Currently the only key is <code>KYB</code> (the registry company check status). Possible values: <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Not Finished</code>, <code>Resub Requested</code>.
+     * Per-feature status of the business. Currently the only key is <code>KYB</code>: the combined decision of this business's KYB sessions that are not deleted. It is <code>Approved</code> when at least one session is Approved; otherwise <code>Declined</code> when one is Declined; otherwise <code>In Review</code> when one is In Review; otherwise <code>Resub Requested</code> when one is Resubmitted; otherwise <code>Not Finished</code> (including when no session remains). The key is absent when the business has no session and no KYB history. Independent of the business <code>status</code> and of the session counters. Possible values: <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Not Finished</code>, <code>Resub Requested</code>.
      *
      * @param features the value
      * @return this builder
@@ -405,7 +405,7 @@ public final class BusinessDetailItem extends JsonModel {
     }
 
     /**
-     * Same data as <code>features</code>, as an ordered array of <code>{feature, status}</code> objects.
+     * Same data as <code>features</code>, as an ordered array of <code>{feature, status}</code> objects. The <code>KYB</code> entry, when present, always has the same status as <code>features.KYB</code>.
      *
      * @param featuresList the value
      * @return this builder

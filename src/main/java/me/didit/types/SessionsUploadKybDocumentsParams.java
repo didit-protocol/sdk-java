@@ -80,7 +80,7 @@ public final class SessionsUploadKybDocumentsParams extends JsonModel {
   }
 
   /**
-   * Required document group this upload answers.
+   * Required document group this upload answers. For Australian companies (AU) only, set document_group=COMPANY_DETAILS while that group is pending to file a REGISTRY_EXCERPT there.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -143,7 +143,7 @@ public final class SessionsUploadKybDocumentsParams extends JsonModel {
     }
 
     /**
-     * Required document group this upload answers.
+     * Required document group this upload answers. For Australian companies (AU) only, set document_group=COMPANY_DETAILS while that group is pending to file a REGISTRY_EXCERPT there.
      *
      * @param documentGroup the value
      * @return this builder
@@ -180,7 +180,7 @@ public final class SessionsUploadKybDocumentsParams extends JsonModel {
   }
 
   /**
-   * Required document group this upload answers.
+   * Required document group this upload answers. For Australian companies (AU) only, set document_group=COMPANY_DETAILS while that group is pending to file a REGISTRY_EXCERPT there.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
