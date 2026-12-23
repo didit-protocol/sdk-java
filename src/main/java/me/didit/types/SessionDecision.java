@@ -4228,7 +4228,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Data read from the document's barcodes. Empty when the document has none or none was read.
+     * Data read from the document's barcodes. Empty when the document has none or none was read. When the person refused biometrics (<code>biometric_consent.status</code> is <code>declined</code> or <code>alternative_selected</code>), each barcode keeps its <code>type</code>, <code>position</code> and <code>side</code>, and its <code>data</code> is an empty string: on some documents the code holds the person's photo.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -4771,7 +4771,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Data read from the document's barcodes. Empty when the document has none or none was read.
+       * Data read from the document's barcodes. Empty when the document has none or none was read. When the person refused biometrics (<code>biometric_consent.status</code> is <code>declined</code> or <code>alternative_selected</code>), each barcode keeps its <code>type</code>, <code>position</code> and <code>side</code>, and its <code>data</code> is an empty string: on some documents the code holds the person's photo.
        *
        * @param barcodes the value
        * @return this builder
