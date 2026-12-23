@@ -185,7 +185,7 @@ public final class TravelRuleTransferDetail extends JsonModel {
   }
 
   /**
-   * The name comparison that decided the transfer, or null until one ran. While the parties are masked, and on the other customer's copy of an INTERNAL exchange, <code>transfer_name</code>, <code>compared_name</code>, <code>matched_names</code> and <code>mismatched_names</code> are hidden. <code>score</code> and <code>matched</code> can disagree: <code>matched</code> follows the strictness, <code>score</code> is the similarity of the two full names.
+   * <code>matched</code> tells you whether the names matched. When another organization supplies the name for comparison, you receive only <code>matched</code>. Comparisons against your own records can include <code>score</code> and other details. <code>name_match</code> is null until a comparison runs.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -528,7 +528,7 @@ public final class TravelRuleTransferDetail extends JsonModel {
     }
 
     /**
-     * The name comparison that decided the transfer, or null until one ran. While the parties are masked, and on the other customer's copy of an INTERNAL exchange, <code>transfer_name</code>, <code>compared_name</code>, <code>matched_names</code> and <code>mismatched_names</code> are hidden. <code>score</code> and <code>matched</code> can disagree: <code>matched</code> follows the strictness, <code>score</code> is the similarity of the two full names.
+     * <code>matched</code> tells you whether the names matched. When another organization supplies the name for comparison, you receive only <code>matched</code>. Comparisons against your own records can include <code>score</code> and other details. <code>name_match</code> is null until a comparison runs.
      *
      * @param nameMatch the value, or {@code null} to send JSON null
      * @return this builder
@@ -987,7 +987,7 @@ public final class TravelRuleTransferDetail extends JsonModel {
     }
 
     /**
-     * The name comparison this entry decided, next to <code>detail</code>. Absent on entries that compared no name.
+     * The name comparison for this timeline entry. When another organization supplies the name for comparison, only <code>matched</code> is returned. Absent on entries where no names were compared.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1050,7 +1050,7 @@ public final class TravelRuleTransferDetail extends JsonModel {
       }
 
       /**
-       * The name comparison this entry decided, next to <code>detail</code>. Absent on entries that compared no name.
+       * The name comparison for this timeline entry. When another organization supplies the name for comparison, only <code>matched</code> is returned. Absent on entries where no names were compared.
        *
        * @param nameMatch the value, or {@code null} to send JSON null
        * @return this builder

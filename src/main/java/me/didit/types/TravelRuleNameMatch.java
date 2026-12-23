@@ -14,7 +14,7 @@ import me.didit.core.JsonModel;
 import me.didit.core.StringEnum;
 
 /**
- * The name comparison that decided the transfer, or null until one ran. While the parties are masked, and on the other customer's copy of an INTERNAL exchange, <code>transfer_name</code>, <code>compared_name</code>, <code>matched_names</code> and <code>mismatched_names</code> are hidden. <code>score</code> and <code>matched</code> can disagree: <code>matched</code> follows the strictness, <code>score</code> is the similarity of the two full names.
+ * <code>matched</code> tells you whether the names matched. When another organization supplies the name for comparison, you receive only <code>matched</code>. Comparisons against your own records can include <code>score</code> and other details. <code>name_match</code> is null until a comparison runs.
  */
 public final class TravelRuleNameMatch extends JsonModel {
   private static final Set<String> KNOWN_FIELDS = Set.of("score", "matched", "method", "strictness", "compared_with", "transfer_name", "compared_name", "matched_names", "mismatched_names");
@@ -53,7 +53,7 @@ public final class TravelRuleNameMatch extends JsonModel {
   }
 
   /**
-   * Similarity of the two full names, 0 to 100. 0 when either name is blank.
+   * Similarity of the two full names on a scale from 0 to 100. An omitted <code>score</code> means no score was shared.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -63,7 +63,7 @@ public final class TravelRuleNameMatch extends JsonModel {
   }
 
   /**
-   * Whether the names satisfy <code>strictness</code>. The transfer's outcome follows <code>data_match</code>, which compares every field, so a transfer can be COUNTERPARTY_MISMATCHED_DATA while this is true.
+   * Whether the names matched under the configured rule. Use this value even when <code>score</code> is absent. A transfer can still be <code>COUNTERPARTY_MISMATCHED_DATA</code> if another field differs.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -93,7 +93,7 @@ public final class TravelRuleNameMatch extends JsonModel {
   }
 
   /**
-   * wallet_holder: the holder recorded for the wallet. counterparty_vasp: the name the counterparty answered on the email response page, or the Didit Test VASP's answer in sandbox.
+   * <code>wallet_holder</code> identifies a comparison with the holder in your records. <code>counterparty_vasp</code> can appear in sandbox for an answer from the Didit Test VASP.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -156,7 +156,7 @@ public final class TravelRuleNameMatch extends JsonModel {
     }
 
     /**
-     * Similarity of the two full names, 0 to 100. 0 when either name is blank.
+     * Similarity of the two full names on a scale from 0 to 100. An omitted <code>score</code> means no score was shared.
      *
      * @param score the value
      * @return this builder
@@ -166,7 +166,7 @@ public final class TravelRuleNameMatch extends JsonModel {
     }
 
     /**
-     * Whether the names satisfy <code>strictness</code>. The transfer's outcome follows <code>data_match</code>, which compares every field, so a transfer can be COUNTERPARTY_MISMATCHED_DATA while this is true.
+     * Whether the names matched under the configured rule. Use this value even when <code>score</code> is absent. A transfer can still be <code>COUNTERPARTY_MISMATCHED_DATA</code> if another field differs.
      *
      * @param matched the value
      * @return this builder
@@ -196,7 +196,7 @@ public final class TravelRuleNameMatch extends JsonModel {
     }
 
     /**
-     * wallet_holder: the holder recorded for the wallet. counterparty_vasp: the name the counterparty answered on the email response page, or the Didit Test VASP's answer in sandbox.
+     * <code>wallet_holder</code> identifies a comparison with the holder in your records. <code>counterparty_vasp</code> can appear in sandbox for an answer from the Didit Test VASP.
      *
      * @param comparedWith the value
      * @return this builder
@@ -364,7 +364,7 @@ public final class TravelRuleNameMatch extends JsonModel {
   }
 
   /**
-   * wallet_holder: the holder recorded for the wallet. counterparty_vasp: the name the counterparty answered on the email response page, or the Didit Test VASP's answer in sandbox.
+   * <code>wallet_holder</code> identifies a comparison with the holder in your records. <code>counterparty_vasp</code> can appear in sandbox for an answer from the Didit Test VASP.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
