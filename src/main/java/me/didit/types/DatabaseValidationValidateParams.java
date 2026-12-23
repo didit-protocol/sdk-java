@@ -248,7 +248,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
   }
 
   /**
-   * Residential address. Prefer the structured object <code>{"street_1":"123 Main St","street_2":"Apt 4B","city":"Springfield","region":"IL","postal_code":"62701","country":"US"}</code>; a complete single-line string is still accepted. Required by address-verification services, except where a service says otherwise (for example <code>idn_residential_identity_card</code> needs no address up front); when a service defines address requirements, missing parts return <code>400</code> with <code>address_fields_required_by</code>. A service whose address is conditional reports it differently: Indonesia's secondary check returns the error <code>secondary_check_requires_input</code> with <code>missing_required_fields</code> (see the Failures section), and a request it refuses before any lookup returns <code>invalid_screened_data</code>, not <code>address_fields_required_by</code>.
+   * Residential address. Prefer the structured object <code>{"street_1":"123 Main St","street_2":"Apt 4B","city":"Springfield","region":"IL","postal_code":"62701","country":"US"}</code>; a complete single-line string is still accepted. Required by address-verification services (for example, <code>idn_residential_identity_card</code> needs the street address and the postal code). A request without an address returns <code>400</code> with <code>fields_required_by</code>; when a service defines address requirements, missing parts return <code>400</code> with <code>address_fields_required_by</code>. Both are refused before any lookup and are not billed.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1103,7 +1103,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
     }
 
     /**
-     * Residential address. Prefer the structured object <code>{"street_1":"123 Main St","street_2":"Apt 4B","city":"Springfield","region":"IL","postal_code":"62701","country":"US"}</code>; a complete single-line string is still accepted. Required by address-verification services, except where a service says otherwise (for example <code>idn_residential_identity_card</code> needs no address up front); when a service defines address requirements, missing parts return <code>400</code> with <code>address_fields_required_by</code>. A service whose address is conditional reports it differently: Indonesia's secondary check returns the error <code>secondary_check_requires_input</code> with <code>missing_required_fields</code> (see the Failures section), and a request it refuses before any lookup returns <code>invalid_screened_data</code>, not <code>address_fields_required_by</code>.
+     * Residential address. Prefer the structured object <code>{"street_1":"123 Main St","street_2":"Apt 4B","city":"Springfield","region":"IL","postal_code":"62701","country":"US"}</code>; a complete single-line string is still accepted. Required by address-verification services (for example, <code>idn_residential_identity_card</code> needs the street address and the postal code). A request without an address returns <code>400</code> with <code>fields_required_by</code>; when a service defines address requirements, missing parts return <code>400</code> with <code>address_fields_required_by</code>. Both are refused before any lookup and are not billed.
      *
      * @param address the value
      * @return this builder
@@ -1899,7 +1899,7 @@ public final class DatabaseValidationValidateParams extends JsonModel {
   }
 
   /**
-   * Residential address. Prefer the structured object <code>{"street_1":"123 Main St","street_2":"Apt 4B","city":"Springfield","region":"IL","postal_code":"62701","country":"US"}</code>; a complete single-line string is still accepted. Required by address-verification services, except where a service says otherwise (for example <code>idn_residential_identity_card</code> needs no address up front); when a service defines address requirements, missing parts return <code>400</code> with <code>address_fields_required_by</code>. A service whose address is conditional reports it differently: Indonesia's secondary check returns the error <code>secondary_check_requires_input</code> with <code>missing_required_fields</code> (see the Failures section), and a request it refuses before any lookup returns <code>invalid_screened_data</code>, not <code>address_fields_required_by</code>.
+   * Residential address. Prefer the structured object <code>{"street_1":"123 Main St","street_2":"Apt 4B","city":"Springfield","region":"IL","postal_code":"62701","country":"US"}</code>; a complete single-line string is still accepted. Required by address-verification services (for example, <code>idn_residential_identity_card</code> needs the street address and the postal code). A request without an address returns <code>400</code> with <code>fields_required_by</code>; when a service defines address requirements, missing parts return <code>400</code> with <code>address_fields_required_by</code>. Both are refused before any lookup and are not billed.
    *
    * <p>One of: {@code Variant1}, {@code String}. Check with the {@code is...}
    * methods and read with the {@code as...} methods.
