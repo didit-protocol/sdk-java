@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.84.0](https://github.com/didit-protocol/sdk-java/compare/v1.83.0...v1.84.0) (2026-12-23)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-23 ([52be0a1](https://github.com/didit-protocol/sdk-java/commit/52be0a11142020fe2b56735a25e03312d10b1afe))
+
+
+### API changes that can break typed code
+
+* **spec:** `POST /v3/id-verification/` response `id_verification.barcodes[].data_raw`: removed ([52be0a1](https://github.com/didit-protocol/sdk-java/commit/52be0a11142020fe2b56735a25e03312d10b1afe))
+
 ## [1.83.0](https://github.com/didit-protocol/sdk-java/compare/v1.82.0...v1.83.0) (2026-12-23)
 
 
