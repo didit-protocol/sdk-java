@@ -2345,7 +2345,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
       }
 
       /**
-       * Extra context for some risks (e.g. <code>POSSIBLE_DUPLICATED_USER</code> includes <code>duplicated_session_id</code>); <code>null</code> for most. <code>DOCUMENT_SIDES_MISMATCH</code> carries <code>{"front_back_holder_names_differ": true}</code> when the names printed on the two sides share no word; that evidence never contains either name. <code>DATA_INCONSISTENT</code> carries <code>mismatched_fields</code> (the field names) and what each side printed under <code>front</code> and <code>back</code>.
+       * Extra context for some risks; <code>null</code> for most. <code>DOCUMENT_SIDES_MISMATCH</code> carries <code>{"front_back_holder_names_differ": true}</code> when the names printed on the two sides share no word; that evidence never contains either name. <code>DATA_INCONSISTENT</code> carries <code>mismatched_fields</code> (the field names) and what each side printed under <code>front</code> and <code>back</code>. <code>POSSIBLE_DUPLICATED_USER</code> carries <code>{duplicated_session_id, duplicated_session_number, api_service}</code>, the one duplicate session named: a session that was <code>Approved</code> when the check ran if there is one, otherwise the most recent. Reports saved before this change (December 2026) always name the most recent.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -2418,7 +2418,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
         }
 
         /**
-         * Extra context for some risks (e.g. <code>POSSIBLE_DUPLICATED_USER</code> includes <code>duplicated_session_id</code>); <code>null</code> for most. <code>DOCUMENT_SIDES_MISMATCH</code> carries <code>{"front_back_holder_names_differ": true}</code> when the names printed on the two sides share no word; that evidence never contains either name. <code>DATA_INCONSISTENT</code> carries <code>mismatched_fields</code> (the field names) and what each side printed under <code>front</code> and <code>back</code>.
+         * Extra context for some risks; <code>null</code> for most. <code>DOCUMENT_SIDES_MISMATCH</code> carries <code>{"front_back_holder_names_differ": true}</code> when the names printed on the two sides share no word; that evidence never contains either name. <code>DATA_INCONSISTENT</code> carries <code>mismatched_fields</code> (the field names) and what each side printed under <code>front</code> and <code>back</code>. <code>POSSIBLE_DUPLICATED_USER</code> carries <code>{duplicated_session_id, duplicated_session_number, api_service}</code>, the one duplicate session named: a session that was <code>Approved</code> when the check ran if there is one, otherwise the most recent. Reports saved before this change (December 2026) always name the most recent.
          *
          * @param additionalData the value, or {@code null} to send JSON null
          * @return this builder

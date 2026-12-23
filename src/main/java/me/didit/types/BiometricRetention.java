@@ -52,7 +52,7 @@ public final class BiometricRetention extends JsonModel {
   }
 
   /**
-   * Codes of the US states whose biometric rules set a deletion limit for this person (<code>US</code> when the state is unknown). Empty when none applies.
+   * Codes of the US states whose biometric rules set a deletion limit for this person (<code>US</code> when the state is unknown). Empty when none applies. More than one can be listed, and the shortest limit among them applies to <code>deletes_at</code>. Each of these counts: <code>user_state</code>; the US address in <code>expected_details</code>, when no <code>user_state</code> is sent or <code>biometric_consent</code> is sent; the person's IP; and the state that issued the ID document. The IP, the ID document and an address on its own count only when the workflow captures a face. A document read by the ID Verification API also counts when its request is saved (<code>save_api_request</code>), for everything with the same <code>vendor_data</code>.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -85,7 +85,7 @@ public final class BiometricRetention extends JsonModel {
     }
 
     /**
-     * Codes of the US states whose biometric rules set a deletion limit for this person (<code>US</code> when the state is unknown). Empty when none applies.
+     * Codes of the US states whose biometric rules set a deletion limit for this person (<code>US</code> when the state is unknown). Empty when none applies. More than one can be listed, and the shortest limit among them applies to <code>deletes_at</code>. Each of these counts: <code>user_state</code>; the US address in <code>expected_details</code>, when no <code>user_state</code> is sent or <code>biometric_consent</code> is sent; the person's IP; and the state that issued the ID document. The IP, the ID document and an address on its own count only when the workflow captures a face. A document read by the ID Verification API also counts when its request is saved (<code>save_api_request</code>), for everything with the same <code>vendor_data</code>.
      *
      * @param jurisdictions the value
      * @return this builder
