@@ -114,7 +114,7 @@ public final class BankLinkCreateRequest extends JsonModel {
   }
 
   /**
-   * What to read. <code>accounts</code> is always included: name, type, currency, identifiers and the holder name where the bank shares it. Default <code>["accounts"]</code>.
+   * What to read. <code>accounts</code> is always included: name, type, currency, identifiers and the holder name where the bank shares it. Default <code>["accounts"]</code>. On routes where balances are fetched only on explicit on-demand refresh, ongoing links require <code>transactions</code> in <code>data</code> (one-time reads do not). Requesting <code>access: ongoing</code> without <code>transactions</code> on such a route is refused during bank sign-in unless <code>allow_one_time_fallback: true</code> is set, in which case the person can confirm and complete a one-time read instead.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -254,7 +254,7 @@ public final class BankLinkCreateRequest extends JsonModel {
   }
 
   /**
-   * When the bank or the person grants less data than the link required (a data scope or an account), complete the link and charge only what was granted. Otherwise the link ends <code>failed</code> with <code>reduced_grant</code> and nothing is charged. A shorter history than asked for is never a reduced grant: the link completes and <code>history_coverage</code> reports what was obtained. A bank that does not finish making accounts available in time after sign-in is also not a reduced grant: the link stays <code>opened</code> with a retryable <code>bank_unavailable</code> error so the person can try again (and ends <code>failed</code> with <code>bank_unavailable</code> if retries are exhausted).
+   * When the bank or the person grants less data than the link required (a data scope or an account), complete the link and charge only what was granted. Otherwise the link ends <code>failed</code> with <code>reduced_grant</code> and nothing is charged. A shorter history than asked for is never a reduced grant: the link completes and <code>history_coverage</code> reports what was obtained. A bank that does not finish making accounts available in time after sign-in is also not a reduced grant: the link stays <code>opened</code> with a retryable <code>bank_unavailable</code> error so the person can try again (and ends <code>failed</code> with <code>bank_unavailable</code> if retries are exhausted). Exception: on routes where balances are fetched only on explicit on-demand refresh, ongoing access requires <code>transactions</code>; if the bank withholds <code>transactions</code> during an ongoing connect or renewal link, the link ends <code>failed</code> with <code>reduced_grant</code> even when <code>accept_reduced_grant: true</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -357,7 +357,7 @@ public final class BankLinkCreateRequest extends JsonModel {
     }
 
     /**
-     * What to read. <code>accounts</code> is always included: name, type, currency, identifiers and the holder name where the bank shares it. Default <code>["accounts"]</code>.
+     * What to read. <code>accounts</code> is always included: name, type, currency, identifiers and the holder name where the bank shares it. Default <code>["accounts"]</code>. On routes where balances are fetched only on explicit on-demand refresh, ongoing links require <code>transactions</code> in <code>data</code> (one-time reads do not). Requesting <code>access: ongoing</code> without <code>transactions</code> on such a route is refused during bank sign-in unless <code>allow_one_time_fallback: true</code> is set, in which case the person can confirm and complete a one-time read instead.
      *
      * @param data the value
      * @return this builder
@@ -497,7 +497,7 @@ public final class BankLinkCreateRequest extends JsonModel {
     }
 
     /**
-     * When the bank or the person grants less data than the link required (a data scope or an account), complete the link and charge only what was granted. Otherwise the link ends <code>failed</code> with <code>reduced_grant</code> and nothing is charged. A shorter history than asked for is never a reduced grant: the link completes and <code>history_coverage</code> reports what was obtained. A bank that does not finish making accounts available in time after sign-in is also not a reduced grant: the link stays <code>opened</code> with a retryable <code>bank_unavailable</code> error so the person can try again (and ends <code>failed</code> with <code>bank_unavailable</code> if retries are exhausted).
+     * When the bank or the person grants less data than the link required (a data scope or an account), complete the link and charge only what was granted. Otherwise the link ends <code>failed</code> with <code>reduced_grant</code> and nothing is charged. A shorter history than asked for is never a reduced grant: the link completes and <code>history_coverage</code> reports what was obtained. A bank that does not finish making accounts available in time after sign-in is also not a reduced grant: the link stays <code>opened</code> with a retryable <code>bank_unavailable</code> error so the person can try again (and ends <code>failed</code> with <code>bank_unavailable</code> if retries are exhausted). Exception: on routes where balances are fetched only on explicit on-demand refresh, ongoing access requires <code>transactions</code>; if the bank withholds <code>transactions</code> during an ongoing connect or renewal link, the link ends <code>failed</code> with <code>reduced_grant</code> even when <code>accept_reduced_grant: true</code>.
      *
      * @param acceptReducedGrant the value
      * @return this builder

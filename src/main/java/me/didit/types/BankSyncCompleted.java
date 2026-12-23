@@ -125,7 +125,7 @@ public final class BankSyncCompleted extends JsonModel {
   }
 
   /**
-   * Why the run failed as a whole. <code>null</code> when it did not. Errors of single accounts and resources are in <code>results</code>.
+   * Why the run failed as a whole. <code>null</code> when it did not. Errors of single accounts and resources are in <code>results</code>. For paid on-demand refreshes (<code>trigger: "requested"</code>), asynchronous pre-provider admission failures after queueing report <code>refresh_insufficient_balance</code>, <code>refresh_rate_missing</code>, or <code>refresh_billing_channel_unsupported</code> (distinct from synchronous <code>402 insufficient_credits</code>, <code>403 contract_rate_missing</code>, and <code>403 refresh_billing_channel_unsupported</code> refusals) and never pause the active connection. If credits expire or the billing channel changes only after the bank has already accepted the refresh, Didit releases the hold without charging and completes delivery.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -238,7 +238,7 @@ public final class BankSyncCompleted extends JsonModel {
     }
 
     /**
-     * Why the run failed as a whole. <code>null</code> when it did not. Errors of single accounts and resources are in <code>results</code>.
+     * Why the run failed as a whole. <code>null</code> when it did not. Errors of single accounts and resources are in <code>results</code>. For paid on-demand refreshes (<code>trigger: "requested"</code>), asynchronous pre-provider admission failures after queueing report <code>refresh_insufficient_balance</code>, <code>refresh_rate_missing</code>, or <code>refresh_billing_channel_unsupported</code> (distinct from synchronous <code>402 insufficient_credits</code>, <code>403 contract_rate_missing</code>, and <code>403 refresh_billing_channel_unsupported</code> refusals) and never pause the active connection. If credits expire or the billing channel changes only after the bank has already accepted the refresh, Didit releases the hold without charging and completes delivery.
      *
      * @param error the value, or {@code null} to send JSON null
      * @return this builder
