@@ -2560,7 +2560,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
     }
 
     public static final class Barcodes extends JsonModel {
-      private static final Set<String> KNOWN_FIELDS = Set.of("type", "position", "data", "data_raw", "side");
+      private static final Set<String> KNOWN_FIELDS = Set.of("type", "position", "data", "side");
 
       private Barcodes(ObjectNode json, Map<String, List<FileUpload>> files) {
         super(json, files);
@@ -2626,16 +2626,6 @@ public final class IdVerificationVerifyResponse extends JsonModel {
       }
 
       /**
-       * Raw (undecoded) payload, when different.
-       *
-       * @return the value, or empty when the field is absent or null
-       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
-       */
-      public Optional<String> dataRaw() {
-        return Json.optional(json, "data_raw", Conv.STRING);
-      }
-
-      /**
        * <code>front</code> or <code>back</code>.
        *
        * @return the value, or empty when the field is absent or null
@@ -2686,16 +2676,6 @@ public final class IdVerificationVerifyResponse extends JsonModel {
          */
         public Builder data(String data) {
           return set("data", Conv.STRING, data);
-        }
-
-        /**
-         * Raw (undecoded) payload, when different.
-         *
-         * @param dataRaw the value
-         * @return this builder
-         */
-        public Builder dataRaw(String dataRaw) {
-          return set("data_raw", Conv.STRING, dataRaw);
         }
 
         /**
