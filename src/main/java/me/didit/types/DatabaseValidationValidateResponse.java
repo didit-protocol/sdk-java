@@ -1076,7 +1076,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
       }
 
       /**
-       * Extra context for the warning, when available.
+       * Extra context for the warning, when available. On <code>COULD_NOT_PERFORM_DATABASE_VALIDATION</code>, <code>services</code> lists each check that ran without a usable answer, once, and <code>reason</code>, when present, is the warning's <code>long_description</code>. Beside <code>DATABASE_VALIDATION_NO_MATCH</code>, <code>reason</code> gives each listed check's own reason, or else the cause its <code>outcome_code</code> names: <code>INCONCLUSIVE</code>, the search ran but could not confirm or rule out a match; <code>BIOMETRIC_IMAGE_UNUSABLE</code>, the source could not use the submitted data; <code>REGISTRY_UNAVAILABLE</code> or <code>REGISTRY_ERROR</code>, the source did not return a result; <code>INVALID_INPUT</code> or <code>INVALID_DOCUMENT_FORMAT</code>, the source refused the submitted data; a missing or other outcome, the source did not return a definitive result. See [Database Validation warnings](/core-technology/database-validation/database-validation-warnings#which-checks-the-could-not-perform-warning-lists).
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1149,7 +1149,7 @@ public final class DatabaseValidationValidateResponse extends JsonModel {
         }
 
         /**
-         * Extra context for the warning, when available.
+         * Extra context for the warning, when available. On <code>COULD_NOT_PERFORM_DATABASE_VALIDATION</code>, <code>services</code> lists each check that ran without a usable answer, once, and <code>reason</code>, when present, is the warning's <code>long_description</code>. Beside <code>DATABASE_VALIDATION_NO_MATCH</code>, <code>reason</code> gives each listed check's own reason, or else the cause its <code>outcome_code</code> names: <code>INCONCLUSIVE</code>, the search ran but could not confirm or rule out a match; <code>BIOMETRIC_IMAGE_UNUSABLE</code>, the source could not use the submitted data; <code>REGISTRY_UNAVAILABLE</code> or <code>REGISTRY_ERROR</code>, the source did not return a result; <code>INVALID_INPUT</code> or <code>INVALID_DOCUMENT_FORMAT</code>, the source refused the submitted data; a missing or other outcome, the source did not return a definitive result. See [Database Validation warnings](/core-technology/database-validation/database-validation-warnings#which-checks-the-could-not-perform-warning-lists).
          *
          * @param additionalData the value, or {@code null} to send JSON null
          * @return this builder

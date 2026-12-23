@@ -73,7 +73,7 @@ public final class BankConnectionSync extends JsonModel {
   }
 
   /**
-   * <code>true</code> only when <code>initial_status</code> is <code>succeeded</code>: accounts, balances and recent transactions are readable.
+   * <code>true</code> only when <code>initial_status</code> is <code>succeeded</code>: accounts and recent transactions are readable, along with balances on routes that fetch balances automatically (on routes where balances are fetched only on explicit on-demand refresh, balances populate on the first refresh).
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -143,7 +143,7 @@ public final class BankConnectionSync extends JsonModel {
   }
 
   /**
-   * How many live syncs (<code>refresh_connection</code>) are left today within the bank's limit: the tightest budget's <code>remaining</code>. <code>null</code> where the bank sets no limit. Live syncs are included in the monthly price.
+   * How many live syncs (<code>refresh_connection</code>) are left today within the bank's limit: the tightest budget's <code>remaining</code>. <code>null</code> where the bank sets no daily limit. Included in the monthly price in the UK and Europe; optional and billed per refreshed account where on-demand refreshes are priced separately (such as $0.15 per refreshed account in the United States).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -186,7 +186,7 @@ public final class BankConnectionSync extends JsonModel {
     }
 
     /**
-     * <code>true</code> only when <code>initial_status</code> is <code>succeeded</code>: accounts, balances and recent transactions are readable.
+     * <code>true</code> only when <code>initial_status</code> is <code>succeeded</code>: accounts and recent transactions are readable, along with balances on routes that fetch balances automatically (on routes where balances are fetched only on explicit on-demand refresh, balances populate on the first refresh).
      *
      * @param initialComplete the value
      * @return this builder
@@ -256,7 +256,7 @@ public final class BankConnectionSync extends JsonModel {
     }
 
     /**
-     * How many live syncs (<code>refresh_connection</code>) are left today within the bank's limit: the tightest budget's <code>remaining</code>. <code>null</code> where the bank sets no limit. Live syncs are included in the monthly price.
+     * How many live syncs (<code>refresh_connection</code>) are left today within the bank's limit: the tightest budget's <code>remaining</code>. <code>null</code> where the bank sets no daily limit. Included in the monthly price in the UK and Europe; optional and billed per refreshed account where on-demand refreshes are priced separately (such as $0.15 per refreshed account in the United States).
      *
      * @param liveSyncsLeftToday the value, or {@code null} to send JSON null
      * @return this builder

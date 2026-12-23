@@ -93,7 +93,7 @@ public final class BankBalance extends JsonModel {
   }
 
   /**
-   * The <code>reference_date</code> field.
+   * Bank-reported balance reference date (YYYY-MM-DD), where the bank supplies one. For when Didit last fetched balances, read the top-level <code>last_synced_at</code> field on the balances response.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -103,7 +103,7 @@ public final class BankBalance extends JsonModel {
   }
 
   /**
-   * The <code>last_change_at</code> field.
+   * Bank-reported timestamp of the last change to this balance, where the bank supplies one (nullable, and distinct from the top-level <code>last_synced_at</code> fetch timestamp). In the United States, automatic scheduled syncs update transactions only and leave the previous balance snapshot unchanged until you call an optional paid on-demand refresh (when <code>balances</code> is in <code>scopes_granted</code>).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -176,7 +176,7 @@ public final class BankBalance extends JsonModel {
     }
 
     /**
-     * The <code>reference_date</code> field.
+     * Bank-reported balance reference date (YYYY-MM-DD), where the bank supplies one. For when Didit last fetched balances, read the top-level <code>last_synced_at</code> field on the balances response.
      *
      * @param referenceDate the value, or {@code null} to send JSON null
      * @return this builder
@@ -186,7 +186,7 @@ public final class BankBalance extends JsonModel {
     }
 
     /**
-     * The <code>last_change_at</code> field.
+     * Bank-reported timestamp of the last change to this balance, where the bank supplies one (nullable, and distinct from the top-level <code>last_synced_at</code> fetch timestamp). In the United States, automatic scheduled syncs update transactions only and leave the previous balance snapshot unchanged until you call an optional paid on-demand refresh (when <code>balances</code> is in <code>scopes_granted</code>).
      *
      * @param lastChangeAt the value, or {@code null} to send JSON null
      * @return this builder

@@ -72,7 +72,7 @@ public final class BankBalances extends JsonModel {
   }
 
   /**
-   * When the balances were last fetched from the bank.
+   * When the balances were last fetched from the bank, or <code>null</code> when balances have not been fetched yet (for example before the first explicit refresh on connections where balances are fetched only on demand).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -115,7 +115,7 @@ public final class BankBalances extends JsonModel {
     }
 
     /**
-     * When the balances were last fetched from the bank.
+     * When the balances were last fetched from the bank, or <code>null</code> when balances have not been fetched yet (for example before the first explicit refresh on connections where balances are fetched only on demand).
      *
      * @param lastSyncedAt the value, or {@code null} to send JSON null
      * @return this builder
