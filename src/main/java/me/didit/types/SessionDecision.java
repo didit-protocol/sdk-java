@@ -9404,7 +9404,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Additional contextual data about the warning
+       * Additional contextual data about the warning. For a risk the capture's integrity reports raise (<code>FRAME_INJECTION_SUSPECTED</code>, <code>INJECTION_ATTACK_DETECTED</code>, <code>VIRTUAL_CAMERA_DETECTED</code>, <code>EXTERNAL_CAPTURE_DEVICE_DETECTED</code>, <code>SCREEN_CAPTURE_DURING_CAPTURE</code>, and <code>DEVICE_ROOTED_OR_JAILBROKEN</code> or <code>DEVICE_APP_TAMPERED</code> when the app attestation of a capture's report failed) it holds what those reports showed: <code>source</code> (<code>capture_integrity</code>), <code>reasons</code>, <code>captures</code>, <code>platforms</code> and <code>records</code>, at the top of the object or, when another signal raised the warning, under <code>capture_integrity</code>. <code>reasons</code>, <code>captures</code> and <code>platforms</code> each hold at most 32 distinct values. The values of the reports Didit stored come first, oldest first, then those of reports past the session's report limit, which Didit counts without storing them, whatever order the reports arrived in; reasons Didit derived on its own servers are kept before reasons the client reported. A warning keeps the values it already holds when later reports add more. <code>records</code> is the number of reports that raised the risk, stored or not, and is not limited.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -9487,7 +9487,7 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * Additional contextual data about the warning
+         * Additional contextual data about the warning. For a risk the capture's integrity reports raise (<code>FRAME_INJECTION_SUSPECTED</code>, <code>INJECTION_ATTACK_DETECTED</code>, <code>VIRTUAL_CAMERA_DETECTED</code>, <code>EXTERNAL_CAPTURE_DEVICE_DETECTED</code>, <code>SCREEN_CAPTURE_DURING_CAPTURE</code>, and <code>DEVICE_ROOTED_OR_JAILBROKEN</code> or <code>DEVICE_APP_TAMPERED</code> when the app attestation of a capture's report failed) it holds what those reports showed: <code>source</code> (<code>capture_integrity</code>), <code>reasons</code>, <code>captures</code>, <code>platforms</code> and <code>records</code>, at the top of the object or, when another signal raised the warning, under <code>capture_integrity</code>. <code>reasons</code>, <code>captures</code> and <code>platforms</code> each hold at most 32 distinct values. The values of the reports Didit stored come first, oldest first, then those of reports past the session's report limit, which Didit counts without storing them, whatever order the reports arrived in; reasons Didit derived on its own servers are kept before reasons the client reported. A warning keeps the values it already holds when later reports add more. <code>records</code> is the number of reports that raised the risk, stored or not, and is not limited.
          *
          * @param additionalData the value, or {@code null} to send JSON null
          * @return this builder
@@ -14065,7 +14065,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * The <code>additional_data</code> field.
+       * Risk-specific context, or <code>null</code>. For a risk the capture's integrity reports raise (<code>FRAME_INJECTION_SUSPECTED</code>, <code>INJECTION_ATTACK_DETECTED</code>, <code>VIRTUAL_CAMERA_DETECTED</code>, <code>EXTERNAL_CAPTURE_DEVICE_DETECTED</code>, <code>SCREEN_CAPTURE_DURING_CAPTURE</code>, and <code>DEVICE_ROOTED_OR_JAILBROKEN</code> or <code>DEVICE_APP_TAMPERED</code> when the app attestation of a capture's report failed) it holds what those reports showed: <code>source</code> (<code>capture_integrity</code>), <code>reasons</code>, <code>captures</code>, <code>platforms</code> and <code>records</code>, at the top of the object or, when another signal raised the warning, under <code>capture_integrity</code>. <code>reasons</code>, <code>captures</code> and <code>platforms</code> each hold at most 32 distinct values. The values of the reports Didit stored come first, oldest first, then those of reports past the session's report limit, which Didit counts without storing them, whatever order the reports arrived in; reasons Didit derived on its own servers are kept before reasons the client reported. A warning keeps the values it already holds when later reports add more. <code>records</code> is the number of reports that raised the risk, stored or not, and is not limited.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -14148,7 +14148,7 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * The <code>additional_data</code> field.
+         * Risk-specific context, or <code>null</code>. For a risk the capture's integrity reports raise (<code>FRAME_INJECTION_SUSPECTED</code>, <code>INJECTION_ATTACK_DETECTED</code>, <code>VIRTUAL_CAMERA_DETECTED</code>, <code>EXTERNAL_CAPTURE_DEVICE_DETECTED</code>, <code>SCREEN_CAPTURE_DURING_CAPTURE</code>, and <code>DEVICE_ROOTED_OR_JAILBROKEN</code> or <code>DEVICE_APP_TAMPERED</code> when the app attestation of a capture's report failed) it holds what those reports showed: <code>source</code> (<code>capture_integrity</code>), <code>reasons</code>, <code>captures</code>, <code>platforms</code> and <code>records</code>, at the top of the object or, when another signal raised the warning, under <code>capture_integrity</code>. <code>reasons</code>, <code>captures</code> and <code>platforms</code> each hold at most 32 distinct values. The values of the reports Didit stored come first, oldest first, then those of reports past the session's report limit, which Didit counts without storing them, whatever order the reports arrived in; reasons Didit derived on its own servers are kept before reasons the client reported. A warning keeps the values it already holds when later reports add more. <code>records</code> is the number of reports that raised the risk, stored or not, and is not limited.
          *
          * @param additionalData the value, or {@code null} to send JSON null
          * @return this builder
@@ -14636,7 +14636,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * The <code>additional_data</code> field.
+       * Risk-specific context, or <code>null</code>. For a risk the capture's integrity reports raise (<code>FRAME_INJECTION_SUSPECTED</code>, <code>INJECTION_ATTACK_DETECTED</code>, <code>VIRTUAL_CAMERA_DETECTED</code>, <code>EXTERNAL_CAPTURE_DEVICE_DETECTED</code>, <code>SCREEN_CAPTURE_DURING_CAPTURE</code>, and <code>DEVICE_ROOTED_OR_JAILBROKEN</code> or <code>DEVICE_APP_TAMPERED</code> when the app attestation of a capture's report failed) it holds what those reports showed: <code>source</code> (<code>capture_integrity</code>), <code>reasons</code>, <code>captures</code>, <code>platforms</code> and <code>records</code>, at the top of the object or, when another signal raised the warning, under <code>capture_integrity</code>. <code>reasons</code>, <code>captures</code> and <code>platforms</code> each hold at most 32 distinct values. The values of the reports Didit stored come first, oldest first, then those of reports past the session's report limit, which Didit counts without storing them, whatever order the reports arrived in; reasons Didit derived on its own servers are kept before reasons the client reported. A warning keeps the values it already holds when later reports add more. <code>records</code> is the number of reports that raised the risk, stored or not, and is not limited.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -14719,7 +14719,7 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * The <code>additional_data</code> field.
+         * Risk-specific context, or <code>null</code>. For a risk the capture's integrity reports raise (<code>FRAME_INJECTION_SUSPECTED</code>, <code>INJECTION_ATTACK_DETECTED</code>, <code>VIRTUAL_CAMERA_DETECTED</code>, <code>EXTERNAL_CAPTURE_DEVICE_DETECTED</code>, <code>SCREEN_CAPTURE_DURING_CAPTURE</code>, and <code>DEVICE_ROOTED_OR_JAILBROKEN</code> or <code>DEVICE_APP_TAMPERED</code> when the app attestation of a capture's report failed) it holds what those reports showed: <code>source</code> (<code>capture_integrity</code>), <code>reasons</code>, <code>captures</code>, <code>platforms</code> and <code>records</code>, at the top of the object or, when another signal raised the warning, under <code>capture_integrity</code>. <code>reasons</code>, <code>captures</code> and <code>platforms</code> each hold at most 32 distinct values. The values of the reports Didit stored come first, oldest first, then those of reports past the session's report limit, which Didit counts without storing them, whatever order the reports arrived in; reasons Didit derived on its own servers are kept before reasons the client reported. A warning keeps the values it already holds when later reports add more. <code>records</code> is the number of reports that raised the risk, stored or not, and is not limited.
          *
          * @param additionalData the value, or {@code null} to send JSON null
          * @return this builder
