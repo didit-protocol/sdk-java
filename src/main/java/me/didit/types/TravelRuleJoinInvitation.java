@@ -142,7 +142,7 @@ public final class TravelRuleJoinInvitation extends JsonModel {
   }
 
   /**
-   * Sender display name, using the same invitation name as vasp_name.
+   * Resolved display name of the sending company that invited this counterparty, or a neutral phrase ("a Didit customer" / "Didit") when the sender's company name is withheld or no customer stands behind the invitation.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -275,7 +275,7 @@ public final class TravelRuleJoinInvitation extends JsonModel {
     }
 
     /**
-     * Sender display name, using the same invitation name as vasp_name.
+     * Resolved display name of the sending company that invited this counterparty, or a neutral phrase ("a Didit customer" / "Didit") when the sender's company name is withheld or no customer stands behind the invitation.
      *
      * @param senderName the value
      * @return this builder

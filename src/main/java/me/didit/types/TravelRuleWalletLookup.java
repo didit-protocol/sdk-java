@@ -14,7 +14,7 @@ import me.didit.core.JsonModel;
 import me.didit.core.StringEnum;
 
 public final class TravelRuleWalletLookup extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("match", "directory_checked", "entry_id", "vasp_name", "proof_state");
+  private static final Set<String> KNOWN_FIELDS = Set.of("match", "directory_checked", "entry_id", "vasp_name", "vasp_name_confirmed", "proof_state");
 
   private TravelRuleWalletLookup(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -50,7 +50,7 @@ public final class TravelRuleWalletLookup extends JsonModel {
   }
 
   /**
-   * <code>book</code>: the wallet is in your address book (<code>entry_id</code>). <code>didit</code>: exactly one other Didit participant has proven ownership of it (<code>vasp_name</code>, <code>proof_state</code>). <code>ambiguous</code>: more than one other participant has proven it, so nothing about them is returned. <code>none</code>: no match.
+   * <code>book</code>: the wallet is in your address book (<code>entry_id</code>). <code>didit</code>: exactly one other Didit participant has proven ownership of it (<code>proof_state</code>). <code>vasp_name</code> and <code>vasp_name_confirmed</code> come with it only when Didit can show that company's name. <code>ambiguous</code>: more than one other participant has proven it, so nothing about them is returned. <code>none</code>: no match.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -80,13 +80,23 @@ public final class TravelRuleWalletLookup extends JsonModel {
   }
 
   /**
-   * Legal name of the participant that proved the wallet. Only with <code>match: didit</code>.
+   * Company name of the participant that proved the wallet. Only with <code>match: didit</code> when Didit can display a company name; omitted when the name is withheld.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
    */
   public Optional<String> vaspName() {
     return Json.optional(json, "vasp_name", Conv.STRING);
+  }
+
+  /**
+   * Whether Didit confirmed <code>vasp_name</code> (<code>true</code>) or the participant supplied it (<code>false</code>). Only present alongside <code>vasp_name</code>.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> vaspNameConfirmed() {
+    return Json.optional(json, "vasp_name_confirmed", Conv.BOOLEAN);
   }
 
   /**
@@ -113,7 +123,7 @@ public final class TravelRuleWalletLookup extends JsonModel {
     }
 
     /**
-     * <code>book</code>: the wallet is in your address book (<code>entry_id</code>). <code>didit</code>: exactly one other Didit participant has proven ownership of it (<code>vasp_name</code>, <code>proof_state</code>). <code>ambiguous</code>: more than one other participant has proven it, so nothing about them is returned. <code>none</code>: no match.
+     * <code>book</code>: the wallet is in your address book (<code>entry_id</code>). <code>didit</code>: exactly one other Didit participant has proven ownership of it (<code>proof_state</code>). <code>vasp_name</code> and <code>vasp_name_confirmed</code> come with it only when Didit can show that company's name. <code>ambiguous</code>: more than one other participant has proven it, so nothing about them is returned. <code>none</code>: no match.
      *
      * @param match the value
      * @return this builder
@@ -143,13 +153,23 @@ public final class TravelRuleWalletLookup extends JsonModel {
     }
 
     /**
-     * Legal name of the participant that proved the wallet. Only with <code>match: didit</code>.
+     * Company name of the participant that proved the wallet. Only with <code>match: didit</code> when Didit can display a company name; omitted when the name is withheld.
      *
      * @param vaspName the value
      * @return this builder
      */
     public Builder vaspName(String vaspName) {
       return set("vasp_name", Conv.STRING, vaspName);
+    }
+
+    /**
+     * Whether Didit confirmed <code>vasp_name</code> (<code>true</code>) or the participant supplied it (<code>false</code>). Only present alongside <code>vasp_name</code>.
+     *
+     * @param vaspNameConfirmed the value
+     * @return this builder
+     */
+    public Builder vaspNameConfirmed(boolean vaspNameConfirmed) {
+      return set("vasp_name_confirmed", Conv.BOOLEAN, vaspNameConfirmed);
     }
 
     /**
@@ -181,7 +201,7 @@ public final class TravelRuleWalletLookup extends JsonModel {
   }
 
   /**
-   * <code>book</code>: the wallet is in your address book (<code>entry_id</code>). <code>didit</code>: exactly one other Didit participant has proven ownership of it (<code>vasp_name</code>, <code>proof_state</code>). <code>ambiguous</code>: more than one other participant has proven it, so nothing about them is returned. <code>none</code>: no match.
+   * <code>book</code>: the wallet is in your address book (<code>entry_id</code>). <code>didit</code>: exactly one other Didit participant has proven ownership of it (<code>proof_state</code>). <code>vasp_name</code> and <code>vasp_name_confirmed</code> come with it only when Didit can show that company's name. <code>ambiguous</code>: more than one other participant has proven it, so nothing about them is returned. <code>none</code>: no match.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */

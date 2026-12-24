@@ -82,7 +82,7 @@ public final class TravelRuleMessageAttachment extends JsonModel {
   }
 
   /**
-   * Who attached it. In the pickup portal, a file you sent shows your VASP name, never the person or API key behind it.
+   * Who attached it. On the public pickup portal, a file from the sending VASP shows that company's name, never the person or API key behind it, or an empty string when its company name is withheld.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -155,7 +155,7 @@ public final class TravelRuleMessageAttachment extends JsonModel {
     }
 
     /**
-     * Who attached it. In the pickup portal, a file you sent shows your VASP name, never the person or API key behind it.
+     * Who attached it. On the public pickup portal, a file from the sending VASP shows that company's name, never the person or API key behind it, or an empty string when its company name is withheld.
      *
      * @param uploadedBy the value, or {@code null} to send JSON null
      * @return this builder
