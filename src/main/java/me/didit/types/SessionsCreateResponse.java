@@ -16,7 +16,7 @@ import me.didit.core.StringEnum;
 import org.jspecify.annotations.Nullable;
 
 public final class SessionsCreateResponse extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("session_id", "session_number", "session_token", "url", "vendor_data", "metadata", "tags", "expires_at", "status", "callback", "workflow_id", "workflow_version", "signers");
+  private static final Set<String> KNOWN_FIELDS = Set.of("session_id", "reused", "session_number", "session_token", "url", "vendor_data", "metadata", "tags", "expires_at", "status", "callback", "workflow_id", "workflow_version", "signers");
 
   private SessionsCreateResponse(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -62,6 +62,16 @@ public final class SessionsCreateResponse extends JsonModel {
   }
 
   /**
+   * True when Didit returned an eligible existing User Verification session. False for a new session.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> reused() {
+    return Json.optional(json, "reused", Conv.BOOLEAN);
+  }
+
+  /**
    * Sequential, human-friendly number assigned to the session inside your application. Useful for support and dashboards.
    *
    * @return the value
@@ -102,7 +112,7 @@ public final class SessionsCreateResponse extends JsonModel {
   }
 
   /**
-   * Arbitrary JSON payload you stored with the session at creation time. Echoed back verbatim — whatever JSON value you sent (object, string, number, array) is returned as-is, though a JSON object is recommended. Not shown to the end user. Always present in responses; <code>null</code> when not provided at creation time.
+   * Current session metadata, or <code>null</code> if unset. A retry preserves changes that workflow actions made to protected values, even when you resend their original values. Not shown to the end user.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -142,7 +152,7 @@ public final class SessionsCreateResponse extends JsonModel {
   }
 
   /**
-   * Final redirect URL the user is sent to after completing the flow. Didit appends <code>?verificationSessionId={session_id}&amp;status={status}</code> to this URL. Falls back to the workflow's configured callback URL when not provided in the request; <code>null</code> when neither is set. When the application has allowed domains and this URL is a web URL outside them (for example a workflow default set before the list changed), the hosted flow does not redirect the user to it.
+   * Final redirect URL the user is sent to after completing the flow. Didit appends <code>?verificationSessionId={session_id}&amp;status={status}</code> to this URL. On creation, defaults to the workflow callback or <code>null</code>. Omitting it on reuse keeps the existing callback. When the application has allowed domains and this URL is a web URL outside them (for example a workflow default set before the list changed), the hosted flow does not redirect the user to it.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -205,6 +215,16 @@ public final class SessionsCreateResponse extends JsonModel {
     }
 
     /**
+     * True when Didit returned an eligible existing User Verification session. False for a new session.
+     *
+     * @param reused the value
+     * @return this builder
+     */
+    public Builder reused(boolean reused) {
+      return set("reused", Conv.BOOLEAN, reused);
+    }
+
+    /**
      * Sequential, human-friendly number assigned to the session inside your application. Useful for support and dashboards.
      *
      * @param sessionNumber the value
@@ -245,7 +265,7 @@ public final class SessionsCreateResponse extends JsonModel {
     }
 
     /**
-     * Arbitrary JSON payload you stored with the session at creation time. Echoed back verbatim — whatever JSON value you sent (object, string, number, array) is returned as-is, though a JSON object is recommended. Not shown to the end user. Always present in responses; <code>null</code> when not provided at creation time.
+     * Current session metadata, or <code>null</code> if unset. A retry preserves changes that workflow actions made to protected values, even when you resend their original values. Not shown to the end user.
      *
      * @param metadata the value
      * @return this builder
@@ -285,7 +305,7 @@ public final class SessionsCreateResponse extends JsonModel {
     }
 
     /**
-     * Final redirect URL the user is sent to after completing the flow. Didit appends <code>?verificationSessionId={session_id}&amp;status={status}</code> to this URL. Falls back to the workflow's configured callback URL when not provided in the request; <code>null</code> when neither is set. When the application has allowed domains and this URL is a web URL outside them (for example a workflow default set before the list changed), the hosted flow does not redirect the user to it.
+     * Final redirect URL the user is sent to after completing the flow. Didit appends <code>?verificationSessionId={session_id}&amp;status={status}</code> to this URL. On creation, defaults to the workflow callback or <code>null</code>. Omitting it on reuse keeps the existing callback. When the application has allowed domains and this URL is a web URL outside them (for example a workflow default set before the list changed), the hosted flow does not redirect the user to it.
      *
      * @param callback the value, or {@code null} to send JSON null
      * @return this builder
