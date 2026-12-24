@@ -198,14 +198,14 @@ public final class SessionsSignaturesResource {
   /**
    * Download a signature image
    *
-   * <p>Download the signature or initials a signer applied to a field, as PNG. Use the <code>image_url</code> of the field in <code>signatures[].documents[].fields[]</code>. Your custom-access API key needs <b>Sessions</b> read, <b>Media</b> read and <b>Decisions</b> read.
+   * <p>Download the signature or initials a signer applied to a field, as PNG. Use the <code>image_file</code> of the field in <code>signatures[].documents[].fields[]</code>. Your custom-access API key needs <b>Sessions</b> read, <b>Media</b> read and <b>Decisions</b> read.
    *
    * <p>{@code GET /v3/session/{sessionId}/signatures/{nodeId}/fields/{fieldId}/image/}
    * <p>Returns the file; close the {@link me.didit.core.BinaryResponse} when you stream it.
    *
    * @param sessionId The User Verification (KYC) or Business Verification (KYB) session.
    * @param nodeId The E-signature step: `node_id` of the item in `signatures[]`.
-   * @param fieldId The field on this signer's copy, as in the field's `image_url`.
+   * @param fieldId The field on this signer's copy, as in the field's `image_file`.
    * @param options per-request options that override the client options
    * @return the response body
    */
