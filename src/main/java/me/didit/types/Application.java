@@ -16,7 +16,7 @@ import me.didit.core.StringEnum;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Full application record. <code>uuid</code>, <code>client_id</code>, and <code>api_key</code> never change after creation. <code>data_location</code> doesn't either, except once on the live application created with your organization, before it is used (see the update request).
+ * Full application record. <code>uuid</code>, <code>client_id</code>, and the application's own <code>api_key</code> never change after creation. A connected app reads a short-lived key in <code>api_key</code> instead (see <code>api_key</code>). <code>data_location</code> doesn't either, except once on the live application created with your organization, before it is used (see the update request).
  */
 public final class Application extends JsonModel {
   private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "name", "client_id", "api_key", "website_url", "redirect_uris", "terms_url", "privacy_url", "description", "created_at", "data_location", "products", "mode", "initiate_login_uri");
@@ -86,6 +86,8 @@ public final class Application extends JsonModel {
 
   /**
    * Long-lived secret (also called <code>client_secret</code>). Use as the <code>x-api-key</code> header for every call to <code>https://verification.didit.me/v3/...</code> (sessions, workflows, AML, etc.). Treat as a credential; never expose client-side. New keys start with <code>sk_live_</code> (live application) or <code>sk_test_</code> (sandbox application), followed by 43 URL-safe characters (letters, digits, <code>-</code> and <code>_</code>). Keys created before this format have no prefix and keep working unchanged. For 72 hours after you recovered your account, list, retrieve and update return an empty string here instead of the key.
+   *
+   * <p><b>Connected apps.</b> When the caller is a connected app (a "Log in with Didit" grant, <code>token_use</code> <code>mcp</code>), this field carries a short-lived key made for that connection, starting with <code>didit_cak_</code>. It works as <code>x-api-key</code> on the verification API for at most 60 seconds, and never longer than the access token it was read with: it ends when that token is refreshed or revoked. It holds only what your role allows within the scopes you approved, and it stops working as soon as the app is disconnected or you lose access to the organization or the application. When the connection cannot receive a key, the field is an empty string. Read it each time you need it, use it straight away, and never store it. Console sessions and programmatic sign-in tokens read the application's own key.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -239,6 +241,8 @@ public final class Application extends JsonModel {
 
     /**
      * Long-lived secret (also called <code>client_secret</code>). Use as the <code>x-api-key</code> header for every call to <code>https://verification.didit.me/v3/...</code> (sessions, workflows, AML, etc.). Treat as a credential; never expose client-side. New keys start with <code>sk_live_</code> (live application) or <code>sk_test_</code> (sandbox application), followed by 43 URL-safe characters (letters, digits, <code>-</code> and <code>_</code>). Keys created before this format have no prefix and keep working unchanged. For 72 hours after you recovered your account, list, retrieve and update return an empty string here instead of the key.
+     *
+     * <p><b>Connected apps.</b> When the caller is a connected app (a "Log in with Didit" grant, <code>token_use</code> <code>mcp</code>), this field carries a short-lived key made for that connection, starting with <code>didit_cak_</code>. It works as <code>x-api-key</code> on the verification API for at most 60 seconds, and never longer than the access token it was read with: it ends when that token is refreshed or revoked. It holds only what your role allows within the scopes you approved, and it stops working as soon as the app is disconnected or you lose access to the organization or the application. When the connection cannot receive a key, the field is an empty string. Read it each time you need it, use it straight away, and never store it. Console sessions and programmatic sign-in tokens read the application's own key.
      *
      * @param apiKey the value
      * @return this builder

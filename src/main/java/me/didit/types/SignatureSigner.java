@@ -172,7 +172,7 @@ public final class SignatureSigner extends JsonModel {
   }
 
   /**
-   * The session link with <code>?signer={token}</code>. This signer's link only. Not returned to an API key without <b>Sessions</b> write access.
+   * The session link with <code>?signer={token}</code>. This signer's link only. Not returned to an API key without <b>Sessions</b> write access, except a connected app's key with <code>can_create_sessions: true</code>, which receives it for each co-signer its request created.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -315,7 +315,7 @@ public final class SignatureSigner extends JsonModel {
     }
 
     /**
-     * The session link with <code>?signer={token}</code>. This signer's link only. Not returned to an API key without <b>Sessions</b> write access.
+     * The session link with <code>?signer={token}</code>. This signer's link only. Not returned to an API key without <b>Sessions</b> write access, except a connected app's key with <code>can_create_sessions: true</code>, which receives it for each co-signer its request created.
      *
      * @param signingUrl the value
      * @return this builder
