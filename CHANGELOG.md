@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.86.0](https://github.com/didit-protocol/sdk-java/compare/v1.85.0...v1.86.0) (2026-12-24)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-24 ([c9ace09](https://github.com/didit-protocol/sdk-java/commit/c9ace09bdc10e575b6358a3e3894060693067288))
+
+
+### API changes that can break typed code
+
+* **spec:** `GET /v3/session/{sessionId}/decision/` response `signatures[].documents[].fields[].value_unavailable_reason`: enum value "source_empty" removed ([c9ace09](https://github.com/didit-protocol/sdk-java/commit/c9ace09bdc10e575b6358a3e3894060693067288))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/` response `signatures[].documents[].fields[].value_unavailable_reason`: enum value "source_empty" removed ([c9ace09](https://github.com/didit-protocol/sdk-java/commit/c9ace09bdc10e575b6358a3e3894060693067288))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/validate/` response `signatures[].documents[].fields[].value_unavailable_reason`: enum value "source_empty" removed ([c9ace09](https://github.com/didit-protocol/sdk-java/commit/c9ace09bdc10e575b6358a3e3894060693067288))
+* **spec:** `POST /v3/session/{sessionId}/signatures/{nodeId}/void/` response `signatures[].documents[].fields[].value_unavailable_reason`: enum value "source_empty" removed ([c9ace09](https://github.com/didit-protocol/sdk-java/commit/c9ace09bdc10e575b6358a3e3894060693067288))
+* **spec:** `POST /v3/session/import-shared/` response `signatures[].documents[].fields[].value_unavailable_reason`: enum value "source_empty" removed ([c9ace09](https://github.com/didit-protocol/sdk-java/commit/c9ace09bdc10e575b6358a3e3894060693067288))
+
 ## [1.85.0](https://github.com/didit-protocol/sdk-java/compare/v1.84.0...v1.85.0) (2026-12-23)
 
 
