@@ -82,7 +82,7 @@ public final class TravelRuleMessage extends JsonModel {
   }
 
   /**
-   * Who wrote it on its own side: a console user's email or an API key label, or the other VASP's name.
+   * Who wrote it on its own side: a console user's email or an API key label, or the other VASP's name. On the public pickup portal, a message from the sending VASP carries that company's name instead of the person or API key, or an empty string when its company name is withheld.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -195,7 +195,7 @@ public final class TravelRuleMessage extends JsonModel {
     }
 
     /**
-     * Who wrote it on its own side: a console user's email or an API key label, or the other VASP's name.
+     * Who wrote it on its own side: a console user's email or an API key label, or the other VASP's name. On the public pickup portal, a message from the sending VASP carries that company's name instead of the person or API key, or an empty string when its company name is withheld.
      *
      * @param author the value
      * @return this builder

@@ -14400,7 +14400,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Face match verification warnings
+     * Face match verification warnings. <code>FACE_MATCH_NOT_COMPUTED</code> with <code>additional_data</code> <code>{"reason": "new_document_not_compared"}</code> means a new document was submitted after this face match and the selfie was not compared with it. The report keeps its <code>status</code> and <code>score</code>, and only the session is affected: it resolves to <code>In Review</code> where it would have been <code>Approved</code>, and <code>face_match_not_computed_action</code> does not apply. A session that is <code>In Review</code> for another reason carries the warning too, and one that is <code>Declined</code> for another reason stays <code>Declined</code>.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -14493,7 +14493,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Face match verification warnings
+       * Face match verification warnings. <code>FACE_MATCH_NOT_COMPUTED</code> with <code>additional_data</code> <code>{"reason": "new_document_not_compared"}</code> means a new document was submitted after this face match and the selfie was not compared with it. The report keeps its <code>status</code> and <code>score</code>, and only the session is affected: it resolves to <code>In Review</code> where it would have been <code>Approved</code>, and <code>face_match_not_computed_action</code> does not apply. A session that is <code>In Review</code> for another reason carries the warning too, and one that is <code>Declined</code> for another reason stays <code>Declined</code>.
        *
        * @param warnings the value
        * @return this builder
@@ -36615,7 +36615,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * <code>not_required</code>; <code>pending</code> (required and not given: the person has not answered yet, or <code>reason</code> says why it was not collected); <code>given</code>; <code>declined</code> (the person declined and the session ended as <code>Declined</code>); <code>alternative_selected</code> (Quebec only: the person chose the verification that uses no biometrics, <code>verification_mode</code> is <code>non_biometric_alternative</code>, and the session's face data was deleted. The session goes to <code>In Review</code> for a person to decide; this value stays after they do, so read the session's own <code>status</code> for the outcome).
+     * <code>not_required</code>; <code>pending</code> (required and not given: the person has not answered yet, or <code>reason</code> says why it was not collected. A finished session can still say so: when a selfie was taken before the need was known and the person never answered, the session goes to <code>In Review</code> instead of <code>Approved</code>); <code>given</code>; <code>declined</code> (the person declined and the session ended as <code>Declined</code>); <code>alternative_selected</code> (Quebec only: the person chose the verification that uses no biometrics, <code>verification_mode</code> is <code>non_biometric_alternative</code>, and the session's face data was deleted. The session goes to <code>In Review</code> for a person to decide; this value stays after they do, so read the session's own <code>status</code> for the outcome).
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -36918,7 +36918,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * <code>not_required</code>; <code>pending</code> (required and not given: the person has not answered yet, or <code>reason</code> says why it was not collected); <code>given</code>; <code>declined</code> (the person declined and the session ended as <code>Declined</code>); <code>alternative_selected</code> (Quebec only: the person chose the verification that uses no biometrics, <code>verification_mode</code> is <code>non_biometric_alternative</code>, and the session's face data was deleted. The session goes to <code>In Review</code> for a person to decide; this value stays after they do, so read the session's own <code>status</code> for the outcome).
+       * <code>not_required</code>; <code>pending</code> (required and not given: the person has not answered yet, or <code>reason</code> says why it was not collected. A finished session can still say so: when a selfie was taken before the need was known and the person never answered, the session goes to <code>In Review</code> instead of <code>Approved</code>); <code>given</code>; <code>declined</code> (the person declined and the session ended as <code>Declined</code>); <code>alternative_selected</code> (Quebec only: the person chose the verification that uses no biometrics, <code>verification_mode</code> is <code>non_biometric_alternative</code>, and the session's face data was deleted. The session goes to <code>In Review</code> for a person to decide; this value stays after they do, so read the session's own <code>status</code> for the outcome).
        *
        * @param status the value
        * @return this builder
@@ -37258,7 +37258,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * <code>not_required</code>; <code>pending</code> (required and not given: the person has not answered yet, or <code>reason</code> says why it was not collected); <code>given</code>; <code>declined</code> (the person declined and the session ended as <code>Declined</code>); <code>alternative_selected</code> (Quebec only: the person chose the verification that uses no biometrics, <code>verification_mode</code> is <code>non_biometric_alternative</code>, and the session's face data was deleted. The session goes to <code>In Review</code> for a person to decide; this value stays after they do, so read the session's own <code>status</code> for the outcome).
+     * <code>not_required</code>; <code>pending</code> (required and not given: the person has not answered yet, or <code>reason</code> says why it was not collected. A finished session can still say so: when a selfie was taken before the need was known and the person never answered, the session goes to <code>In Review</code> instead of <code>Approved</code>); <code>given</code>; <code>declined</code> (the person declined and the session ended as <code>Declined</code>); <code>alternative_selected</code> (Quebec only: the person chose the verification that uses no biometrics, <code>verification_mode</code> is <code>non_biometric_alternative</code>, and the session's face data was deleted. The session goes to <code>In Review</code> for a person to decide; this value stays after they do, so read the session's own <code>status</code> for the outcome).
      *
      * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
      */

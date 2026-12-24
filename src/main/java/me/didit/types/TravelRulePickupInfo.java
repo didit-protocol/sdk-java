@@ -18,7 +18,7 @@ import me.didit.core.StringEnum;
  * The pending exchange behind an emailed pickup link, as the counterparty's response page shows it.
  */
 public final class TravelRulePickupInfo extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("reference", "requested_at", "originator_vasp_name", "originator_vasp_lei", "recipient_vasp_name", "language", "amount", "currency", "fiat_amount", "fiat_currency", "chain", "beneficiary_wallet", "status", "ivms_version", "deadline_at", "reminders_sent", "contact", "decline_reasons", "join_invitation", "originator_data", "beneficiary_data", "ivms_request", "data_masked");
+  private static final Set<String> KNOWN_FIELDS = Set.of("reference", "requested_at", "originator_vasp_name", "originator_vasp_name_confirmed", "originator_vasp_lei", "recipient_vasp_name", "language", "amount", "currency", "fiat_amount", "fiat_currency", "chain", "beneficiary_wallet", "status", "ivms_version", "deadline_at", "reminders_sent", "contact", "decline_reasons", "join_invitation", "originator_data", "beneficiary_data", "ivms_request", "data_masked");
 
   private TravelRulePickupInfo(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -74,7 +74,7 @@ public final class TravelRulePickupInfo extends JsonModel {
   }
 
   /**
-   * The <code>originator_vasp_name</code> field.
+   * Company name of the sending VASP, or empty when withheld.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -84,7 +84,17 @@ public final class TravelRulePickupInfo extends JsonModel {
   }
 
   /**
-   * The <code>originator_vasp_lei</code> field.
+   * Whether Didit confirmed <code>originator_vasp_name</code> (<code>true</code>) or the sender supplied it (<code>false</code>). Only present when <code>originator_vasp_name</code> is non-empty.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Boolean> originatorVaspNameConfirmed() {
+    return Json.optional(json, "originator_vasp_name_confirmed", Conv.BOOLEAN);
+  }
+
+  /**
+   * LEI of the sending VASP, or empty when omitted or withheld.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -264,7 +274,7 @@ public final class TravelRulePickupInfo extends JsonModel {
   }
 
   /**
-   * The same request as an IVMS 101 object. Left out while <code>data_masked</code> is true.
+   * The full IVMS 101 request payload. Omitted while <code>data_masked</code> is <code>true</code>; <code>originatingVASP</code> is omitted when the sending VASP's company name is withheld.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -317,7 +327,7 @@ public final class TravelRulePickupInfo extends JsonModel {
     }
 
     /**
-     * The <code>originator_vasp_name</code> field.
+     * Company name of the sending VASP, or empty when withheld.
      *
      * @param originatorVaspName the value
      * @return this builder
@@ -327,7 +337,17 @@ public final class TravelRulePickupInfo extends JsonModel {
     }
 
     /**
-     * The <code>originator_vasp_lei</code> field.
+     * Whether Didit confirmed <code>originator_vasp_name</code> (<code>true</code>) or the sender supplied it (<code>false</code>). Only present when <code>originator_vasp_name</code> is non-empty.
+     *
+     * @param originatorVaspNameConfirmed the value
+     * @return this builder
+     */
+    public Builder originatorVaspNameConfirmed(boolean originatorVaspNameConfirmed) {
+      return set("originator_vasp_name_confirmed", Conv.BOOLEAN, originatorVaspNameConfirmed);
+    }
+
+    /**
+     * LEI of the sending VASP, or empty when omitted or withheld.
      *
      * @param originatorVaspLei the value
      * @return this builder
@@ -507,7 +527,7 @@ public final class TravelRulePickupInfo extends JsonModel {
     }
 
     /**
-     * The same request as an IVMS 101 object. Left out while <code>data_masked</code> is true.
+     * The full IVMS 101 request payload. Omitted while <code>data_masked</code> is <code>true</code>; <code>originatingVASP</code> is omitted when the sending VASP's company name is withheld.
      *
      * @param ivmsRequest the value
      * @return this builder

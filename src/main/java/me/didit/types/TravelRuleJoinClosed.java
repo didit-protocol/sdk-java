@@ -73,7 +73,7 @@ public final class TravelRuleJoinClosed extends JsonModel {
   }
 
   /**
-   * Sender display name. Present only for an expired invitation.
+   * Resolved display name of the sending company for an expired invitation, or a neutral phrase ("a Didit customer" / "Didit") when the sender's company name is withheld or no customer stands behind the invitation.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -126,7 +126,7 @@ public final class TravelRuleJoinClosed extends JsonModel {
     }
 
     /**
-     * Sender display name. Present only for an expired invitation.
+     * Resolved display name of the sending company for an expired invitation, or a neutral phrase ("a Didit customer" / "Didit") when the sender's company name is withheld or no customer stands behind the invitation.
      *
      * @param senderName the value
      * @return this builder
