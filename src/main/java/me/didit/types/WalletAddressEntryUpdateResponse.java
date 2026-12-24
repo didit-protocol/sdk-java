@@ -93,7 +93,7 @@ public final class WalletAddressEntryUpdateResponse extends JsonModel {
   }
 
   /**
-   * Your per-wallet travel address for this wallet: give it to the sending VASP so its TRP inquiry names this wallet. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved.
+   * This travel address identifies a single wallet. Incoming TRP requests are unavailable. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -186,7 +186,7 @@ public final class WalletAddressEntryUpdateResponse extends JsonModel {
     }
 
     /**
-     * Your per-wallet travel address for this wallet: give it to the sending VASP so its TRP inquiry names this wallet. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved.
+     * This travel address identifies a single wallet. Incoming TRP requests are unavailable. Empty for a wallet recorded as another VASP's, while Travel Rule is off, and before your VASP profile is saved.
      *
      * @param receivingTravelAddress the value
      * @return this builder
