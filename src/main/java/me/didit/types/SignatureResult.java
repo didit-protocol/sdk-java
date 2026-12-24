@@ -185,11 +185,14 @@ public final class SignatureResult extends JsonModel {
   }
 
   /**
-   * The signature and initials the signer adopted for signature and initials fields. <code>null</code> until the signer adopts one.
+   * Never returned. Read each signature or initials in <code>documents[].fields[].value</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   *
+   * @deprecated Deprecated by the API.
    */
+  @Deprecated
   public Optional<SignatureResult.AdoptedSignature> adoptedSignature() {
     return Json.optional(json, "adopted_signature", Conv.model(SignatureResult.AdoptedSignature::fromJson));
   }
@@ -568,11 +571,14 @@ public final class SignatureResult extends JsonModel {
     }
 
     /**
-     * The signature and initials the signer adopted for signature and initials fields. <code>null</code> until the signer adopts one.
+     * Never returned. Read each signature or initials in <code>documents[].fields[].value</code>.
      *
      * @param adoptedSignature the value, or {@code null} to send JSON null
      * @return this builder
+     *
+     * @deprecated Deprecated by the API.
      */
+    @Deprecated
     public Builder adoptedSignature(SignatureResult.@Nullable AdoptedSignature adoptedSignature) {
       return setNullable("adopted_signature", Conv.model(SignatureResult.AdoptedSignature::fromJson), adoptedSignature);
     }
@@ -1115,7 +1121,7 @@ public final class SignatureResult extends JsonModel {
     }
 
     /**
-     * How the signer's name was supplied: <code>verified</code> (from the ID checked in the session), <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request).
+     * Simple level only: how the signer's name was supplied. <code>verified</code> (from the ID checked in the session), <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request). Advanced and Qualified signatures always use the verified name and don't return this field.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1198,7 +1204,7 @@ public final class SignatureResult extends JsonModel {
       }
 
       /**
-       * How the signer's name was supplied: <code>verified</code> (from the ID checked in the session), <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request).
+       * Simple level only: how the signer's name was supplied. <code>verified</code> (from the ID checked in the session), <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request). Advanced and Qualified signatures always use the verified name and don't return this field.
        *
        * @param nameSource the value, or {@code null} to send JSON null
        * @return this builder
@@ -1265,7 +1271,7 @@ public final class SignatureResult extends JsonModel {
     }
 
     /**
-     * How the signer's name was supplied: <code>verified</code> (from the ID checked in the session), <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request).
+     * Simple level only: how the signer's name was supplied. <code>verified</code> (from the ID checked in the session), <code>declared</code> (typed by the signer), or <code>sender</code> (given by the sender on a co-signing request). Advanced and Qualified signatures always use the verified name and don't return this field.
      *
      * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
      */
@@ -2223,11 +2229,14 @@ public final class SignatureResult extends JsonModel {
     }
 
     /**
-     * <code>fields</code> for a document with fields, <code>read_and_agree</code> for a document without.
+     * Never returned. <code>fields</code> is empty for a document without fields.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     *
+     * @deprecated Deprecated by the API.
      */
+    @Deprecated
     public Optional<SignatureResult.Documents.Mode> mode() {
       return Json.optional(json, "mode", Conv.enumeration(SignatureResult.Documents.Mode::of));
     }
@@ -2456,11 +2465,14 @@ public final class SignatureResult extends JsonModel {
       }
 
       /**
-       * <code>fields</code> for a document with fields, <code>read_and_agree</code> for a document without.
+       * Never returned. <code>fields</code> is empty for a document without fields.
        *
        * @param mode the value
        * @return this builder
+       *
+       * @deprecated Deprecated by the API.
        */
+      @Deprecated
       public Builder mode(SignatureResult.Documents.Mode mode) {
         return set("mode", Conv.enumeration(SignatureResult.Documents.Mode::of), mode);
       }
@@ -2560,7 +2572,7 @@ public final class SignatureResult extends JsonModel {
     }
 
     /**
-     * <code>fields</code> for a document with fields, <code>read_and_agree</code> for a document without.
+     * Never returned. <code>fields</code> is empty for a document without fields.
      *
      * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
      */
@@ -2852,8 +2864,11 @@ public final class SignatureResult extends JsonModel {
   }
 
   /**
-   * The signature and initials the signer adopted for signature and initials fields. <code>null</code> until the signer adopts one.
+   * Never returned. Read each signature or initials in <code>documents[].fields[].value</code>.
+   *
+   * @deprecated Deprecated by the API.
    */
+  @Deprecated
   public static final class AdoptedSignature extends JsonModel {
     private static final Set<String> KNOWN_FIELDS = Set.of("method", "font", "adopted_at");
 
@@ -2891,7 +2906,7 @@ public final class SignatureResult extends JsonModel {
     }
 
     /**
-     * <code>typed</code>: the verified name in a handwriting style. <code>drawn</code>: drawn with a finger or a mouse.
+     * <code>typed</code> or <code>drawn</code>.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -2934,7 +2949,7 @@ public final class SignatureResult extends JsonModel {
       }
 
       /**
-       * <code>typed</code>: the verified name in a handwriting style. <code>drawn</code>: drawn with a finger or a mouse.
+       * <code>typed</code> or <code>drawn</code>.
        *
        * @param method the value
        * @return this builder
@@ -2979,7 +2994,7 @@ public final class SignatureResult extends JsonModel {
     }
 
     /**
-     * <code>typed</code>: the verified name in a handwriting style. <code>drawn</code>: drawn with a finger or a mouse.
+     * <code>typed</code> or <code>drawn</code>.
      *
      * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
      */

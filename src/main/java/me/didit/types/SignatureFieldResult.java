@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  * A field of a signed document, with its value on this signer's copy. See [Fields](/core-technology/electronic-signature/report-electronic-signature#fields).
  */
 public final class SignatureFieldResult extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("key", "type", "role", "label", "page", "x", "y", "width", "height", "required", "value", "display_value", "value_source", "filled_at", "image_url", "value_unavailable_reason", "prefilled_value");
+  private static final Set<String> KNOWN_FIELDS = Set.of("key", "type", "role", "label", "page", "x", "y", "width", "height", "required", "value", "display_value", "value_source", "filled_at", "image_url", "image_file", "value_unavailable_reason", "prefilled_value");
 
   private SignatureFieldResult(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -155,7 +155,7 @@ public final class SignatureFieldResult extends JsonModel {
   }
 
   /**
-   * A string for <code>text</code>, <code>email</code>, <code>full_name</code>, <code>date_signed</code> and <code>data</code>, a boolean for a <code>checkbox</code>, and <code>true</code> for an applied signature or initials. <code>null</code> when empty, a <code>YYYY-MM-DD</code> string for a <code>date</code> field.
+   * A string for <code>text</code>, <code>email</code>, <code>full_name</code>, <code>date_signed</code> and <code>data</code>, a <code>YYYY-MM-DD</code> string for a <code>date</code> field, and a boolean for a <code>checkbox</code>. For an applied signature or initials, an object: <code>method</code> (<code>typed</code> or <code>drawn</code>), <code>typed_text</code> (the name the signer signs under, or its initials, with single spaces; <code>null</code> when drawn), <code>font</code> (the handwriting style of a typed one, or <code>null</code>), <code>image_sha256</code> and <code>device</code> (<code>phone</code>, <code>tablet</code> or <code>desktop</code>). A typed name is as long as the signer's name. At the Advanced and Qualified levels it is always the verified name. At the Simple level it is verified only when <code>signer.name_source</code> is <code>verified</code>. <code>null</code> when empty.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -165,7 +165,7 @@ public final class SignatureFieldResult extends JsonModel {
   }
 
   /**
-   * The value as stamped on the page: dates in the field's <code>date_format</code>, <code>Yes</code> or <code>No</code> for a checkbox, <code>Signed</code> for a signature or initials.
+   * The value as text: dates in the field's <code>date_format</code>, <code>Checked</code> or <code>Not checked</code> for a checkbox, and the typed name or initials for a typed signature or initials. <code>null</code> for a drawn one.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -175,11 +175,14 @@ public final class SignatureFieldResult extends JsonModel {
   }
 
   /**
-   * Where the value came from: <code>signer</code> (typed, ticked or applied by the signer), <code>identity</code> (the verified ID), <code>contact</code> (the verified email or phone), <code>company</code> (the verified company), <code>session</code> (<code>vendor_data</code>), <code>metadata</code>, <code>api</code> (<code>sign.field_values</code>) or <code>signing_time</code> (the date signed).
+   * Never returned.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   *
+   * @deprecated Deprecated by the API.
    */
+  @Deprecated
   public Optional<SignatureFieldResult.ValueSource> valueSource() {
     return Json.optional(json, "value_source", Conv.enumeration(SignatureFieldResult.ValueSource::of));
   }
@@ -195,17 +198,30 @@ public final class SignatureFieldResult extends JsonModel {
   }
 
   /**
-   * Signature and initials only: the path of the applied image. See [Download a signature image](/sessions-api/electronic-signature/download-field-image).
+   * Never returned. Use <code>image_file</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   *
+   * @deprecated Deprecated by the API.
    */
+  @Deprecated
   public Optional<String> imageUrl() {
     return Json.optional(json, "image_url", Conv.STRING);
   }
 
   /**
-   * <code>source_empty</code> when a pre-filled field had no value in the session and <code>signature_field_data_missing_action</code> let the signer sign anyway.
+   * Signature and initials only: the path of the applied image. See [Download a signature image](/sessions-api/electronic-signature/download-field-image).
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> imageFile() {
+    return Json.optional(json, "image_file", Conv.STRING);
+  }
+
+  /**
+   * Why a field filled by Didit has no value: <code>not_verified</code> (the identity or contact was not verified), <code>not_applicable</code> (a company field on a person's own signature), <code>not_provided</code> (the source has no value) or <code>set_at_confirmation</code> (a signing date before the signer confirms). Otherwise <code>null</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -338,7 +354,7 @@ public final class SignatureFieldResult extends JsonModel {
     }
 
     /**
-     * A string for <code>text</code>, <code>email</code>, <code>full_name</code>, <code>date_signed</code> and <code>data</code>, a boolean for a <code>checkbox</code>, and <code>true</code> for an applied signature or initials. <code>null</code> when empty, a <code>YYYY-MM-DD</code> string for a <code>date</code> field.
+     * A string for <code>text</code>, <code>email</code>, <code>full_name</code>, <code>date_signed</code> and <code>data</code>, a <code>YYYY-MM-DD</code> string for a <code>date</code> field, and a boolean for a <code>checkbox</code>. For an applied signature or initials, an object: <code>method</code> (<code>typed</code> or <code>drawn</code>), <code>typed_text</code> (the name the signer signs under, or its initials, with single spaces; <code>null</code> when drawn), <code>font</code> (the handwriting style of a typed one, or <code>null</code>), <code>image_sha256</code> and <code>device</code> (<code>phone</code>, <code>tablet</code> or <code>desktop</code>). A typed name is as long as the signer's name. At the Advanced and Qualified levels it is always the verified name. At the Simple level it is verified only when <code>signer.name_source</code> is <code>verified</code>. <code>null</code> when empty.
      *
      * @param value the value, or {@code null} to send JSON null
      * @return this builder
@@ -348,7 +364,7 @@ public final class SignatureFieldResult extends JsonModel {
     }
 
     /**
-     * The value as stamped on the page: dates in the field's <code>date_format</code>, <code>Yes</code> or <code>No</code> for a checkbox, <code>Signed</code> for a signature or initials.
+     * The value as text: dates in the field's <code>date_format</code>, <code>Checked</code> or <code>Not checked</code> for a checkbox, and the typed name or initials for a typed signature or initials. <code>null</code> for a drawn one.
      *
      * @param displayValue the value, or {@code null} to send JSON null
      * @return this builder
@@ -358,11 +374,14 @@ public final class SignatureFieldResult extends JsonModel {
     }
 
     /**
-     * Where the value came from: <code>signer</code> (typed, ticked or applied by the signer), <code>identity</code> (the verified ID), <code>contact</code> (the verified email or phone), <code>company</code> (the verified company), <code>session</code> (<code>vendor_data</code>), <code>metadata</code>, <code>api</code> (<code>sign.field_values</code>) or <code>signing_time</code> (the date signed).
+     * Never returned.
      *
      * @param valueSource the value, or {@code null} to send JSON null
      * @return this builder
+     *
+     * @deprecated Deprecated by the API.
      */
+    @Deprecated
     public Builder valueSource(SignatureFieldResult.@Nullable ValueSource valueSource) {
       return setNullable("value_source", Conv.enumeration(SignatureFieldResult.ValueSource::of), valueSource);
     }
@@ -378,17 +397,30 @@ public final class SignatureFieldResult extends JsonModel {
     }
 
     /**
-     * Signature and initials only: the path of the applied image. See [Download a signature image](/sessions-api/electronic-signature/download-field-image).
+     * Never returned. Use <code>image_file</code>.
      *
      * @param imageUrl the value, or {@code null} to send JSON null
      * @return this builder
+     *
+     * @deprecated Deprecated by the API.
      */
+    @Deprecated
     public Builder imageUrl(@Nullable String imageUrl) {
       return setNullable("image_url", Conv.STRING, imageUrl);
     }
 
     /**
-     * <code>source_empty</code> when a pre-filled field had no value in the session and <code>signature_field_data_missing_action</code> let the signer sign anyway.
+     * Signature and initials only: the path of the applied image. See [Download a signature image](/sessions-api/electronic-signature/download-field-image).
+     *
+     * @param imageFile the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder imageFile(@Nullable String imageFile) {
+      return setNullable("image_file", Conv.STRING, imageFile);
+    }
+
+    /**
+     * Why a field filled by Didit has no value: <code>not_verified</code> (the identity or contact was not verified), <code>not_applicable</code> (a company field on a person's own signature), <code>not_provided</code> (the source has no value) or <code>set_at_confirmation</code> (a signing date before the signer confirms). Otherwise <code>null</code>.
      *
      * @param valueUnavailableReason the value, or {@code null} to send JSON null
      * @return this builder
@@ -486,7 +518,7 @@ public final class SignatureFieldResult extends JsonModel {
   }
 
   /**
-   * Where the value came from: <code>signer</code> (typed, ticked or applied by the signer), <code>identity</code> (the verified ID), <code>contact</code> (the verified email or phone), <code>company</code> (the verified company), <code>session</code> (<code>vendor_data</code>), <code>metadata</code>, <code>api</code> (<code>sign.field_values</code>) or <code>signing_time</code> (the date signed).
+   * Never returned.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
@@ -547,15 +579,24 @@ public final class SignatureFieldResult extends JsonModel {
   }
 
   /**
-   * <code>source_empty</code> when a pre-filled field had no value in the session and <code>signature_field_data_missing_action</code> let the signer sign anyway.
+   * Why a field filled by Didit has no value: <code>not_verified</code> (the identity or contact was not verified), <code>not_applicable</code> (a company field on a person's own signature), <code>not_provided</code> (the source has no value) or <code>set_at_confirmation</code> (a signing date before the signer confirms). Otherwise <code>null</code>.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
   public static final class ValueUnavailableReason extends StringEnum {
-    /** The value {@code "source_empty"}. */
-    public static final ValueUnavailableReason SOURCE_EMPTY = new ValueUnavailableReason("source_empty");
+    /** The value {@code "not_verified"}. */
+    public static final ValueUnavailableReason NOT_VERIFIED = new ValueUnavailableReason("not_verified");
 
-    private static final List<ValueUnavailableReason> KNOWN_VALUES = List.of(SOURCE_EMPTY);
+    /** The value {@code "not_applicable"}. */
+    public static final ValueUnavailableReason NOT_APPLICABLE = new ValueUnavailableReason("not_applicable");
+
+    /** The value {@code "not_provided"}. */
+    public static final ValueUnavailableReason NOT_PROVIDED = new ValueUnavailableReason("not_provided");
+
+    /** The value {@code "set_at_confirmation"}. */
+    public static final ValueUnavailableReason SET_AT_CONFIRMATION = new ValueUnavailableReason("set_at_confirmation");
+
+    private static final List<ValueUnavailableReason> KNOWN_VALUES = List.of(NOT_VERIFIED, NOT_APPLICABLE, NOT_PROVIDED, SET_AT_CONFIRMATION);
 
     private ValueUnavailableReason(String value) {
       super(value);
