@@ -3,6 +3,7 @@ package me.didit.types;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  * Session fields of <code>status.updated</code> and <code>data.updated</code>. Optional fields are omitted, never sent as <code>null</code>, when they do not apply. Business (KYB) sessions add <code>business_session_id</code>, <code>session_kind</code> and <code>vendor_business_id</code>.
  */
 public final class SessionWebhookEventData extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("session_id", "business_session_id", "session_kind", "status", "trigger", "workflow_id", "workflow_version", "vendor_data", "vendor_business_id", "metadata", "decision", "resubmit_info", "sandbox_scenario");
+  private static final Set<String> KNOWN_FIELDS = Set.of("session_id", "business_session_id", "session_kind", "status", "trigger", "biometric_retention", "workflow_id", "workflow_version", "vendor_data", "vendor_business_id", "metadata", "decision", "resubmit_info", "sandbox_scenario");
 
   private SessionWebhookEventData(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -101,6 +102,16 @@ public final class SessionWebhookEventData extends JsonModel {
    */
   public Optional<String> trigger() {
     return Json.optional(json, "trigger", Conv.STRING);
+  }
+
+  /**
+   * Only when <code>trigger</code> is <code>biometric_retention</code>: the deletion of the session's live biometric data. Omitted on every other event.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<SessionWebhookEventData.BiometricRetention> biometricRetention() {
+    return Json.optional(json, "biometric_retention", Conv.model(SessionWebhookEventData.BiometricRetention::fromJson));
   }
 
   /**
@@ -244,6 +255,16 @@ public final class SessionWebhookEventData extends JsonModel {
      */
     public Builder trigger(String trigger) {
       return set("trigger", Conv.STRING, trigger);
+    }
+
+    /**
+     * Only when <code>trigger</code> is <code>biometric_retention</code>: the deletion of the session's live biometric data. Omitted on every other event.
+     *
+     * @param biometricRetention the value
+     * @return this builder
+     */
+    public Builder biometricRetention(SessionWebhookEventData.BiometricRetention biometricRetention) {
+      return set("biometric_retention", Conv.model(SessionWebhookEventData.BiometricRetention::fromJson), biometricRetention);
     }
 
     /**
@@ -449,6 +470,138 @@ public final class SessionWebhookEventData extends JsonModel {
     @Override
     public boolean isKnown() {
       return KNOWN_VALUES.contains(this);
+    }
+  }
+
+  /**
+   * Only when <code>trigger</code> is <code>biometric_retention</code>: the deletion of the session's live biometric data. Omitted on every other event.
+   */
+  public static final class BiometricRetention extends JsonModel {
+    private static final Set<String> KNOWN_FIELDS = Set.of("jurisdictions", "deletes_at", "erased_at");
+
+    private BiometricRetention(ObjectNode json, Map<String, List<FileUpload>> files) {
+      super(json, files);
+    }
+
+    /**
+     * Reads a {@code BiometricRetention} from JSON. Unknown fields are kept and readable
+     * through {@link #_additionalProperties()}.
+     *
+     * @param json a JSON object
+     * @return the parsed value
+     */
+    public static BiometricRetention fromJson(JsonNode json) {
+      return new BiometricRetention(Json.copyObject(json), Map.of());
+    }
+
+    /**
+     * Returns an empty builder.
+     *
+     * @return a new builder
+     */
+    public static Builder builder() {
+      return new Builder();
+    }
+
+    /**
+     * Returns a builder holding a copy of every field of this value.
+     *
+     * @return a new builder
+     */
+    public Builder toBuilder() {
+      return new Builder(this);
+    }
+
+    /**
+     * The US states whose biometric rules set the date (<code>US</code> when the state is unknown). Empty when your own retention period set it.
+     *
+     * @return the value
+     * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+     */
+    public List<String> jurisdictions() {
+      return Json.required(json, "jurisdictions", Conv.list(Conv.STRING));
+    }
+
+    /**
+     * The date the deletion was due.
+     *
+     * @return the value
+     * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+     */
+    public OffsetDateTime deletesAt() {
+      return Json.required(json, "deletes_at", Conv.DATE_TIME);
+    }
+
+    /**
+     * When the data was deleted. Later than <code>deletes_at</code> when the deletion was already overdue.
+     *
+     * @return the value
+     * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+     */
+    public OffsetDateTime erasedAt() {
+      return Json.required(json, "erased_at", Conv.DATE_TIME);
+    }
+
+    @Override
+    protected Set<String> knownFields() {
+      return KNOWN_FIELDS;
+    }
+
+    /** Builds a {@link BiometricRetention}. */
+    public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+      private Builder() {}
+
+      private Builder(BiometricRetention from) {
+        super(from);
+      }
+
+      /**
+       * The US states whose biometric rules set the date (<code>US</code> when the state is unknown). Empty when your own retention period set it.
+       *
+       * @param jurisdictions the value
+       * @return this builder
+       */
+      public Builder jurisdictions(List<String> jurisdictions) {
+        return set("jurisdictions", Conv.list(Conv.STRING), jurisdictions);
+      }
+
+      /**
+       * The date the deletion was due.
+       *
+       * @param deletesAt the value
+       * @return this builder
+       */
+      public Builder deletesAt(OffsetDateTime deletesAt) {
+        return set("deletes_at", Conv.DATE_TIME, deletesAt);
+      }
+
+      /**
+       * When the data was deleted. Later than <code>deletes_at</code> when the deletion was already overdue.
+       *
+       * @param erasedAt the value
+       * @return this builder
+       */
+      public Builder erasedAt(OffsetDateTime erasedAt) {
+        return set("erased_at", Conv.DATE_TIME, erasedAt);
+      }
+
+      /**
+       * Builds the value.
+       *
+       * @return a new immutable {@code BiometricRetention}
+       * @throws IllegalStateException when a required field is missing
+       */
+      public BiometricRetention build() {
+        require("jurisdictions", false);
+        require("deletes_at", false);
+        require("erased_at", false);
+        return new BiometricRetention(buildJson(), buildFiles());
+      }
+
+      @Override
+      protected Builder self() {
+        return this;
+      }
     }
   }
 

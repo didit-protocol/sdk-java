@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  * A verification session changed status. <code>decision</code> is sent only for <code>Approved</code>, <code>Declined</code>, <code>In Review</code> and <code>Abandoned</code>; it has the shape of <code>GET /v3/session/{sessionId}/decision/</code> for destinations on webhook version 3 (the default), and the older reduced shape for version 1 or 2 destinations. Business sessions always receive the version 3 business decision.
  */
 public final class SessionStatusUpdatedEvent extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("event_id", "timestamp", "created_at", "application_id", "environment", "session_id", "business_session_id", "session_kind", "status", "trigger", "workflow_id", "workflow_version", "vendor_data", "vendor_business_id", "metadata", "decision", "resubmit_info", "sandbox_scenario", "webhook_type");
+  private static final Set<String> KNOWN_FIELDS = Set.of("event_id", "timestamp", "created_at", "application_id", "environment", "session_id", "business_session_id", "session_kind", "status", "trigger", "biometric_retention", "workflow_id", "workflow_version", "vendor_data", "vendor_business_id", "metadata", "decision", "resubmit_info", "sandbox_scenario", "webhook_type");
 
   private SessionStatusUpdatedEvent(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -151,6 +151,16 @@ public final class SessionStatusUpdatedEvent extends JsonModel {
    */
   public Optional<String> trigger() {
     return Json.optional(json, "trigger", Conv.STRING);
+  }
+
+  /**
+   * Only when <code>trigger</code> is <code>biometric_retention</code>: the deletion of the session's live biometric data. Omitted on every other event.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<SessionWebhookEventData.BiometricRetention> biometricRetention() {
+    return Json.optional(json, "biometric_retention", Conv.model(SessionWebhookEventData.BiometricRetention::fromJson));
   }
 
   /**
@@ -354,6 +364,16 @@ public final class SessionStatusUpdatedEvent extends JsonModel {
      */
     public Builder trigger(String trigger) {
       return set("trigger", Conv.STRING, trigger);
+    }
+
+    /**
+     * Only when <code>trigger</code> is <code>biometric_retention</code>: the deletion of the session's live biometric data. Omitted on every other event.
+     *
+     * @param biometricRetention the value
+     * @return this builder
+     */
+    public Builder biometricRetention(SessionWebhookEventData.BiometricRetention biometricRetention) {
+      return set("biometric_retention", Conv.model(SessionWebhookEventData.BiometricRetention::fromJson), biometricRetention);
     }
 
     /**
