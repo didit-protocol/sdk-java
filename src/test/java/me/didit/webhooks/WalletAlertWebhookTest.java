@@ -288,8 +288,7 @@ final class WalletAlertWebhookTest {
     assertEquals(Optional.empty(), created.timestamp());
     assertEquals(Optional.of(1_800_000_000L), created.createdAt());
     assertEquals(
-        Optional.empty(),
-        Webhooks.parseEvent(TestJson.parse("{\"created_at\":1.5}")).createdAt());
+        Optional.empty(), Webhooks.parseEvent(TestJson.parse("{\"created_at\":1.5}")).createdAt());
 
     ServiceStatusAlertEvent alert =
         assertInstanceOf(
