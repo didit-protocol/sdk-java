@@ -16,7 +16,7 @@ import me.didit.core.StringEnum;
 
 /** Parameters for {&#64;code analytics.retrieve}. */
 public final class AnalyticsRetrieveParams extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("start_date", "end_date", "scope", "widget_keys", "workflow_ids", "versions", "branch_path_ids", "tag", "transaction_type", "action_type");
+  private static final Set<String> KNOWN_FIELDS = Set.of("start_date", "end_date", "scope", "widget_keys", "workflow_ids", "versions", "branch_path_ids", "tag", "transaction_type", "action_type", "currency_type");
 
   private AnalyticsRetrieveParams(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -151,6 +151,16 @@ public final class AnalyticsRetrieveParams extends JsonModel {
     return Json.optional(json, "action_type", Conv.STRING);
   }
 
+  /**
+   * Transaction widgets only: comma-separated currency kinds, <code>fiat</code> or <code>crypto</code> (case-insensitive). <code>crypto</code> matches finance transactions sent with <code>currency_kind: crypto</code>; <code>fiat</code> matches every other finance transaction, including those sent without a currency kind. When <code>transaction_type</code> selects <code>finance</code> together with other types, <code>currency_type</code> narrows only the finance transactions and the other types keep all theirs. In every other case it applies to all selected types (every type when <code>transaction_type</code> is omitted), so send <code>transaction_type=finance</code> to count finance transactions only. Unknown values match no finance transaction.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> currencyType() {
+    return Json.optional(json, "currency_type", Conv.STRING);
+  }
+
   @Override
   protected Set<String> knownFields() {
     return KNOWN_FIELDS;
@@ -262,6 +272,16 @@ public final class AnalyticsRetrieveParams extends JsonModel {
      */
     public Builder actionType(String actionType) {
       return set("action_type", Conv.STRING, actionType);
+    }
+
+    /**
+     * Transaction widgets only: comma-separated currency kinds, <code>fiat</code> or <code>crypto</code> (case-insensitive). <code>crypto</code> matches finance transactions sent with <code>currency_kind: crypto</code>; <code>fiat</code> matches every other finance transaction, including those sent without a currency kind. When <code>transaction_type</code> selects <code>finance</code> together with other types, <code>currency_type</code> narrows only the finance transactions and the other types keep all theirs. In every other case it applies to all selected types (every type when <code>transaction_type</code> is omitted), so send <code>transaction_type=finance</code> to count finance transactions only. Unknown values match no finance transaction.
+     *
+     * @param currencyType the value
+     * @return this builder
+     */
+    public Builder currencyType(String currencyType) {
+      return set("currency_type", Conv.STRING, currencyType);
     }
 
     /**

@@ -215,7 +215,7 @@ public final class AnalyticsResource {
     return ApiRequest.builder("GET", "/v3/organization/{organization_id}/application/{application_id}/analytics/")
         .applicationScoped()
         .params(params)
-        .queryFields("start_date", "end_date", "scope", "widget_keys", "workflow_ids", "versions", "branch_path_ids", "tag", "transaction_type", "action_type")
+        .queryFields("start_date", "end_date", "scope", "widget_keys", "workflow_ids", "versions", "branch_path_ids", "tag", "transaction_type", "action_type", "currency_type")
         .build();
   }
 
