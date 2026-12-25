@@ -467,7 +467,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
     }
 
     /**
-     * Geocoded, normalized version of <code>address</code>.
+     * Geocoded, normalized version of <code>address</code>. In Latin script when the address was read in Latin script and a Latin-script name exists for the place.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -527,7 +527,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
     }
 
     /**
-     * Structured, geocoded breakdown of <code>address</code>. <code>null</code> when the document carries no address or it could not be parsed.
+     * Structured, geocoded breakdown of <code>address</code>. <code>null</code> when the document carries no address or it could not be parsed. When the address was read in Latin script and a Latin-script name exists for the place, <code>street_1</code>, <code>street_2</code>, <code>city</code>, <code>region</code> and <code>formatted_address</code> come in Latin script; <code>postal_code</code>, <code>country</code>, coordinates and <code>raw_results</code> are unchanged.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -830,7 +830,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
       }
 
       /**
-       * Geocoded, normalized version of <code>address</code>.
+       * Geocoded, normalized version of <code>address</code>. In Latin script when the address was read in Latin script and a Latin-script name exists for the place.
        *
        * @param formattedAddress the value, or {@code null} to send JSON null
        * @return this builder
@@ -890,7 +890,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
       }
 
       /**
-       * Structured, geocoded breakdown of <code>address</code>. <code>null</code> when the document carries no address or it could not be parsed.
+       * Structured, geocoded breakdown of <code>address</code>. <code>null</code> when the document carries no address or it could not be parsed. When the address was read in Latin script and a Latin-script name exists for the place, <code>street_1</code>, <code>street_2</code>, <code>city</code>, <code>region</code> and <code>formatted_address</code> come in Latin script; <code>postal_code</code>, <code>country</code>, coordinates and <code>raw_results</code> are unchanged.
        *
        * @param parsedAddress the value, or {@code null} to send JSON null
        * @return this builder
@@ -1855,7 +1855,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
     }
 
     /**
-     * Structured, geocoded breakdown of <code>address</code>. <code>null</code> when the document carries no address or it could not be parsed.
+     * Structured, geocoded breakdown of <code>address</code>. <code>null</code> when the document carries no address or it could not be parsed. When the address was read in Latin script and a Latin-script name exists for the place, <code>street_1</code>, <code>street_2</code>, <code>city</code>, <code>region</code> and <code>formatted_address</code> come in Latin script; <code>postal_code</code>, <code>country</code>, coordinates and <code>raw_results</code> are unchanged.
      */
     public static final class ParsedAddress extends JsonModel {
       private static final Set<String> KNOWN_FIELDS = Set.of("street_1", "street_2", "city", "region", "country", "postal_code", "address_type", "formatted_address", "raw_results", "document_location", "label", "is_verified", "category");
@@ -1964,7 +1964,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
       }
 
       /**
-       * Canonical geocoded address string.
+       * Canonical geocoded address string. In Latin script when the address was read in Latin script and a Latin-script name exists for the place.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -2107,7 +2107,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
         }
 
         /**
-         * Canonical geocoded address string.
+         * Canonical geocoded address string. In Latin script when the address was read in Latin script and a Latin-script name exists for the place.
          *
          * @param formattedAddress the value, or {@code null} to send JSON null
          * @return this builder
