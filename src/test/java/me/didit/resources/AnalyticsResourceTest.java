@@ -27,14 +27,14 @@ final class AnalyticsResourceTest {
 
   @Test
   void retrieve() {
-    AnalyticsRetrieveParams params = AnalyticsRetrieveParams.builder().startDate(LocalDate.parse("2026-11-01")).endDate(LocalDate.parse("2026-11-01")).scope(AnalyticsRetrieveParams.Scope.HOME).widgetKeys("value-widget-keys").workflowIds("value-workflow-ids").versions("value-versions").branchPathIds("value-branch-path-ids").tag("value-tag").transactionType("value-transaction-type").actionType("value-action-type").build();
+    AnalyticsRetrieveParams params = AnalyticsRetrieveParams.builder().startDate(LocalDate.parse("2026-11-01")).endDate(LocalDate.parse("2026-11-01")).scope(AnalyticsRetrieveParams.Scope.HOME).widgetKeys("value-widget-keys").workflowIds("value-workflow-ids").versions("value-versions").branchPathIds("value-branch-path-ids").tag("value-tag").transactionType("value-transaction-type").actionType("value-action-type").currencyType("value-currency-type").build();
     JsonNode example = SpecExamples.response("verification.json", "GET", "/v3/organization/{organization_id}/application/{application_id}/analytics/", "200");
     transport.respondJson(200, example);
     var result = client.analytics().retrieve(params);
     RecordedRequest request = transport.only();
     assertEquals("GET", request.method());
     assertEquals("/v3/organization/00000000-0000-4000-8000-0000000000a1/application/00000000-0000-4000-8000-0000000000a2/analytics/", request.path());
-    assertEquals(Map.ofEntries(Map.entry("start_date", List.of("2026-11-01")), Map.entry("end_date", List.of("2026-11-01")), Map.entry("scope", List.of("home")), Map.entry("widget_keys", List.of("value-widget-keys")), Map.entry("workflow_ids", List.of("value-workflow-ids")), Map.entry("versions", List.of("value-versions")), Map.entry("branch_path_ids", List.of("value-branch-path-ids")), Map.entry("tag", List.of("value-tag")), Map.entry("transaction_type", List.of("value-transaction-type")), Map.entry("action_type", List.of("value-action-type"))), request.query());
+    assertEquals(Map.ofEntries(Map.entry("start_date", List.of("2026-11-01")), Map.entry("end_date", List.of("2026-11-01")), Map.entry("scope", List.of("home")), Map.entry("widget_keys", List.of("value-widget-keys")), Map.entry("workflow_ids", List.of("value-workflow-ids")), Map.entry("versions", List.of("value-versions")), Map.entry("branch_path_ids", List.of("value-branch-path-ids")), Map.entry("tag", List.of("value-tag")), Map.entry("transaction_type", List.of("value-transaction-type")), Map.entry("action_type", List.of("value-action-type")), Map.entry("currency_type", List.of("value-currency-type"))), request.query());
     assertEquals("test-api-key", request.header("x-api-key"));
     assertEquals("https://verification.didit.me", request.origin());
     assertEquals(0, request.body().length);
