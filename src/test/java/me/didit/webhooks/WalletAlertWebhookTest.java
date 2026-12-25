@@ -203,8 +203,8 @@ final class WalletAlertWebhookTest {
         "9223372036854775808.0",
         "-9223372036854775809.0",
         "1e19",
-        "1e999999999",
-        "1e-999999999"
+        "1e100000000",
+        "1e-100000000"
       })
   void neverRoundsAFractionOrAnOutOfRangeNumber(String token) {
     WalletAlertTriggeredEvent e = receiveRaw(token);

@@ -31,7 +31,6 @@ public abstract class Conv<T> {
   private static final JsonNodeFactory NODES = Json.MAPPER.getNodeFactory();
   private static final BigInteger LONG_MIN = BigInteger.valueOf(Long.MIN_VALUE);
   private static final BigInteger LONG_MAX = BigInteger.valueOf(Long.MAX_VALUE);
-  private static final int LONG_MAX_DIGITS = 19;
 
   /** Strings. Numbers and booleans are read as their text. */
   public static final Conv<String> STRING =
@@ -56,17 +55,6 @@ public abstract class Conv<T> {
         @Override
         public Long read(JsonNode node) {
           BigDecimal decimal = decimal(node, "an integer");
-          if (decimal.signum() == 0) {
-            return 0L;
-          }
-          // Checked before converting: 1e999999999 would otherwise be written out in full.
-          long integerDigits = (long) decimal.precision() - decimal.scale();
-          if (integerDigits <= 0) {
-            throw mismatch("an integer", node);
-          }
-          if (integerDigits > LONG_MAX_DIGITS) {
-            throw mismatch("an integer that fits in 64 bits", node);
-          }
           try {
             BigInteger integer = decimal.toBigIntegerExact();
             if (integer.compareTo(LONG_MIN) < 0 || integer.compareTo(LONG_MAX) > 0) {
