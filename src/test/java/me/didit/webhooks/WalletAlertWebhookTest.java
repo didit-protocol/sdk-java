@@ -131,6 +131,12 @@ final class WalletAlertWebhookTest {
     assertEquals("high", e._json().get("risk_score").textValue());
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"9223372036854775807", "1764752400", "1764752400.9", "true", "{}"})
+  void aTriggeredAtThatIsNotAStringIsEmpty(String token) {
+    assertEquals(Optional.empty(), receiveAlert(",\"triggered_at\":" + token).triggeredAt());
+  }
+
   @Test
   void rejectsATamperedBody() {
     String body = body(TYPE, FIELDS);
@@ -281,6 +287,9 @@ final class WalletAlertWebhookTest {
         Webhooks.parseEvent(TestJson.parse("{\"timestamp\":1.5,\"created_at\":1800000000.0}"));
     assertEquals(Optional.empty(), created.timestamp());
     assertEquals(Optional.of(1_800_000_000L), created.createdAt());
+    assertEquals(
+        Optional.empty(),
+        Webhooks.parseEvent(TestJson.parse("{\"created_at\":1.5}")).createdAt());
 
     ServiceStatusAlertEvent alert =
         assertInstanceOf(

@@ -103,7 +103,10 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the time; empty when unknown
    */
   public Optional<OffsetDateTime> triggeredAt() {
-    return lenient("triggered_at", Conv.DATE_TIME);
+    // Always sent as an ISO string; the shared converter would also read a number as unix seconds.
+    return json.path("triggered_at").isTextual()
+        ? lenient("triggered_at", Conv.DATE_TIME)
+        : Optional.empty();
   }
 
   /**
