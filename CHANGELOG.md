@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.90.0](https://github.com/didit-protocol/sdk-java/compare/v1.89.0...v1.90.0) (2026-12-25)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-25 ([575deb7](https://github.com/didit-protocol/sdk-java/commit/575deb7deec4991accf43499467c4f4feba0d486))
+
 ## [1.89.0](https://github.com/didit-protocol/sdk-java/compare/v1.88.0...v1.89.0) (2026-12-24)
 
 
