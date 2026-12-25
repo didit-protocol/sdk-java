@@ -77,8 +77,7 @@ final class WalletAlertWebhookTest {
     assertEquals(Optional.of(92L), e.riskScore());
     assertEquals(Optional.of("CRITICAL"), e.severity());
     assertEquals(Optional.of(true), e.sanctionsHit());
-    assertEquals(
-        Optional.of(OffsetDateTime.parse("2026-12-03T09:00:00.123456Z")), e.triggeredAt());
+    assertEquals(Optional.of(OffsetDateTime.parse("2026-12-03T09:00:00.123456Z")), e.triggeredAt());
     assertEquals(Optional.of("bbbbbbbb-0000-4000-8000-000000000001"), e.screenedAddressId());
     assertEquals(Optional.of("0x1111111111111111111111111111111111111111"), e.walletAddress());
     assertEquals(Optional.of("BASE"), e.blockchain());
@@ -216,8 +215,7 @@ final class WalletAlertWebhookTest {
   /** Signs the exact bytes only, as {@code X-Signature} does. */
   private static WalletAlertTriggeredEvent receiveRaw(String score) {
     String body = body(TYPE, ",\"risk_score\":" + score);
-    String signature =
-        Webhooks.hmac(WebhooksTest.SECRET, body.getBytes(StandardCharsets.UTF_8));
+    String signature = Webhooks.hmac(WebhooksTest.SECRET, body.getBytes(StandardCharsets.UTF_8));
     WebhookEvent event = Webhooks.verify(body, Map.of("X-Signature", signature), OPTIONS);
     assertEquals(VerifiedBy.SIGNATURE, event.verifiedBy());
     return assertInstanceOf(WalletAlertTriggeredEvent.class, event);

@@ -43,7 +43,8 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
   }
 
   /**
-   * The alert's review status: {@code OPEN}, {@code UNDER_REVIEW}, {@code ESCALATED} or {@code CLEARED}.
+   * The alert's review status: {@code OPEN}, {@code UNDER_REVIEW}, {@code ESCALATED} or {@code
+   * CLEARED}.
    *
    * @return the review status
    */
@@ -151,7 +152,8 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
   }
 
   /**
-   * Where the last screening of the address came from: {@code API}, {@code MANUAL}, {@code TRANSACTION} or {@code MONITORING}.
+   * Where the last screening of the address came from: {@code API}, {@code MANUAL}, {@code
+   * TRANSACTION} or {@code MONITORING}.
    *
    * @return the source
    */
