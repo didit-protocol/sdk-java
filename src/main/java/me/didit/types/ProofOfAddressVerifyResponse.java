@@ -307,7 +307,7 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
     }
 
     /**
-     * Geocoded, normalized version of <code>poa_address</code>.
+     * Geocoded, normalized version of <code>poa_address</code>. In Latin script when the address was read in Latin script and a Latin-script name exists for the place.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -317,7 +317,7 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
     }
 
     /**
-     * Structured, geocoded breakdown of the document address. <code>null</code> when the address could not be parsed.
+     * Structured, geocoded breakdown of the document address. <code>null</code> when the address could not be parsed. When the address was read in Latin script and a Latin-script name exists for the place, <code>street_1</code>, <code>street_2</code>, <code>city</code>, <code>region</code> and <code>formatted_address</code> come in Latin script; <code>postal_code</code>, <code>country</code>, coordinates and <code>raw_results</code> are unchanged. <code>formatted_address</code> and <code>raw_results</code> are returned only when <code>save_api_request</code> is <code>true</code>.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -337,7 +337,7 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
     }
 
     /**
-     * Geocoded, normalized version of <code>expected_address</code>; <code>null</code> when not provided or not geocodable.
+     * Geocoded, normalized version of <code>expected_address</code>; <code>null</code> when not provided or not geocodable. In Latin script when the expected address is in Latin script and a Latin-script name exists for the place.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -347,13 +347,13 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
     }
 
     /**
-     * Full geocoding result for <code>expected_address</code> (street/city/region/country/postal code plus raw geocoder output and an <code>is_verified</code> flag). <code>null</code> when <code>expected_address</code> was not provided.
+     * Full geocoding result for <code>expected_address</code> (street/city/region/country/postal code plus raw geocoder output and an <code>is_verified</code> flag). <code>null</code> when <code>expected_address</code> was not provided. When the expected address is in Latin script and a Latin-script name exists for the place, <code>street_1</code>, <code>street_2</code>, <code>city</code>, <code>region</code> and <code>formatted_address</code> come in Latin script; <code>postal_code</code>, <code>country</code>, coordinates and <code>raw_results</code> are unchanged.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
      */
-    public Optional<Map<String, JsonNode>> expectedDetailsParsedAddress() {
-      return Json.optional(json, "expected_details_parsed_address", Conv.OBJECT);
+    public Optional<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress> expectedDetailsParsedAddress() {
+      return Json.optional(json, "expected_details_parsed_address", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress::fromJson));
     }
 
     /**
@@ -500,7 +500,7 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
       }
 
       /**
-       * Geocoded, normalized version of <code>poa_address</code>.
+       * Geocoded, normalized version of <code>poa_address</code>. In Latin script when the address was read in Latin script and a Latin-script name exists for the place.
        *
        * @param poaFormattedAddress the value, or {@code null} to send JSON null
        * @return this builder
@@ -510,7 +510,7 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
       }
 
       /**
-       * Structured, geocoded breakdown of the document address. <code>null</code> when the address could not be parsed.
+       * Structured, geocoded breakdown of the document address. <code>null</code> when the address could not be parsed. When the address was read in Latin script and a Latin-script name exists for the place, <code>street_1</code>, <code>street_2</code>, <code>city</code>, <code>region</code> and <code>formatted_address</code> come in Latin script; <code>postal_code</code>, <code>country</code>, coordinates and <code>raw_results</code> are unchanged. <code>formatted_address</code> and <code>raw_results</code> are returned only when <code>save_api_request</code> is <code>true</code>.
        *
        * @param poaParsedAddress the value, or {@code null} to send JSON null
        * @return this builder
@@ -530,7 +530,7 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
       }
 
       /**
-       * Geocoded, normalized version of <code>expected_address</code>; <code>null</code> when not provided or not geocodable.
+       * Geocoded, normalized version of <code>expected_address</code>; <code>null</code> when not provided or not geocodable. In Latin script when the expected address is in Latin script and a Latin-script name exists for the place.
        *
        * @param expectedDetailsFormattedAddress the value, or {@code null} to send JSON null
        * @return this builder
@@ -540,13 +540,13 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
       }
 
       /**
-       * Full geocoding result for <code>expected_address</code> (street/city/region/country/postal code plus raw geocoder output and an <code>is_verified</code> flag). <code>null</code> when <code>expected_address</code> was not provided.
+       * Full geocoding result for <code>expected_address</code> (street/city/region/country/postal code plus raw geocoder output and an <code>is_verified</code> flag). <code>null</code> when <code>expected_address</code> was not provided. When the expected address is in Latin script and a Latin-script name exists for the place, <code>street_1</code>, <code>street_2</code>, <code>city</code>, <code>region</code> and <code>formatted_address</code> come in Latin script; <code>postal_code</code>, <code>country</code>, coordinates and <code>raw_results</code> are unchanged.
        *
        * @param expectedDetailsParsedAddress the value, or {@code null} to send JSON null
        * @return this builder
        */
-      public Builder expectedDetailsParsedAddress(@Nullable Map<String, ?> expectedDetailsParsedAddress) {
-        return setAny("expected_details_parsed_address", expectedDetailsParsedAddress);
+      public Builder expectedDetailsParsedAddress(ProofOfAddressVerifyResponse.Poa.@Nullable ExpectedDetailsParsedAddress expectedDetailsParsedAddress) {
+        return setNullable("expected_details_parsed_address", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress::fromJson), expectedDetailsParsedAddress);
       }
 
       /**
@@ -700,10 +700,10 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
     }
 
     /**
-     * Structured, geocoded breakdown of the document address. <code>null</code> when the address could not be parsed.
+     * Structured, geocoded breakdown of the document address. <code>null</code> when the address could not be parsed. When the address was read in Latin script and a Latin-script name exists for the place, <code>street_1</code>, <code>street_2</code>, <code>city</code>, <code>region</code> and <code>formatted_address</code> come in Latin script; <code>postal_code</code>, <code>country</code>, coordinates and <code>raw_results</code> are unchanged. <code>formatted_address</code> and <code>raw_results</code> are returned only when <code>save_api_request</code> is <code>true</code>.
      */
     public static final class PoaParsedAddress extends JsonModel {
-      private static final Set<String> KNOWN_FIELDS = Set.of("street_1", "street_2", "city", "region", "country", "postal_code", "document_location");
+      private static final Set<String> KNOWN_FIELDS = Set.of("street_1", "street_2", "city", "region", "country", "postal_code", "document_location", "formatted_address", "raw_results");
 
       private PoaParsedAddress(ObjectNode json, Map<String, List<FileUpload>> files) {
         super(json, files);
@@ -808,6 +808,26 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
         return Json.optional(json, "document_location", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.DocumentLocation::fromJson));
       }
 
+      /**
+       * Canonical geocoded address string. Returned only when <code>save_api_request</code> is <code>true</code>.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<String> formattedAddress() {
+        return Json.optional(json, "formatted_address", Conv.STRING);
+      }
+
+      /**
+       * Raw geocoder result for the address, including coordinates. Returned only when <code>save_api_request</code> is <code>true</code>.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults> rawResults() {
+        return Json.optional(json, "raw_results", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults::fromJson));
+      }
+
       @Override
       protected Set<String> knownFields() {
         return KNOWN_FIELDS;
@@ -889,6 +909,26 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
          */
         public Builder documentLocation(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.@Nullable DocumentLocation documentLocation) {
           return setNullable("document_location", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.DocumentLocation::fromJson), documentLocation);
+        }
+
+        /**
+         * Canonical geocoded address string. Returned only when <code>save_api_request</code> is <code>true</code>.
+         *
+         * @param formattedAddress the value
+         * @return this builder
+         */
+        public Builder formattedAddress(String formattedAddress) {
+          return set("formatted_address", Conv.STRING, formattedAddress);
+        }
+
+        /**
+         * Raw geocoder result for the address, including coordinates. Returned only when <code>save_api_request</code> is <code>true</code>.
+         *
+         * @param rawResults the value
+         * @return this builder
+         */
+        public Builder rawResults(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults rawResults) {
+          return set("raw_results", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults::fromJson), rawResults);
         }
 
         /**
@@ -1008,6 +1048,2476 @@ public final class ProofOfAddressVerifyResponse extends JsonModel {
           @Override
           protected Builder self() {
             return this;
+          }
+        }
+      }
+
+      /**
+       * Raw geocoder result for the address, including coordinates. Returned only when <code>save_api_request</code> is <code>true</code>.
+       */
+      public static final class RawResults extends JsonModel {
+        private static final Set<String> KNOWN_FIELDS = Set.of("types", "geometry", "place_id", "formatted_address", "navigation_points", "address_components");
+
+        private RawResults(ObjectNode json, Map<String, List<FileUpload>> files) {
+          super(json, files);
+        }
+
+        /**
+         * Reads a {@code RawResults} from JSON. Unknown fields are kept and readable
+         * through {@link #_additionalProperties()}.
+         *
+         * @param json a JSON object
+         * @return the parsed value
+         */
+        public static RawResults fromJson(JsonNode json) {
+          return new RawResults(Json.copyObject(json), Map.of());
+        }
+
+        /**
+         * Returns an empty builder.
+         *
+         * @return a new builder
+         */
+        public static Builder builder() {
+          return new Builder();
+        }
+
+        /**
+         * Returns a builder holding a copy of every field of this value.
+         *
+         * @return a new builder
+         */
+        public Builder toBuilder() {
+          return new Builder(this);
+        }
+
+        /**
+         * The <code>types</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<List<String>> types() {
+          return Json.optional(json, "types", Conv.list(Conv.STRING));
+        }
+
+        /**
+         * The <code>geometry</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry> geometry() {
+          return Json.optional(json, "geometry", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry::fromJson));
+        }
+
+        /**
+         * The <code>place_id</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<String> placeId() {
+          return Json.optional(json, "place_id", Conv.STRING);
+        }
+
+        /**
+         * The <code>formatted_address</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<String> formattedAddress() {
+          return Json.optional(json, "formatted_address", Conv.STRING);
+        }
+
+        /**
+         * The <code>navigation_points</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<List<ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.NavigationPoints>> navigationPoints() {
+          return Json.optional(json, "navigation_points", Conv.list(Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.NavigationPoints::fromJson)));
+        }
+
+        /**
+         * The <code>address_components</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<List<ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.AddressComponents>> addressComponents() {
+          return Json.optional(json, "address_components", Conv.list(Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.AddressComponents::fromJson)));
+        }
+
+        @Override
+        protected Set<String> knownFields() {
+          return KNOWN_FIELDS;
+        }
+
+        /** Builds a {@link RawResults}. */
+        public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+          private Builder() {}
+
+          private Builder(RawResults from) {
+            super(from);
+          }
+
+          /**
+           * The <code>types</code> field.
+           *
+           * @param types the value
+           * @return this builder
+           */
+          public Builder types(List<String> types) {
+            return set("types", Conv.list(Conv.STRING), types);
+          }
+
+          /**
+           * The <code>geometry</code> field.
+           *
+           * @param geometry the value
+           * @return this builder
+           */
+          public Builder geometry(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry geometry) {
+            return set("geometry", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry::fromJson), geometry);
+          }
+
+          /**
+           * The <code>place_id</code> field.
+           *
+           * @param placeId the value
+           * @return this builder
+           */
+          public Builder placeId(String placeId) {
+            return set("place_id", Conv.STRING, placeId);
+          }
+
+          /**
+           * The <code>formatted_address</code> field.
+           *
+           * @param formattedAddress the value
+           * @return this builder
+           */
+          public Builder formattedAddress(String formattedAddress) {
+            return set("formatted_address", Conv.STRING, formattedAddress);
+          }
+
+          /**
+           * The <code>navigation_points</code> field.
+           *
+           * @param navigationPoints the value
+           * @return this builder
+           */
+          public Builder navigationPoints(List<ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.NavigationPoints> navigationPoints) {
+            return set("navigation_points", Conv.list(Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.NavigationPoints::fromJson)), navigationPoints);
+          }
+
+          /**
+           * The <code>address_components</code> field.
+           *
+           * @param addressComponents the value
+           * @return this builder
+           */
+          public Builder addressComponents(List<ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.AddressComponents> addressComponents) {
+            return set("address_components", Conv.list(Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.AddressComponents::fromJson)), addressComponents);
+          }
+
+          /**
+           * Builds the value.
+           *
+           * @return a new immutable {@code RawResults}
+           */
+          public RawResults build() {
+            return new RawResults(buildJson(), buildFiles());
+          }
+
+          @Override
+          protected Builder self() {
+            return this;
+          }
+        }
+
+        public static final class Geometry extends JsonModel {
+          private static final Set<String> KNOWN_FIELDS = Set.of("location", "viewport", "location_type");
+
+          private Geometry(ObjectNode json, Map<String, List<FileUpload>> files) {
+            super(json, files);
+          }
+
+          /**
+           * Reads a {@code Geometry} from JSON. Unknown fields are kept and readable
+           * through {@link #_additionalProperties()}.
+           *
+           * @param json a JSON object
+           * @return the parsed value
+           */
+          public static Geometry fromJson(JsonNode json) {
+            return new Geometry(Json.copyObject(json), Map.of());
+          }
+
+          /**
+           * Returns an empty builder.
+           *
+           * @return a new builder
+           */
+          public static Builder builder() {
+            return new Builder();
+          }
+
+          /**
+           * Returns a builder holding a copy of every field of this value.
+           *
+           * @return a new builder
+           */
+          public Builder toBuilder() {
+            return new Builder(this);
+          }
+
+          /**
+           * The <code>location</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Location> location() {
+            return Json.optional(json, "location", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Location::fromJson));
+          }
+
+          /**
+           * The <code>viewport</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Viewport> viewport() {
+            return Json.optional(json, "viewport", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Viewport::fromJson));
+          }
+
+          /**
+           * The <code>location_type</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<String> locationType() {
+            return Json.optional(json, "location_type", Conv.STRING);
+          }
+
+          @Override
+          protected Set<String> knownFields() {
+            return KNOWN_FIELDS;
+          }
+
+          /** Builds a {@link Geometry}. */
+          public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+            private Builder() {}
+
+            private Builder(Geometry from) {
+              super(from);
+            }
+
+            /**
+             * The <code>location</code> field.
+             *
+             * @param location the value
+             * @return this builder
+             */
+            public Builder location(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Location location) {
+              return set("location", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Location::fromJson), location);
+            }
+
+            /**
+             * The <code>viewport</code> field.
+             *
+             * @param viewport the value
+             * @return this builder
+             */
+            public Builder viewport(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Viewport viewport) {
+              return set("viewport", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Viewport::fromJson), viewport);
+            }
+
+            /**
+             * The <code>location_type</code> field.
+             *
+             * @param locationType the value
+             * @return this builder
+             */
+            public Builder locationType(String locationType) {
+              return set("location_type", Conv.STRING, locationType);
+            }
+
+            /**
+             * Builds the value.
+             *
+             * @return a new immutable {@code Geometry}
+             */
+            public Geometry build() {
+              return new Geometry(buildJson(), buildFiles());
+            }
+
+            @Override
+            protected Builder self() {
+              return this;
+            }
+          }
+
+          public static final class Location extends JsonModel {
+            private static final Set<String> KNOWN_FIELDS = Set.of("lat", "lng");
+
+            private Location(ObjectNode json, Map<String, List<FileUpload>> files) {
+              super(json, files);
+            }
+
+            /**
+             * Reads a {@code Location} from JSON. Unknown fields are kept and readable
+             * through {@link #_additionalProperties()}.
+             *
+             * @param json a JSON object
+             * @return the parsed value
+             */
+            public static Location fromJson(JsonNode json) {
+              return new Location(Json.copyObject(json), Map.of());
+            }
+
+            /**
+             * Returns an empty builder.
+             *
+             * @return a new builder
+             */
+            public static Builder builder() {
+              return new Builder();
+            }
+
+            /**
+             * Returns a builder holding a copy of every field of this value.
+             *
+             * @return a new builder
+             */
+            public Builder toBuilder() {
+              return new Builder(this);
+            }
+
+            /**
+             * The <code>lat</code> field.
+             *
+             * @return the value, or empty when the field is absent or null
+             * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+             */
+            public Optional<Double> lat() {
+              return Json.optional(json, "lat", Conv.DOUBLE);
+            }
+
+            /**
+             * The <code>lng</code> field.
+             *
+             * @return the value, or empty when the field is absent or null
+             * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+             */
+            public Optional<Double> lng() {
+              return Json.optional(json, "lng", Conv.DOUBLE);
+            }
+
+            @Override
+            protected Set<String> knownFields() {
+              return KNOWN_FIELDS;
+            }
+
+            /** Builds a {@link Location}. */
+            public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+              private Builder() {}
+
+              private Builder(Location from) {
+                super(from);
+              }
+
+              /**
+               * The <code>lat</code> field.
+               *
+               * @param lat the value
+               * @return this builder
+               */
+              public Builder lat(double lat) {
+                return set("lat", Conv.DOUBLE, lat);
+              }
+
+              /**
+               * The <code>lng</code> field.
+               *
+               * @param lng the value
+               * @return this builder
+               */
+              public Builder lng(double lng) {
+                return set("lng", Conv.DOUBLE, lng);
+              }
+
+              /**
+               * Builds the value.
+               *
+               * @return a new immutable {@code Location}
+               */
+              public Location build() {
+                return new Location(buildJson(), buildFiles());
+              }
+
+              @Override
+              protected Builder self() {
+                return this;
+              }
+            }
+          }
+
+          public static final class Viewport extends JsonModel {
+            private static final Set<String> KNOWN_FIELDS = Set.of("northeast", "southwest");
+
+            private Viewport(ObjectNode json, Map<String, List<FileUpload>> files) {
+              super(json, files);
+            }
+
+            /**
+             * Reads a {@code Viewport} from JSON. Unknown fields are kept and readable
+             * through {@link #_additionalProperties()}.
+             *
+             * @param json a JSON object
+             * @return the parsed value
+             */
+            public static Viewport fromJson(JsonNode json) {
+              return new Viewport(Json.copyObject(json), Map.of());
+            }
+
+            /**
+             * Returns an empty builder.
+             *
+             * @return a new builder
+             */
+            public static Builder builder() {
+              return new Builder();
+            }
+
+            /**
+             * Returns a builder holding a copy of every field of this value.
+             *
+             * @return a new builder
+             */
+            public Builder toBuilder() {
+              return new Builder(this);
+            }
+
+            /**
+             * The <code>northeast</code> field.
+             *
+             * @return the value, or empty when the field is absent or null
+             * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+             */
+            public Optional<ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Viewport.Northeast> northeast() {
+              return Json.optional(json, "northeast", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Viewport.Northeast::fromJson));
+            }
+
+            /**
+             * The <code>southwest</code> field.
+             *
+             * @return the value, or empty when the field is absent or null
+             * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+             */
+            public Optional<ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Viewport.Southwest> southwest() {
+              return Json.optional(json, "southwest", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Viewport.Southwest::fromJson));
+            }
+
+            @Override
+            protected Set<String> knownFields() {
+              return KNOWN_FIELDS;
+            }
+
+            /** Builds a {@link Viewport}. */
+            public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+              private Builder() {}
+
+              private Builder(Viewport from) {
+                super(from);
+              }
+
+              /**
+               * The <code>northeast</code> field.
+               *
+               * @param northeast the value
+               * @return this builder
+               */
+              public Builder northeast(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Viewport.Northeast northeast) {
+                return set("northeast", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Viewport.Northeast::fromJson), northeast);
+              }
+
+              /**
+               * The <code>southwest</code> field.
+               *
+               * @param southwest the value
+               * @return this builder
+               */
+              public Builder southwest(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Viewport.Southwest southwest) {
+                return set("southwest", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.Geometry.Viewport.Southwest::fromJson), southwest);
+              }
+
+              /**
+               * Builds the value.
+               *
+               * @return a new immutable {@code Viewport}
+               */
+              public Viewport build() {
+                return new Viewport(buildJson(), buildFiles());
+              }
+
+              @Override
+              protected Builder self() {
+                return this;
+              }
+            }
+
+            public static final class Northeast extends JsonModel {
+              private static final Set<String> KNOWN_FIELDS = Set.of("lat", "lng");
+
+              private Northeast(ObjectNode json, Map<String, List<FileUpload>> files) {
+                super(json, files);
+              }
+
+              /**
+               * Reads a {@code Northeast} from JSON. Unknown fields are kept and readable
+               * through {@link #_additionalProperties()}.
+               *
+               * @param json a JSON object
+               * @return the parsed value
+               */
+              public static Northeast fromJson(JsonNode json) {
+                return new Northeast(Json.copyObject(json), Map.of());
+              }
+
+              /**
+               * Returns an empty builder.
+               *
+               * @return a new builder
+               */
+              public static Builder builder() {
+                return new Builder();
+              }
+
+              /**
+               * Returns a builder holding a copy of every field of this value.
+               *
+               * @return a new builder
+               */
+              public Builder toBuilder() {
+                return new Builder(this);
+              }
+
+              /**
+               * The <code>lat</code> field.
+               *
+               * @return the value, or empty when the field is absent or null
+               * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+               */
+              public Optional<Double> lat() {
+                return Json.optional(json, "lat", Conv.DOUBLE);
+              }
+
+              /**
+               * The <code>lng</code> field.
+               *
+               * @return the value, or empty when the field is absent or null
+               * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+               */
+              public Optional<Double> lng() {
+                return Json.optional(json, "lng", Conv.DOUBLE);
+              }
+
+              @Override
+              protected Set<String> knownFields() {
+                return KNOWN_FIELDS;
+              }
+
+              /** Builds a {@link Northeast}. */
+              public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+                private Builder() {}
+
+                private Builder(Northeast from) {
+                  super(from);
+                }
+
+                /**
+                 * The <code>lat</code> field.
+                 *
+                 * @param lat the value
+                 * @return this builder
+                 */
+                public Builder lat(double lat) {
+                  return set("lat", Conv.DOUBLE, lat);
+                }
+
+                /**
+                 * The <code>lng</code> field.
+                 *
+                 * @param lng the value
+                 * @return this builder
+                 */
+                public Builder lng(double lng) {
+                  return set("lng", Conv.DOUBLE, lng);
+                }
+
+                /**
+                 * Builds the value.
+                 *
+                 * @return a new immutable {@code Northeast}
+                 */
+                public Northeast build() {
+                  return new Northeast(buildJson(), buildFiles());
+                }
+
+                @Override
+                protected Builder self() {
+                  return this;
+                }
+              }
+            }
+
+            public static final class Southwest extends JsonModel {
+              private static final Set<String> KNOWN_FIELDS = Set.of("lat", "lng");
+
+              private Southwest(ObjectNode json, Map<String, List<FileUpload>> files) {
+                super(json, files);
+              }
+
+              /**
+               * Reads a {@code Southwest} from JSON. Unknown fields are kept and readable
+               * through {@link #_additionalProperties()}.
+               *
+               * @param json a JSON object
+               * @return the parsed value
+               */
+              public static Southwest fromJson(JsonNode json) {
+                return new Southwest(Json.copyObject(json), Map.of());
+              }
+
+              /**
+               * Returns an empty builder.
+               *
+               * @return a new builder
+               */
+              public static Builder builder() {
+                return new Builder();
+              }
+
+              /**
+               * Returns a builder holding a copy of every field of this value.
+               *
+               * @return a new builder
+               */
+              public Builder toBuilder() {
+                return new Builder(this);
+              }
+
+              /**
+               * The <code>lat</code> field.
+               *
+               * @return the value, or empty when the field is absent or null
+               * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+               */
+              public Optional<Double> lat() {
+                return Json.optional(json, "lat", Conv.DOUBLE);
+              }
+
+              /**
+               * The <code>lng</code> field.
+               *
+               * @return the value, or empty when the field is absent or null
+               * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+               */
+              public Optional<Double> lng() {
+                return Json.optional(json, "lng", Conv.DOUBLE);
+              }
+
+              @Override
+              protected Set<String> knownFields() {
+                return KNOWN_FIELDS;
+              }
+
+              /** Builds a {@link Southwest}. */
+              public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+                private Builder() {}
+
+                private Builder(Southwest from) {
+                  super(from);
+                }
+
+                /**
+                 * The <code>lat</code> field.
+                 *
+                 * @param lat the value
+                 * @return this builder
+                 */
+                public Builder lat(double lat) {
+                  return set("lat", Conv.DOUBLE, lat);
+                }
+
+                /**
+                 * The <code>lng</code> field.
+                 *
+                 * @param lng the value
+                 * @return this builder
+                 */
+                public Builder lng(double lng) {
+                  return set("lng", Conv.DOUBLE, lng);
+                }
+
+                /**
+                 * Builds the value.
+                 *
+                 * @return a new immutable {@code Southwest}
+                 */
+                public Southwest build() {
+                  return new Southwest(buildJson(), buildFiles());
+                }
+
+                @Override
+                protected Builder self() {
+                  return this;
+                }
+              }
+            }
+          }
+        }
+
+        public static final class NavigationPoints extends JsonModel {
+          private static final Set<String> KNOWN_FIELDS = Set.of("location");
+
+          private NavigationPoints(ObjectNode json, Map<String, List<FileUpload>> files) {
+            super(json, files);
+          }
+
+          /**
+           * Reads a {@code NavigationPoints} from JSON. Unknown fields are kept and readable
+           * through {@link #_additionalProperties()}.
+           *
+           * @param json a JSON object
+           * @return the parsed value
+           */
+          public static NavigationPoints fromJson(JsonNode json) {
+            return new NavigationPoints(Json.copyObject(json), Map.of());
+          }
+
+          /**
+           * Returns an empty builder.
+           *
+           * @return a new builder
+           */
+          public static Builder builder() {
+            return new Builder();
+          }
+
+          /**
+           * Returns a builder holding a copy of every field of this value.
+           *
+           * @return a new builder
+           */
+          public Builder toBuilder() {
+            return new Builder(this);
+          }
+
+          /**
+           * The <code>location</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.NavigationPoints.Location> location() {
+            return Json.optional(json, "location", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.NavigationPoints.Location::fromJson));
+          }
+
+          @Override
+          protected Set<String> knownFields() {
+            return KNOWN_FIELDS;
+          }
+
+          /** Builds a {@link NavigationPoints}. */
+          public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+            private Builder() {}
+
+            private Builder(NavigationPoints from) {
+              super(from);
+            }
+
+            /**
+             * The <code>location</code> field.
+             *
+             * @param location the value
+             * @return this builder
+             */
+            public Builder location(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.NavigationPoints.Location location) {
+              return set("location", Conv.model(ProofOfAddressVerifyResponse.Poa.PoaParsedAddress.RawResults.NavigationPoints.Location::fromJson), location);
+            }
+
+            /**
+             * Builds the value.
+             *
+             * @return a new immutable {@code NavigationPoints}
+             */
+            public NavigationPoints build() {
+              return new NavigationPoints(buildJson(), buildFiles());
+            }
+
+            @Override
+            protected Builder self() {
+              return this;
+            }
+          }
+
+          public static final class Location extends JsonModel {
+            private static final Set<String> KNOWN_FIELDS = Set.of("latitude", "longitude");
+
+            private Location(ObjectNode json, Map<String, List<FileUpload>> files) {
+              super(json, files);
+            }
+
+            /**
+             * Reads a {@code Location} from JSON. Unknown fields are kept and readable
+             * through {@link #_additionalProperties()}.
+             *
+             * @param json a JSON object
+             * @return the parsed value
+             */
+            public static Location fromJson(JsonNode json) {
+              return new Location(Json.copyObject(json), Map.of());
+            }
+
+            /**
+             * Returns an empty builder.
+             *
+             * @return a new builder
+             */
+            public static Builder builder() {
+              return new Builder();
+            }
+
+            /**
+             * Returns a builder holding a copy of every field of this value.
+             *
+             * @return a new builder
+             */
+            public Builder toBuilder() {
+              return new Builder(this);
+            }
+
+            /**
+             * The <code>latitude</code> field.
+             *
+             * @return the value, or empty when the field is absent or null
+             * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+             */
+            public Optional<Double> latitude() {
+              return Json.optional(json, "latitude", Conv.DOUBLE);
+            }
+
+            /**
+             * The <code>longitude</code> field.
+             *
+             * @return the value, or empty when the field is absent or null
+             * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+             */
+            public Optional<Double> longitude() {
+              return Json.optional(json, "longitude", Conv.DOUBLE);
+            }
+
+            @Override
+            protected Set<String> knownFields() {
+              return KNOWN_FIELDS;
+            }
+
+            /** Builds a {@link Location}. */
+            public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+              private Builder() {}
+
+              private Builder(Location from) {
+                super(from);
+              }
+
+              /**
+               * The <code>latitude</code> field.
+               *
+               * @param latitude the value
+               * @return this builder
+               */
+              public Builder latitude(double latitude) {
+                return set("latitude", Conv.DOUBLE, latitude);
+              }
+
+              /**
+               * The <code>longitude</code> field.
+               *
+               * @param longitude the value
+               * @return this builder
+               */
+              public Builder longitude(double longitude) {
+                return set("longitude", Conv.DOUBLE, longitude);
+              }
+
+              /**
+               * Builds the value.
+               *
+               * @return a new immutable {@code Location}
+               */
+              public Location build() {
+                return new Location(buildJson(), buildFiles());
+              }
+
+              @Override
+              protected Builder self() {
+                return this;
+              }
+            }
+          }
+        }
+
+        public static final class AddressComponents extends JsonModel {
+          private static final Set<String> KNOWN_FIELDS = Set.of("types", "long_name", "short_name");
+
+          private AddressComponents(ObjectNode json, Map<String, List<FileUpload>> files) {
+            super(json, files);
+          }
+
+          /**
+           * Reads a {@code AddressComponents} from JSON. Unknown fields are kept and readable
+           * through {@link #_additionalProperties()}.
+           *
+           * @param json a JSON object
+           * @return the parsed value
+           */
+          public static AddressComponents fromJson(JsonNode json) {
+            return new AddressComponents(Json.copyObject(json), Map.of());
+          }
+
+          /**
+           * Returns an empty builder.
+           *
+           * @return a new builder
+           */
+          public static Builder builder() {
+            return new Builder();
+          }
+
+          /**
+           * Returns a builder holding a copy of every field of this value.
+           *
+           * @return a new builder
+           */
+          public Builder toBuilder() {
+            return new Builder(this);
+          }
+
+          /**
+           * The <code>types</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<List<String>> types() {
+            return Json.optional(json, "types", Conv.list(Conv.STRING));
+          }
+
+          /**
+           * The <code>long_name</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<String> longName() {
+            return Json.optional(json, "long_name", Conv.STRING);
+          }
+
+          /**
+           * The <code>short_name</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<String> shortName() {
+            return Json.optional(json, "short_name", Conv.STRING);
+          }
+
+          @Override
+          protected Set<String> knownFields() {
+            return KNOWN_FIELDS;
+          }
+
+          /** Builds a {@link AddressComponents}. */
+          public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+            private Builder() {}
+
+            private Builder(AddressComponents from) {
+              super(from);
+            }
+
+            /**
+             * The <code>types</code> field.
+             *
+             * @param types the value
+             * @return this builder
+             */
+            public Builder types(List<String> types) {
+              return set("types", Conv.list(Conv.STRING), types);
+            }
+
+            /**
+             * The <code>long_name</code> field.
+             *
+             * @param longName the value
+             * @return this builder
+             */
+            public Builder longName(String longName) {
+              return set("long_name", Conv.STRING, longName);
+            }
+
+            /**
+             * The <code>short_name</code> field.
+             *
+             * @param shortName the value
+             * @return this builder
+             */
+            public Builder shortName(String shortName) {
+              return set("short_name", Conv.STRING, shortName);
+            }
+
+            /**
+             * Builds the value.
+             *
+             * @return a new immutable {@code AddressComponents}
+             */
+            public AddressComponents build() {
+              return new AddressComponents(buildJson(), buildFiles());
+            }
+
+            @Override
+            protected Builder self() {
+              return this;
+            }
+          }
+        }
+      }
+    }
+
+    /**
+     * Full geocoding result for <code>expected_address</code> (street/city/region/country/postal code plus raw geocoder output and an <code>is_verified</code> flag). <code>null</code> when <code>expected_address</code> was not provided. When the expected address is in Latin script and a Latin-script name exists for the place, <code>street_1</code>, <code>street_2</code>, <code>city</code>, <code>region</code> and <code>formatted_address</code> come in Latin script; <code>postal_code</code>, <code>country</code>, coordinates and <code>raw_results</code> are unchanged.
+     */
+    public static final class ExpectedDetailsParsedAddress extends JsonModel {
+      private static final Set<String> KNOWN_FIELDS = Set.of("street_1", "street_2", "city", "region", "country", "postal_code", "is_verified", "document_location", "formatted_address", "raw_results");
+
+      private ExpectedDetailsParsedAddress(ObjectNode json, Map<String, List<FileUpload>> files) {
+        super(json, files);
+      }
+
+      /**
+       * Reads a {@code ExpectedDetailsParsedAddress} from JSON. Unknown fields are kept and readable
+       * through {@link #_additionalProperties()}.
+       *
+       * @param json a JSON object
+       * @return the parsed value
+       */
+      public static ExpectedDetailsParsedAddress fromJson(JsonNode json) {
+        return new ExpectedDetailsParsedAddress(Json.copyObject(json), Map.of());
+      }
+
+      /**
+       * Returns an empty builder.
+       *
+       * @return a new builder
+       */
+      public static Builder builder() {
+        return new Builder();
+      }
+
+      /**
+       * Returns a builder holding a copy of every field of this value.
+       *
+       * @return a new builder
+       */
+      public Builder toBuilder() {
+        return new Builder(this);
+      }
+
+      /**
+       * The <code>street_1</code> field.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<String> street1() {
+        return Json.optional(json, "street_1", Conv.STRING);
+      }
+
+      /**
+       * The <code>street_2</code> field.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<String> street2() {
+        return Json.optional(json, "street_2", Conv.STRING);
+      }
+
+      /**
+       * The <code>city</code> field.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<String> city() {
+        return Json.optional(json, "city", Conv.STRING);
+      }
+
+      /**
+       * The <code>region</code> field.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<String> region() {
+        return Json.optional(json, "region", Conv.STRING);
+      }
+
+      /**
+       * ISO 3166-1 alpha-2 country code.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<String> country() {
+        return Json.optional(json, "country", Conv.STRING);
+      }
+
+      /**
+       * The <code>postal_code</code> field.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<String> postalCode() {
+        return Json.optional(json, "postal_code", Conv.STRING);
+      }
+
+      /**
+       * Whether geocoding confirmed that the expected address exists.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<Boolean> isVerified() {
+        return Json.optional(json, "is_verified", Conv.BOOLEAN);
+      }
+
+      /**
+       * Geocoded coordinates of the supplied <code>expected_address</code>, not of the address printed on the document. When the two differ, use <code>poa_parsed_address.document_location</code> for the document.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.DocumentLocation> documentLocation() {
+        return Json.optional(json, "document_location", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.DocumentLocation::fromJson));
+      }
+
+      /**
+       * Canonical geocoded address string.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<String> formattedAddress() {
+        return Json.optional(json, "formatted_address", Conv.STRING);
+      }
+
+      /**
+       * Raw geocoder result for the address, including coordinates.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults> rawResults() {
+        return Json.optional(json, "raw_results", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults::fromJson));
+      }
+
+      @Override
+      protected Set<String> knownFields() {
+        return KNOWN_FIELDS;
+      }
+
+      /** Builds a {@link ExpectedDetailsParsedAddress}. */
+      public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+        private Builder() {}
+
+        private Builder(ExpectedDetailsParsedAddress from) {
+          super(from);
+        }
+
+        /**
+         * The <code>street_1</code> field.
+         *
+         * @param street1 the value, or {@code null} to send JSON null
+         * @return this builder
+         */
+        public Builder street1(@Nullable String street1) {
+          return setNullable("street_1", Conv.STRING, street1);
+        }
+
+        /**
+         * The <code>street_2</code> field.
+         *
+         * @param street2 the value, or {@code null} to send JSON null
+         * @return this builder
+         */
+        public Builder street2(@Nullable String street2) {
+          return setNullable("street_2", Conv.STRING, street2);
+        }
+
+        /**
+         * The <code>city</code> field.
+         *
+         * @param city the value, or {@code null} to send JSON null
+         * @return this builder
+         */
+        public Builder city(@Nullable String city) {
+          return setNullable("city", Conv.STRING, city);
+        }
+
+        /**
+         * The <code>region</code> field.
+         *
+         * @param region the value, or {@code null} to send JSON null
+         * @return this builder
+         */
+        public Builder region(@Nullable String region) {
+          return setNullable("region", Conv.STRING, region);
+        }
+
+        /**
+         * ISO 3166-1 alpha-2 country code.
+         *
+         * @param country the value, or {@code null} to send JSON null
+         * @return this builder
+         */
+        public Builder country(@Nullable String country) {
+          return setNullable("country", Conv.STRING, country);
+        }
+
+        /**
+         * The <code>postal_code</code> field.
+         *
+         * @param postalCode the value, or {@code null} to send JSON null
+         * @return this builder
+         */
+        public Builder postalCode(@Nullable String postalCode) {
+          return setNullable("postal_code", Conv.STRING, postalCode);
+        }
+
+        /**
+         * Whether geocoding confirmed that the expected address exists.
+         *
+         * @param isVerified the value
+         * @return this builder
+         */
+        public Builder isVerified(boolean isVerified) {
+          return set("is_verified", Conv.BOOLEAN, isVerified);
+        }
+
+        /**
+         * Geocoded coordinates of the supplied <code>expected_address</code>, not of the address printed on the document. When the two differ, use <code>poa_parsed_address.document_location</code> for the document.
+         *
+         * @param documentLocation the value, or {@code null} to send JSON null
+         * @return this builder
+         */
+        public Builder documentLocation(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.@Nullable DocumentLocation documentLocation) {
+          return setNullable("document_location", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.DocumentLocation::fromJson), documentLocation);
+        }
+
+        /**
+         * Canonical geocoded address string.
+         *
+         * @param formattedAddress the value
+         * @return this builder
+         */
+        public Builder formattedAddress(String formattedAddress) {
+          return set("formatted_address", Conv.STRING, formattedAddress);
+        }
+
+        /**
+         * Raw geocoder result for the address, including coordinates.
+         *
+         * @param rawResults the value
+         * @return this builder
+         */
+        public Builder rawResults(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults rawResults) {
+          return set("raw_results", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults::fromJson), rawResults);
+        }
+
+        /**
+         * Builds the value.
+         *
+         * @return a new immutable {@code ExpectedDetailsParsedAddress}
+         */
+        public ExpectedDetailsParsedAddress build() {
+          return new ExpectedDetailsParsedAddress(buildJson(), buildFiles());
+        }
+
+        @Override
+        protected Builder self() {
+          return this;
+        }
+      }
+
+      /**
+       * Geocoded coordinates of the supplied <code>expected_address</code>, not of the address printed on the document. When the two differ, use <code>poa_parsed_address.document_location</code> for the document.
+       */
+      public static final class DocumentLocation extends JsonModel {
+        private static final Set<String> KNOWN_FIELDS = Set.of("latitude", "longitude");
+
+        private DocumentLocation(ObjectNode json, Map<String, List<FileUpload>> files) {
+          super(json, files);
+        }
+
+        /**
+         * Reads a {@code DocumentLocation} from JSON. Unknown fields are kept and readable
+         * through {@link #_additionalProperties()}.
+         *
+         * @param json a JSON object
+         * @return the parsed value
+         */
+        public static DocumentLocation fromJson(JsonNode json) {
+          return new DocumentLocation(Json.copyObject(json), Map.of());
+        }
+
+        /**
+         * Returns an empty builder.
+         *
+         * @return a new builder
+         */
+        public static Builder builder() {
+          return new Builder();
+        }
+
+        /**
+         * Returns a builder holding a copy of every field of this value.
+         *
+         * @return a new builder
+         */
+        public Builder toBuilder() {
+          return new Builder(this);
+        }
+
+        /**
+         * The <code>latitude</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<Double> latitude() {
+          return Json.optional(json, "latitude", Conv.DOUBLE);
+        }
+
+        /**
+         * The <code>longitude</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<Double> longitude() {
+          return Json.optional(json, "longitude", Conv.DOUBLE);
+        }
+
+        @Override
+        protected Set<String> knownFields() {
+          return KNOWN_FIELDS;
+        }
+
+        /** Builds a {@link DocumentLocation}. */
+        public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+          private Builder() {}
+
+          private Builder(DocumentLocation from) {
+            super(from);
+          }
+
+          /**
+           * The <code>latitude</code> field.
+           *
+           * @param latitude the value
+           * @return this builder
+           */
+          public Builder latitude(double latitude) {
+            return set("latitude", Conv.DOUBLE, latitude);
+          }
+
+          /**
+           * The <code>longitude</code> field.
+           *
+           * @param longitude the value
+           * @return this builder
+           */
+          public Builder longitude(double longitude) {
+            return set("longitude", Conv.DOUBLE, longitude);
+          }
+
+          /**
+           * Builds the value.
+           *
+           * @return a new immutable {@code DocumentLocation}
+           */
+          public DocumentLocation build() {
+            return new DocumentLocation(buildJson(), buildFiles());
+          }
+
+          @Override
+          protected Builder self() {
+            return this;
+          }
+        }
+      }
+
+      /** Raw geocoder result for the address, including coordinates. */
+      public static final class RawResults extends JsonModel {
+        private static final Set<String> KNOWN_FIELDS = Set.of("types", "geometry", "place_id", "formatted_address", "navigation_points", "address_components");
+
+        private RawResults(ObjectNode json, Map<String, List<FileUpload>> files) {
+          super(json, files);
+        }
+
+        /**
+         * Reads a {@code RawResults} from JSON. Unknown fields are kept and readable
+         * through {@link #_additionalProperties()}.
+         *
+         * @param json a JSON object
+         * @return the parsed value
+         */
+        public static RawResults fromJson(JsonNode json) {
+          return new RawResults(Json.copyObject(json), Map.of());
+        }
+
+        /**
+         * Returns an empty builder.
+         *
+         * @return a new builder
+         */
+        public static Builder builder() {
+          return new Builder();
+        }
+
+        /**
+         * Returns a builder holding a copy of every field of this value.
+         *
+         * @return a new builder
+         */
+        public Builder toBuilder() {
+          return new Builder(this);
+        }
+
+        /**
+         * The <code>types</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<List<String>> types() {
+          return Json.optional(json, "types", Conv.list(Conv.STRING));
+        }
+
+        /**
+         * The <code>geometry</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry> geometry() {
+          return Json.optional(json, "geometry", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry::fromJson));
+        }
+
+        /**
+         * The <code>place_id</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<String> placeId() {
+          return Json.optional(json, "place_id", Conv.STRING);
+        }
+
+        /**
+         * The <code>formatted_address</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<String> formattedAddress() {
+          return Json.optional(json, "formatted_address", Conv.STRING);
+        }
+
+        /**
+         * The <code>navigation_points</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<List<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.NavigationPoints>> navigationPoints() {
+          return Json.optional(json, "navigation_points", Conv.list(Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.NavigationPoints::fromJson)));
+        }
+
+        /**
+         * The <code>address_components</code> field.
+         *
+         * @return the value, or empty when the field is absent or null
+         * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+         */
+        public Optional<List<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.AddressComponents>> addressComponents() {
+          return Json.optional(json, "address_components", Conv.list(Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.AddressComponents::fromJson)));
+        }
+
+        @Override
+        protected Set<String> knownFields() {
+          return KNOWN_FIELDS;
+        }
+
+        /** Builds a {@link RawResults}. */
+        public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+          private Builder() {}
+
+          private Builder(RawResults from) {
+            super(from);
+          }
+
+          /**
+           * The <code>types</code> field.
+           *
+           * @param types the value
+           * @return this builder
+           */
+          public Builder types(List<String> types) {
+            return set("types", Conv.list(Conv.STRING), types);
+          }
+
+          /**
+           * The <code>geometry</code> field.
+           *
+           * @param geometry the value
+           * @return this builder
+           */
+          public Builder geometry(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry geometry) {
+            return set("geometry", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry::fromJson), geometry);
+          }
+
+          /**
+           * The <code>place_id</code> field.
+           *
+           * @param placeId the value
+           * @return this builder
+           */
+          public Builder placeId(String placeId) {
+            return set("place_id", Conv.STRING, placeId);
+          }
+
+          /**
+           * The <code>formatted_address</code> field.
+           *
+           * @param formattedAddress the value
+           * @return this builder
+           */
+          public Builder formattedAddress(String formattedAddress) {
+            return set("formatted_address", Conv.STRING, formattedAddress);
+          }
+
+          /**
+           * The <code>navigation_points</code> field.
+           *
+           * @param navigationPoints the value
+           * @return this builder
+           */
+          public Builder navigationPoints(List<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.NavigationPoints> navigationPoints) {
+            return set("navigation_points", Conv.list(Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.NavigationPoints::fromJson)), navigationPoints);
+          }
+
+          /**
+           * The <code>address_components</code> field.
+           *
+           * @param addressComponents the value
+           * @return this builder
+           */
+          public Builder addressComponents(List<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.AddressComponents> addressComponents) {
+            return set("address_components", Conv.list(Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.AddressComponents::fromJson)), addressComponents);
+          }
+
+          /**
+           * Builds the value.
+           *
+           * @return a new immutable {@code RawResults}
+           */
+          public RawResults build() {
+            return new RawResults(buildJson(), buildFiles());
+          }
+
+          @Override
+          protected Builder self() {
+            return this;
+          }
+        }
+
+        public static final class Geometry extends JsonModel {
+          private static final Set<String> KNOWN_FIELDS = Set.of("location", "viewport", "location_type");
+
+          private Geometry(ObjectNode json, Map<String, List<FileUpload>> files) {
+            super(json, files);
+          }
+
+          /**
+           * Reads a {@code Geometry} from JSON. Unknown fields are kept and readable
+           * through {@link #_additionalProperties()}.
+           *
+           * @param json a JSON object
+           * @return the parsed value
+           */
+          public static Geometry fromJson(JsonNode json) {
+            return new Geometry(Json.copyObject(json), Map.of());
+          }
+
+          /**
+           * Returns an empty builder.
+           *
+           * @return a new builder
+           */
+          public static Builder builder() {
+            return new Builder();
+          }
+
+          /**
+           * Returns a builder holding a copy of every field of this value.
+           *
+           * @return a new builder
+           */
+          public Builder toBuilder() {
+            return new Builder(this);
+          }
+
+          /**
+           * The <code>location</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Location> location() {
+            return Json.optional(json, "location", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Location::fromJson));
+          }
+
+          /**
+           * The <code>viewport</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Viewport> viewport() {
+            return Json.optional(json, "viewport", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Viewport::fromJson));
+          }
+
+          /**
+           * The <code>location_type</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<String> locationType() {
+            return Json.optional(json, "location_type", Conv.STRING);
+          }
+
+          @Override
+          protected Set<String> knownFields() {
+            return KNOWN_FIELDS;
+          }
+
+          /** Builds a {@link Geometry}. */
+          public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+            private Builder() {}
+
+            private Builder(Geometry from) {
+              super(from);
+            }
+
+            /**
+             * The <code>location</code> field.
+             *
+             * @param location the value
+             * @return this builder
+             */
+            public Builder location(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Location location) {
+              return set("location", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Location::fromJson), location);
+            }
+
+            /**
+             * The <code>viewport</code> field.
+             *
+             * @param viewport the value
+             * @return this builder
+             */
+            public Builder viewport(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Viewport viewport) {
+              return set("viewport", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Viewport::fromJson), viewport);
+            }
+
+            /**
+             * The <code>location_type</code> field.
+             *
+             * @param locationType the value
+             * @return this builder
+             */
+            public Builder locationType(String locationType) {
+              return set("location_type", Conv.STRING, locationType);
+            }
+
+            /**
+             * Builds the value.
+             *
+             * @return a new immutable {@code Geometry}
+             */
+            public Geometry build() {
+              return new Geometry(buildJson(), buildFiles());
+            }
+
+            @Override
+            protected Builder self() {
+              return this;
+            }
+          }
+
+          public static final class Location extends JsonModel {
+            private static final Set<String> KNOWN_FIELDS = Set.of("lat", "lng");
+
+            private Location(ObjectNode json, Map<String, List<FileUpload>> files) {
+              super(json, files);
+            }
+
+            /**
+             * Reads a {@code Location} from JSON. Unknown fields are kept and readable
+             * through {@link #_additionalProperties()}.
+             *
+             * @param json a JSON object
+             * @return the parsed value
+             */
+            public static Location fromJson(JsonNode json) {
+              return new Location(Json.copyObject(json), Map.of());
+            }
+
+            /**
+             * Returns an empty builder.
+             *
+             * @return a new builder
+             */
+            public static Builder builder() {
+              return new Builder();
+            }
+
+            /**
+             * Returns a builder holding a copy of every field of this value.
+             *
+             * @return a new builder
+             */
+            public Builder toBuilder() {
+              return new Builder(this);
+            }
+
+            /**
+             * The <code>lat</code> field.
+             *
+             * @return the value, or empty when the field is absent or null
+             * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+             */
+            public Optional<Double> lat() {
+              return Json.optional(json, "lat", Conv.DOUBLE);
+            }
+
+            /**
+             * The <code>lng</code> field.
+             *
+             * @return the value, or empty when the field is absent or null
+             * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+             */
+            public Optional<Double> lng() {
+              return Json.optional(json, "lng", Conv.DOUBLE);
+            }
+
+            @Override
+            protected Set<String> knownFields() {
+              return KNOWN_FIELDS;
+            }
+
+            /** Builds a {@link Location}. */
+            public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+              private Builder() {}
+
+              private Builder(Location from) {
+                super(from);
+              }
+
+              /**
+               * The <code>lat</code> field.
+               *
+               * @param lat the value
+               * @return this builder
+               */
+              public Builder lat(double lat) {
+                return set("lat", Conv.DOUBLE, lat);
+              }
+
+              /**
+               * The <code>lng</code> field.
+               *
+               * @param lng the value
+               * @return this builder
+               */
+              public Builder lng(double lng) {
+                return set("lng", Conv.DOUBLE, lng);
+              }
+
+              /**
+               * Builds the value.
+               *
+               * @return a new immutable {@code Location}
+               */
+              public Location build() {
+                return new Location(buildJson(), buildFiles());
+              }
+
+              @Override
+              protected Builder self() {
+                return this;
+              }
+            }
+          }
+
+          public static final class Viewport extends JsonModel {
+            private static final Set<String> KNOWN_FIELDS = Set.of("northeast", "southwest");
+
+            private Viewport(ObjectNode json, Map<String, List<FileUpload>> files) {
+              super(json, files);
+            }
+
+            /**
+             * Reads a {@code Viewport} from JSON. Unknown fields are kept and readable
+             * through {@link #_additionalProperties()}.
+             *
+             * @param json a JSON object
+             * @return the parsed value
+             */
+            public static Viewport fromJson(JsonNode json) {
+              return new Viewport(Json.copyObject(json), Map.of());
+            }
+
+            /**
+             * Returns an empty builder.
+             *
+             * @return a new builder
+             */
+            public static Builder builder() {
+              return new Builder();
+            }
+
+            /**
+             * Returns a builder holding a copy of every field of this value.
+             *
+             * @return a new builder
+             */
+            public Builder toBuilder() {
+              return new Builder(this);
+            }
+
+            /**
+             * The <code>northeast</code> field.
+             *
+             * @return the value, or empty when the field is absent or null
+             * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+             */
+            public Optional<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Viewport.Northeast> northeast() {
+              return Json.optional(json, "northeast", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Viewport.Northeast::fromJson));
+            }
+
+            /**
+             * The <code>southwest</code> field.
+             *
+             * @return the value, or empty when the field is absent or null
+             * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+             */
+            public Optional<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Viewport.Southwest> southwest() {
+              return Json.optional(json, "southwest", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Viewport.Southwest::fromJson));
+            }
+
+            @Override
+            protected Set<String> knownFields() {
+              return KNOWN_FIELDS;
+            }
+
+            /** Builds a {@link Viewport}. */
+            public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+              private Builder() {}
+
+              private Builder(Viewport from) {
+                super(from);
+              }
+
+              /**
+               * The <code>northeast</code> field.
+               *
+               * @param northeast the value
+               * @return this builder
+               */
+              public Builder northeast(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Viewport.Northeast northeast) {
+                return set("northeast", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Viewport.Northeast::fromJson), northeast);
+              }
+
+              /**
+               * The <code>southwest</code> field.
+               *
+               * @param southwest the value
+               * @return this builder
+               */
+              public Builder southwest(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Viewport.Southwest southwest) {
+                return set("southwest", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.Geometry.Viewport.Southwest::fromJson), southwest);
+              }
+
+              /**
+               * Builds the value.
+               *
+               * @return a new immutable {@code Viewport}
+               */
+              public Viewport build() {
+                return new Viewport(buildJson(), buildFiles());
+              }
+
+              @Override
+              protected Builder self() {
+                return this;
+              }
+            }
+
+            public static final class Northeast extends JsonModel {
+              private static final Set<String> KNOWN_FIELDS = Set.of("lat", "lng");
+
+              private Northeast(ObjectNode json, Map<String, List<FileUpload>> files) {
+                super(json, files);
+              }
+
+              /**
+               * Reads a {@code Northeast} from JSON. Unknown fields are kept and readable
+               * through {@link #_additionalProperties()}.
+               *
+               * @param json a JSON object
+               * @return the parsed value
+               */
+              public static Northeast fromJson(JsonNode json) {
+                return new Northeast(Json.copyObject(json), Map.of());
+              }
+
+              /**
+               * Returns an empty builder.
+               *
+               * @return a new builder
+               */
+              public static Builder builder() {
+                return new Builder();
+              }
+
+              /**
+               * Returns a builder holding a copy of every field of this value.
+               *
+               * @return a new builder
+               */
+              public Builder toBuilder() {
+                return new Builder(this);
+              }
+
+              /**
+               * The <code>lat</code> field.
+               *
+               * @return the value, or empty when the field is absent or null
+               * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+               */
+              public Optional<Double> lat() {
+                return Json.optional(json, "lat", Conv.DOUBLE);
+              }
+
+              /**
+               * The <code>lng</code> field.
+               *
+               * @return the value, or empty when the field is absent or null
+               * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+               */
+              public Optional<Double> lng() {
+                return Json.optional(json, "lng", Conv.DOUBLE);
+              }
+
+              @Override
+              protected Set<String> knownFields() {
+                return KNOWN_FIELDS;
+              }
+
+              /** Builds a {@link Northeast}. */
+              public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+                private Builder() {}
+
+                private Builder(Northeast from) {
+                  super(from);
+                }
+
+                /**
+                 * The <code>lat</code> field.
+                 *
+                 * @param lat the value
+                 * @return this builder
+                 */
+                public Builder lat(double lat) {
+                  return set("lat", Conv.DOUBLE, lat);
+                }
+
+                /**
+                 * The <code>lng</code> field.
+                 *
+                 * @param lng the value
+                 * @return this builder
+                 */
+                public Builder lng(double lng) {
+                  return set("lng", Conv.DOUBLE, lng);
+                }
+
+                /**
+                 * Builds the value.
+                 *
+                 * @return a new immutable {@code Northeast}
+                 */
+                public Northeast build() {
+                  return new Northeast(buildJson(), buildFiles());
+                }
+
+                @Override
+                protected Builder self() {
+                  return this;
+                }
+              }
+            }
+
+            public static final class Southwest extends JsonModel {
+              private static final Set<String> KNOWN_FIELDS = Set.of("lat", "lng");
+
+              private Southwest(ObjectNode json, Map<String, List<FileUpload>> files) {
+                super(json, files);
+              }
+
+              /**
+               * Reads a {@code Southwest} from JSON. Unknown fields are kept and readable
+               * through {@link #_additionalProperties()}.
+               *
+               * @param json a JSON object
+               * @return the parsed value
+               */
+              public static Southwest fromJson(JsonNode json) {
+                return new Southwest(Json.copyObject(json), Map.of());
+              }
+
+              /**
+               * Returns an empty builder.
+               *
+               * @return a new builder
+               */
+              public static Builder builder() {
+                return new Builder();
+              }
+
+              /**
+               * Returns a builder holding a copy of every field of this value.
+               *
+               * @return a new builder
+               */
+              public Builder toBuilder() {
+                return new Builder(this);
+              }
+
+              /**
+               * The <code>lat</code> field.
+               *
+               * @return the value, or empty when the field is absent or null
+               * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+               */
+              public Optional<Double> lat() {
+                return Json.optional(json, "lat", Conv.DOUBLE);
+              }
+
+              /**
+               * The <code>lng</code> field.
+               *
+               * @return the value, or empty when the field is absent or null
+               * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+               */
+              public Optional<Double> lng() {
+                return Json.optional(json, "lng", Conv.DOUBLE);
+              }
+
+              @Override
+              protected Set<String> knownFields() {
+                return KNOWN_FIELDS;
+              }
+
+              /** Builds a {@link Southwest}. */
+              public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+                private Builder() {}
+
+                private Builder(Southwest from) {
+                  super(from);
+                }
+
+                /**
+                 * The <code>lat</code> field.
+                 *
+                 * @param lat the value
+                 * @return this builder
+                 */
+                public Builder lat(double lat) {
+                  return set("lat", Conv.DOUBLE, lat);
+                }
+
+                /**
+                 * The <code>lng</code> field.
+                 *
+                 * @param lng the value
+                 * @return this builder
+                 */
+                public Builder lng(double lng) {
+                  return set("lng", Conv.DOUBLE, lng);
+                }
+
+                /**
+                 * Builds the value.
+                 *
+                 * @return a new immutable {@code Southwest}
+                 */
+                public Southwest build() {
+                  return new Southwest(buildJson(), buildFiles());
+                }
+
+                @Override
+                protected Builder self() {
+                  return this;
+                }
+              }
+            }
+          }
+        }
+
+        public static final class NavigationPoints extends JsonModel {
+          private static final Set<String> KNOWN_FIELDS = Set.of("location");
+
+          private NavigationPoints(ObjectNode json, Map<String, List<FileUpload>> files) {
+            super(json, files);
+          }
+
+          /**
+           * Reads a {@code NavigationPoints} from JSON. Unknown fields are kept and readable
+           * through {@link #_additionalProperties()}.
+           *
+           * @param json a JSON object
+           * @return the parsed value
+           */
+          public static NavigationPoints fromJson(JsonNode json) {
+            return new NavigationPoints(Json.copyObject(json), Map.of());
+          }
+
+          /**
+           * Returns an empty builder.
+           *
+           * @return a new builder
+           */
+          public static Builder builder() {
+            return new Builder();
+          }
+
+          /**
+           * Returns a builder holding a copy of every field of this value.
+           *
+           * @return a new builder
+           */
+          public Builder toBuilder() {
+            return new Builder(this);
+          }
+
+          /**
+           * The <code>location</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.NavigationPoints.Location> location() {
+            return Json.optional(json, "location", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.NavigationPoints.Location::fromJson));
+          }
+
+          @Override
+          protected Set<String> knownFields() {
+            return KNOWN_FIELDS;
+          }
+
+          /** Builds a {@link NavigationPoints}. */
+          public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+            private Builder() {}
+
+            private Builder(NavigationPoints from) {
+              super(from);
+            }
+
+            /**
+             * The <code>location</code> field.
+             *
+             * @param location the value
+             * @return this builder
+             */
+            public Builder location(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.NavigationPoints.Location location) {
+              return set("location", Conv.model(ProofOfAddressVerifyResponse.Poa.ExpectedDetailsParsedAddress.RawResults.NavigationPoints.Location::fromJson), location);
+            }
+
+            /**
+             * Builds the value.
+             *
+             * @return a new immutable {@code NavigationPoints}
+             */
+            public NavigationPoints build() {
+              return new NavigationPoints(buildJson(), buildFiles());
+            }
+
+            @Override
+            protected Builder self() {
+              return this;
+            }
+          }
+
+          public static final class Location extends JsonModel {
+            private static final Set<String> KNOWN_FIELDS = Set.of("latitude", "longitude");
+
+            private Location(ObjectNode json, Map<String, List<FileUpload>> files) {
+              super(json, files);
+            }
+
+            /**
+             * Reads a {@code Location} from JSON. Unknown fields are kept and readable
+             * through {@link #_additionalProperties()}.
+             *
+             * @param json a JSON object
+             * @return the parsed value
+             */
+            public static Location fromJson(JsonNode json) {
+              return new Location(Json.copyObject(json), Map.of());
+            }
+
+            /**
+             * Returns an empty builder.
+             *
+             * @return a new builder
+             */
+            public static Builder builder() {
+              return new Builder();
+            }
+
+            /**
+             * Returns a builder holding a copy of every field of this value.
+             *
+             * @return a new builder
+             */
+            public Builder toBuilder() {
+              return new Builder(this);
+            }
+
+            /**
+             * The <code>latitude</code> field.
+             *
+             * @return the value, or empty when the field is absent or null
+             * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+             */
+            public Optional<Double> latitude() {
+              return Json.optional(json, "latitude", Conv.DOUBLE);
+            }
+
+            /**
+             * The <code>longitude</code> field.
+             *
+             * @return the value, or empty when the field is absent or null
+             * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+             */
+            public Optional<Double> longitude() {
+              return Json.optional(json, "longitude", Conv.DOUBLE);
+            }
+
+            @Override
+            protected Set<String> knownFields() {
+              return KNOWN_FIELDS;
+            }
+
+            /** Builds a {@link Location}. */
+            public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+              private Builder() {}
+
+              private Builder(Location from) {
+                super(from);
+              }
+
+              /**
+               * The <code>latitude</code> field.
+               *
+               * @param latitude the value
+               * @return this builder
+               */
+              public Builder latitude(double latitude) {
+                return set("latitude", Conv.DOUBLE, latitude);
+              }
+
+              /**
+               * The <code>longitude</code> field.
+               *
+               * @param longitude the value
+               * @return this builder
+               */
+              public Builder longitude(double longitude) {
+                return set("longitude", Conv.DOUBLE, longitude);
+              }
+
+              /**
+               * Builds the value.
+               *
+               * @return a new immutable {@code Location}
+               */
+              public Location build() {
+                return new Location(buildJson(), buildFiles());
+              }
+
+              @Override
+              protected Builder self() {
+                return this;
+              }
+            }
+          }
+        }
+
+        public static final class AddressComponents extends JsonModel {
+          private static final Set<String> KNOWN_FIELDS = Set.of("types", "long_name", "short_name");
+
+          private AddressComponents(ObjectNode json, Map<String, List<FileUpload>> files) {
+            super(json, files);
+          }
+
+          /**
+           * Reads a {@code AddressComponents} from JSON. Unknown fields are kept and readable
+           * through {@link #_additionalProperties()}.
+           *
+           * @param json a JSON object
+           * @return the parsed value
+           */
+          public static AddressComponents fromJson(JsonNode json) {
+            return new AddressComponents(Json.copyObject(json), Map.of());
+          }
+
+          /**
+           * Returns an empty builder.
+           *
+           * @return a new builder
+           */
+          public static Builder builder() {
+            return new Builder();
+          }
+
+          /**
+           * Returns a builder holding a copy of every field of this value.
+           *
+           * @return a new builder
+           */
+          public Builder toBuilder() {
+            return new Builder(this);
+          }
+
+          /**
+           * The <code>types</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<List<String>> types() {
+            return Json.optional(json, "types", Conv.list(Conv.STRING));
+          }
+
+          /**
+           * The <code>long_name</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<String> longName() {
+            return Json.optional(json, "long_name", Conv.STRING);
+          }
+
+          /**
+           * The <code>short_name</code> field.
+           *
+           * @return the value, or empty when the field is absent or null
+           * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+           */
+          public Optional<String> shortName() {
+            return Json.optional(json, "short_name", Conv.STRING);
+          }
+
+          @Override
+          protected Set<String> knownFields() {
+            return KNOWN_FIELDS;
+          }
+
+          /** Builds a {@link AddressComponents}. */
+          public static final class Builder extends JsonModel.BaseBuilder<Builder> {
+            private Builder() {}
+
+            private Builder(AddressComponents from) {
+              super(from);
+            }
+
+            /**
+             * The <code>types</code> field.
+             *
+             * @param types the value
+             * @return this builder
+             */
+            public Builder types(List<String> types) {
+              return set("types", Conv.list(Conv.STRING), types);
+            }
+
+            /**
+             * The <code>long_name</code> field.
+             *
+             * @param longName the value
+             * @return this builder
+             */
+            public Builder longName(String longName) {
+              return set("long_name", Conv.STRING, longName);
+            }
+
+            /**
+             * The <code>short_name</code> field.
+             *
+             * @param shortName the value
+             * @return this builder
+             */
+            public Builder shortName(String shortName) {
+              return set("short_name", Conv.STRING, shortName);
+            }
+
+            /**
+             * Builds the value.
+             *
+             * @return a new immutable {@code AddressComponents}
+             */
+            public AddressComponents build() {
+              return new AddressComponents(buildJson(), buildFiles());
+            }
+
+            @Override
+            protected Builder self() {
+              return this;
+            }
           }
         }
       }
