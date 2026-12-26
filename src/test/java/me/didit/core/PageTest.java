@@ -547,7 +547,7 @@ final class PageTest {
     byte[] page0 = page("\"/v3/pets/?offset=2\"", "a").getBytes(StandardCharsets.UTF_8);
     byte[] page1 = page("null", "b").getBytes(StandardCharsets.UTF_8);
 
-    // Already-completed transport (synchronous loop path).
+    // Already-completed transport.
     Page<Pet> syncStart = first(page("\"/v3/pets/?offset=2\"", "a"));
     transport.respond(200, page("null", "b"));
     CompletableFuture<Void> syncFuture =
