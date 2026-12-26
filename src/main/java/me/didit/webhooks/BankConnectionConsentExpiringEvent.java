@@ -15,6 +15,11 @@ public final class BankConnectionConsentExpiringEvent extends BankEvent {
     super(json, verifiedBy);
   }
 
+  @Override
+  boolean wholeNumbersSurviveSigning() {
+    return super.wholeNumbersSurviveSigning() && survivesSigning(json, "days_left");
+  }
+
   /**
    * The connection, the days left, the consent's end and when to renew by.
    *
