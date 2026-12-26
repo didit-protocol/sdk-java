@@ -76,6 +76,14 @@ class ReleaseTest(unittest.TestCase):
                     self.assertEqual(result.returncode, code, result.stderr)
                     self.assertEqual("::warning::" in result.stdout, warning)
 
+    def test_registry_wait_covers_a_slow_release(self):
+        job = self.jobs["registry"]
+        script = job["steps"][-1]["run"]
+        self.assertRegex(script, r'wait-for-registry\.sh maven me\.didit:didit-java "\$TAG" \d+\n')
+        wait = int(script.split('"$TAG" ', 1)[1].split("\n", 1)[0])
+        self.assertGreaterEqual(wait, 90)  # One real release needed 82 minutes.
+        self.assertGreaterEqual(int(job["timeout-minutes"]), wait + 10)
+
     def test_jar_retries_after_registry_wait(self):
         script = self.jobs["registry"]["steps"][-1]["run"]
         download = script.split("wait-for-registry.sh", 1)[1].split("unzip", 1)[0]

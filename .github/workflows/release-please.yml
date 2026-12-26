@@ -121,7 +121,8 @@ jobs:
     # Verify even if the later provenance step failed.
     if: "!cancelled() && (needs.publish.result == 'success' || needs.publish.outputs.uploaded == 'success')"
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    # One real release needed 82 minutes. The limit leaves room for the jar check after the wait.
+    timeout-minutes: 100
     permissions:
       contents: read
     env:
@@ -135,7 +136,7 @@ jobs:
           sparse-checkout: .github/scripts
       - name: Wait until Maven Central serves the version
         run: |
-          bash .github/scripts/wait-for-registry.sh maven me.didit:didit-java "$TAG" 58
+          bash .github/scripts/wait-for-registry.sh maven me.didit:didit-java "$TAG" 90
           version=${TAG#v}
           curl -fsS --retry 5 --retry-all-errors --retry-max-time 70 --max-time 45 -o sdk.jar \
             "https://repo1.maven.org/maven2/me/didit/didit-java/$version/didit-java-$version.jar"
