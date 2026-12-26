@@ -523,10 +523,6 @@ final class PageTest {
 
   @Test
   void forEachAsyncMatchesThenComposeExceptionWrappingAcrossSyncAndDelayedCompletion() {
-    Headers jsonHeaders = MockTransport.headers(Map.of("Content-Type", "application/json"));
-    byte[] page0 = page("\"/v3/pets/?offset=2\"", "a").getBytes(StandardCharsets.UTF_8);
-    byte[] page1 = page("null", "b").getBytes(StandardCharsets.UTF_8);
-
     List<RuntimeException> cases =
         List.of(
             new CancellationException("consumer cancelled"),
@@ -534,73 +530,91 @@ final class PageTest {
             new CompletionException("already wrapped", new IllegalArgumentException("inner")));
 
     for (RuntimeException thrown : cases) {
-      // Already-completed transport (synchronous loop path).
-      Page<Pet> syncStart = first(page("\"/v3/pets/?offset=2\"", "a"));
-      transport.respond(200, page("null", "b"));
-      CompletableFuture<Void> syncFuture =
-          syncStart.forEachAsync(
-              p -> {
-                if ("b".equals(p.name())) {
-                  throw thrown;
-                }
-              });
+      assertForEachAsyncExceptionWrapping(thrown);
+    }
+  }
 
-      // Delayed transport (thenCompose path).
-      CompletableFuture<TransportResponse> delayed = new CompletableFuture<>();
-      AtomicInteger calls = new AtomicInteger(0);
-      HttpTransport delayedTransport =
-          request -> {
-            if (calls.incrementAndGet() == 1) {
-              return CompletableFuture.completedFuture(
-                  new TransportResponse(200, jsonHeaders, page0));
-            }
-            return delayed;
-          };
-      ApiClient delayedClient =
-          new ApiClient(
-              ClientOptions.builder()
-                  .apiKey("k")
-                  .maxRetries(0)
-                  .environment(n -> null)
-                  .transport(delayedTransport)
-                  .build());
-      Page<Pet> delayedStart =
-          delayedClient
-              .execute(
-                  ApiRequest.builder("GET", "/v3/pets/").build(),
-                  RequestOptions.none(),
-                  Responses.page(Conv.model(Pet::fromJson)))
-              .data();
-      CompletableFuture<Void> delayedFuture =
-          delayedStart.forEachAsync(
-              p -> {
-                if ("b".equals(p.name())) {
-                  throw thrown;
-                }
-              });
-      assertFalse(delayedFuture.isDone(), "delayed transport should stay pending");
-      assertTrue(delayed.complete(new TransportResponse(200, jsonHeaders, page1)));
+  @Test
+  void forEachAsyncCapturesCheckedExceptionAcrossSyncAndDelayedCompletion() {
+    assertForEachAsyncExceptionWrapping(new IOException("checked consumer failure"));
+  }
 
-      Throwable expectedCause = thrown instanceof CompletionException ? thrown.getCause() : thrown;
-      for (CompletableFuture<Void> future : List.of(syncFuture, delayedFuture)) {
-        assertTrue(future.isCompletedExceptionally());
-        assertFalse(future.isCancelled(), "callback exceptions must not mark future cancelled");
+  private void assertForEachAsyncExceptionWrapping(Throwable thrown) {
+    Headers jsonHeaders = MockTransport.headers(Map.of("Content-Type", "application/json"));
+    byte[] page0 = page("\"/v3/pets/?offset=2\"", "a").getBytes(StandardCharsets.UTF_8);
+    byte[] page1 = page("null", "b").getBytes(StandardCharsets.UTF_8);
 
-        ExecutionException getEx = assertThrows(ExecutionException.class, future::get);
-        assertSame(expectedCause, getEx.getCause());
+    // Already-completed transport (synchronous loop path).
+    Page<Pet> syncStart = first(page("\"/v3/pets/?offset=2\"", "a"));
+    transport.respond(200, page("null", "b"));
+    CompletableFuture<Void> syncFuture =
+        syncStart.forEachAsync(
+            p -> {
+              if ("b".equals(p.name())) {
+                sneakyThrow(thrown);
+              }
+            });
 
-        CompletionException joinEx = assertThrows(CompletionException.class, future::join);
-        Throwable handled = future.handle((ignored, ex) -> ex).join();
-        assertTrue(handled instanceof CompletionException);
-        if (thrown instanceof CompletionException) {
-          assertSame(thrown, joinEx);
-          assertSame(thrown, handled);
-        } else {
-          assertSame(thrown, joinEx.getCause());
-          assertSame(thrown, handled.getCause());
-        }
+    // Delayed transport (thenCompose path).
+    CompletableFuture<TransportResponse> delayed = new CompletableFuture<>();
+    AtomicInteger calls = new AtomicInteger(0);
+    HttpTransport delayedTransport =
+        request -> {
+          if (calls.incrementAndGet() == 1) {
+            return CompletableFuture.completedFuture(
+                new TransportResponse(200, jsonHeaders, page0));
+          }
+          return delayed;
+        };
+    ApiClient delayedClient =
+        new ApiClient(
+            ClientOptions.builder()
+                .apiKey("k")
+                .maxRetries(0)
+                .environment(n -> null)
+                .transport(delayedTransport)
+                .build());
+    Page<Pet> delayedStart =
+        delayedClient
+            .execute(
+                ApiRequest.builder("GET", "/v3/pets/").build(),
+                RequestOptions.none(),
+                Responses.page(Conv.model(Pet::fromJson)))
+            .data();
+    CompletableFuture<Void> delayedFuture =
+        delayedStart.forEachAsync(
+            p -> {
+              if ("b".equals(p.name())) {
+                sneakyThrow(thrown);
+              }
+            });
+    assertFalse(delayedFuture.isDone(), "delayed transport should stay pending");
+    assertTrue(delayed.complete(new TransportResponse(200, jsonHeaders, page1)));
+
+    Throwable expectedCause = thrown instanceof CompletionException ? thrown.getCause() : thrown;
+    for (CompletableFuture<Void> future : List.of(syncFuture, delayedFuture)) {
+      assertTrue(future.isCompletedExceptionally());
+      assertFalse(future.isCancelled(), "callback exceptions must not mark future cancelled");
+
+      ExecutionException getEx = assertThrows(ExecutionException.class, future::get);
+      assertSame(expectedCause, getEx.getCause());
+
+      CompletionException joinEx = assertThrows(CompletionException.class, future::join);
+      Throwable handled = future.handle((ignored, ex) -> ex).join();
+      assertTrue(handled instanceof CompletionException);
+      if (thrown instanceof CompletionException) {
+        assertSame(thrown, joinEx);
+        assertSame(thrown, handled);
+      } else {
+        assertSame(thrown, joinEx.getCause());
+        assertSame(thrown, handled.getCause());
       }
     }
+  }
+
+  @SuppressWarnings("unchecked")
+  private static <E extends Throwable> void sneakyThrow(Throwable t) throws E {
+    throw (E) t;
   }
 
   private static final class CountingSet extends AbstractSet<String> {
