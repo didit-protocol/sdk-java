@@ -82,8 +82,7 @@ jobs:
           tag=$(gh release view --json tagName --jq .tagName)
           jq '.pull_request' "$GITHUB_EVENT_PATH" | python3 .github/scripts/check-release.py "$tag"
       - name: Formatting, -Werror/ErrorProne/NullAway compile, Javadoc and packaging
-        run: ./gradlew spotlessCheck compileJava compileTestJava javadoc publishToMavenLocal
-
+        run: ./gradlew spotlessCheck compileJava compileTestJava fullJavadoc publishToMavenLocal
       - name: Check Maven Central release size
         run: bash .github/scripts/release-size.sh
 

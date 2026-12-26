@@ -79,7 +79,7 @@ jobs:
           test "v${version}" = "${{ needs.release-please.outputs.tag_name }}"
       - name: Test
         run: |
-          ./gradlew check assemble
+          ./gradlew check :jar :sourcesJar :plainJavadocJar
           bash .github/scripts/release-size.sh
       - name: Sign and upload to Maven Central
         env:
@@ -132,7 +132,7 @@ jobs:
       - name: Alert the Releaser
         run: |
           message="Java release ${TAG} failed. Publish ${PUBLISH}, Maven Central verification ${REGISTRY}. ${RUN_URL}"
-          if [[ -n "$RELEASER_WEBHOOK_URL" ]] && curl --silent --fail --max-time 30 \
+          if [[ -n "$RELEASER_WEBHOOK_URL" ]] && curl --silent --output /dev/null --fail --max-time 30 \
             --json "$(jq -cn --arg text "$message" '{text: $text}')" "$RELEASER_WEBHOOK_URL"; then
             exit 0
           fi
