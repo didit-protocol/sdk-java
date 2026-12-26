@@ -137,7 +137,7 @@ jobs:
         run: |
           bash .github/scripts/wait-for-registry.sh maven me.didit:didit-java "$TAG" 58
           version=${TAG#v}
-          curl -fsS --max-time 45 -o sdk.jar \
+          curl -fsS --retry 5 --retry-all-errors --retry-max-time 70 --max-time 45 -o sdk.jar \
             "https://repo1.maven.org/maven2/me/didit/didit-java/$version/didit-java-$version.jar"
           unzip -tq sdk.jar me/didit/Didit.class
 
@@ -148,19 +148,18 @@ jobs:
       needs.publish.result == 'cancelled' || needs.registry.result == 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      issues: write
+    permissions: {}
     env:
-      GH_TOKEN: ${{ github.token }}
       RELEASER_WEBHOOK_URL: ${{ secrets.RELEASER_WEBHOOK_URL }}
       TAG: ${{ needs.release-please.outputs.tag_name }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      RELEASE_PLEASE: ${{ needs.release-please.result }}
       PUBLISH: ${{ needs.publish.result }}
       REGISTRY: ${{ needs.registry.result }}
     steps:
       - name: Alert the Releaser
         run: |
-          message="Java release ${TAG} did not complete. Publish ${PUBLISH}, Maven Central verification ${REGISTRY}. ${RUN_URL}"
+          message="Java release ${TAG:-unknown} did not complete. release-please ${RELEASE_PLEASE}, publish ${PUBLISH}, Maven Central verification ${REGISTRY}. ${RUN_URL}"
           if [[ -n "$RELEASER_WEBHOOK_URL" ]] &&
             status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 \
               --json "$(jq -cn --arg text "$message" '{text: $text}')" "$RELEASER_WEBHOOK_URL") &&
@@ -168,5 +167,4 @@ jobs:
             exit 0
           fi
           echo "::error::Releaser webhook missing or failed. Check RELEASER_WEBHOOK_URL."
-          gh issue create --repo "$GITHUB_REPOSITORY" --title "Releaser: Java release $TAG failed" --body "$message"
           exit 1

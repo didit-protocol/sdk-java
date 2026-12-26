@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Keep updating release PRs while Central's quota resets or the last release is too recent.
 set -euo pipefail
-reset=$(date -u -d 2027-01-01 +%s)
+# Allow a full day for the January 1 quota reset in an unknown time zone.
+reset=$(date -u -d 2027-01-02 +%s)
 now=$(date -u +%s)
 allowed=false
 if (( now >= reset )); then

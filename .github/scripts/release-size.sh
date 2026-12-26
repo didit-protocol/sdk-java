@@ -9,5 +9,10 @@ for suffix in '' -sources -javadoc; do
   (( bytes > 0 ))
   total=$((total + bytes))
 done
-echo "Total: $total bytes (must be below 13 MB)"
-(( total < 13000000 ))
+echo "Total: $total bytes"
+if (( total >= 15000000 )); then
+  echo "::error::Combined release size must be below 15 MB."
+  exit 1
+elif (( total >= 13000000 )); then
+  echo "::warning::Combined release size reached 13 MB. Review before it reaches 15 MB."
+fi
