@@ -1,6 +1,6 @@
 # Takes the pull requests this repository's automation opens, the spec sync (chore/spec-sync)
 # and release-please (release-please--*), to a merge without a person (docs/DESIGN.md sections
-# 3.1 and 13). Identical in all seven server SDK repositories.
+# 3.1 and 13). Java release PRs wait for the weekly window.
 #
 # For each such pull request .github/scripts/bot-pull-request.sh starts ci.yml on its branch
 # (a pull request opened with GITHUB_TOKEN gets its pull_request run only after a maintainer
@@ -50,7 +50,10 @@ jobs:
           sparse-checkout: .github
       - name: The spec sync pull request
         run: bash .github/scripts/bot-pull-request.sh spec-sync chore/spec-sync
+      - id: window
+        run: bash .github/scripts/release-window.sh
       - name: The release pull request
+        if: steps.window.outputs.allowed == 'true'
         run: bash .github/scripts/bot-pull-request.sh release
       - name: Release workflows for a merge that started none
         env:

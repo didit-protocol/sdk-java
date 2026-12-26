@@ -13,6 +13,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Revisit an early manual merge even when main has no further pushes.
+  schedule:
+    - cron: "17 0 * * *"
 
 permissions:
   contents: read
@@ -23,26 +26,36 @@ concurrency:
 
 jobs:
   release-please:
-    if: vars.RELEASES_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && vars.RELEASES_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
       issues: write
     outputs:
+      allowed: ${{ steps.window.outputs.allowed }}
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - id: window
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/release-window.sh
       - id: release
         uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          skip-github-release: ${{ steps.window.outputs.allowed != 'true' }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
   publish:
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    if: needs.release-please.outputs.allowed == 'true' && needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
     environment: maven-central
     permissions:
@@ -65,7 +78,9 @@ jobs:
           grep -q "VERSION = \"${version}\"" src/main/java/me/didit/core/Version.java
           test "v${version}" = "${{ needs.release-please.outputs.tag_name }}"
       - name: Test
-        run: ./gradlew check
+        run: |
+          ./gradlew check assemble
+          bash .github/scripts/release-size.sh
       - name: Sign and upload to Maven Central
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
@@ -84,7 +99,7 @@ jobs:
     name: Maven Central serves the release
     needs: [release-please, publish]
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 65
     permissions:
       contents: read
     env:
@@ -97,4 +112,30 @@ jobs:
           persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Wait until Maven Central serves the version
-        run: bash .github/scripts/wait-for-registry.sh maven me.didit:didit-java "$TAG" 90
+        run: bash .github/scripts/wait-for-registry.sh maven me.didit:didit-java "$TAG" 59
+
+  notify:
+    needs: [release-please, publish, registry]
+    if: always() && contains(needs.*.result, 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASER_WEBHOOK_URL: ${{ secrets.RELEASER_WEBHOOK_URL }}
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      PUBLISH: ${{ needs.publish.result }}
+      REGISTRY: ${{ needs.registry.result }}
+    steps:
+      - name: Alert the Releaser
+        run: |
+          message="Java release ${TAG} failed. Publish ${PUBLISH}, Maven Central verification ${REGISTRY}. ${RUN_URL}"
+          if [[ -n "$RELEASER_WEBHOOK_URL" ]] && curl --silent --fail --max-time 30 \
+            --json "$(jq -cn --arg text "$message" '{text: $text}')" "$RELEASER_WEBHOOK_URL"; then
+            exit 0
+          fi
+          echo "::error::Releaser webhook missing or failed. Check RELEASER_WEBHOOK_URL."
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Releaser: Java release $TAG failed" --body "$message"
+          exit 1

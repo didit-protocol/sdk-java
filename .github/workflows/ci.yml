@@ -84,6 +84,9 @@ jobs:
       - name: Formatting, -Werror/ErrorProne/NullAway compile, Javadoc and packaging
         run: ./gradlew spotlessCheck compileJava compileTestJava javadoc publishToMavenLocal
 
+      - name: Check Maven Central release size
+        run: bash .github/scripts/release-size.sh
+
   codegen:
     name: Generated code is up to date
     runs-on: ubuntu-latest
