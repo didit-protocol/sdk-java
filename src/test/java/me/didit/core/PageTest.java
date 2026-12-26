@@ -581,8 +581,7 @@ final class PageTest {
       assertFalse(delayedFuture.isDone(), "delayed transport should stay pending");
       assertTrue(delayed.complete(new TransportResponse(200, jsonHeaders, page1)));
 
-      Throwable expectedCause =
-          thrown instanceof CompletionException ? thrown.getCause() : thrown;
+      Throwable expectedCause = thrown instanceof CompletionException ? thrown.getCause() : thrown;
       for (CompletableFuture<Void> future : List.of(syncFuture, delayedFuture)) {
         assertTrue(future.isCompletedExceptionally());
         assertFalse(future.isCancelled(), "callback exceptions must not mark future cancelled");
