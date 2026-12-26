@@ -15,6 +15,11 @@ description = "The official Didit Java and Kotlin library for the Didit API."
 // JDK given by -PtestJavaVersion (CI runs 11, 17, 21 and 25).
 val compileJdk = 21
 val testJdk = providers.gradleProperty("testJavaVersion").map(String::toInt).orElse(compileJdk)
+val disableCoverage =
+  providers
+    .gradleProperty("disableCoverage")
+    .map { it.isEmpty() || it.equals("true", ignoreCase = true) }
+    .getOrElse(false)
 
 java { toolchain { languageVersion = JavaLanguageVersion.of(compileJdk) } }
 
@@ -98,7 +103,10 @@ tasks.test {
     events("failed", "skipped")
     exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
   }
-  finalizedBy(tasks.jacocoTestReport)
+  extensions.configure<JacocoTaskExtension> { isEnabled = !disableCoverage }
+  if (!disableCoverage) {
+    finalizedBy(tasks.jacocoTestReport)
+  }
 }
 
 // Opt-in smoke tests against a sandbox application; they skip themselves without

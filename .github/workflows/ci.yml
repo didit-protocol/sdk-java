@@ -59,7 +59,7 @@ jobs:
         run: ./gradlew :test :jacocoTestCoverageVerification "-PtestJavaVersion=${{ matrix.java }}" "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_${{ matrix.java }}_X64,JAVA_HOME_${{ matrix.java }}_ARM64,JAVA_HOME_21_X64,JAVA_HOME_21_ARM64"
       - name: Unit, generated, contract, webhook, jqwik and Authentication tests
         if: "!(matrix.os == 'ubuntu-latest' && matrix.java == 21)"
-        run: ./gradlew :test "-PtestJavaVersion=${{ matrix.java }}" "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_${{ matrix.java }}_X64,JAVA_HOME_${{ matrix.java }}_ARM64,JAVA_HOME_21_X64,JAVA_HOME_21_ARM64"
+        run: ./gradlew :test "-PdisableCoverage=true" "-PtestJavaVersion=${{ matrix.java }}" "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_${{ matrix.java }}_X64,JAVA_HOME_${{ matrix.java }}_ARM64,JAVA_HOME_21_X64,JAVA_HOME_21_ARM64"
 
   checks:
     name: Static checks, Javadoc and packaging
@@ -82,7 +82,7 @@ jobs:
           tag=$(gh release view --json tagName --jq .tagName)
           jq '.pull_request' "$GITHUB_EVENT_PATH" | python3 .github/scripts/check-release.py "$tag"
       - name: Formatting, -Werror/ErrorProne/NullAway compile, Javadoc and packaging
-        run: ./gradlew spotlessCheck compileJava compileTestJava fullJavadoc publishToMavenLocal
+        run: ./gradlew spotlessCheck :compileJava :compileTestJava fullJavadoc publishToMavenLocal
       - name: Check Maven Central release size
         run: bash .github/scripts/release-size.sh
 
