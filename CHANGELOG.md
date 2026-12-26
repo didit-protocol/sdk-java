@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.92.1](https://github.com/didit-protocol/sdk-java/compare/v1.92.0...v1.92.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* batch Java releases and guard Maven Central uploads ([c873ed5](https://github.com/didit-protocol/sdk-java/commit/c873ed5c4d6a60b08a5db06c10755df0f86598d1))
+
+
+### Performance Improvements
+
+* **core:** avoid copying pagination history during traversal ([#431](https://github.com/didit-protocol/sdk-java/issues/431)) ([e7ba297](https://github.com/didit-protocol/sdk-java/commit/e7ba297bca54c01ebe12db82fa761e80df04ceb8))
+
 ## [1.92.0](https://github.com/didit-protocol/sdk-java/compare/v1.91.0...v1.92.0) (2026-12-26)
 
 
