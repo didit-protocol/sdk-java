@@ -7,9 +7,8 @@ Identity verification (KYC), business verification (KYB), AML screening, biometr
 
 Java 11 or newer. Gradle (Kotlin DSL):
 
-<!-- x-release-please-start-version -->
 ```kotlin
-implementation("me.didit:didit-java:1.91.0")
+implementation("me.didit:didit-java:1.55.0")
 ```
 
 Maven:
@@ -18,10 +17,10 @@ Maven:
 <dependency>
   <groupId>me.didit</groupId>
   <artifactId>didit-java</artifactId>
-  <version>1.91.0</version>
+  <version>1.55.0</version>
 </dependency>
 ```
-<!-- x-release-please-end -->
+The newest version on Maven Central is 1.55.0. Newer versions are ready in this repository and will be published there in January 2027. To use one before then, build it from its tag with `./gradlew publishToMavenLocal`. The build needs JDK 17 or newer; a Gradle project that uses the result also needs `mavenLocal()` in its `repositories`.
 
 The only dependencies are Jackson (`jackson-databind`) and JSpecify annotations.
 
@@ -243,6 +242,8 @@ Bank data needs the `bank-data` permission on the API key (403 `bank_data_access
 Every event has `eventId()`, `webhookType()`, `timestamp()`, `createdAt()`, `applicationId()`, `environment()` and the whole payload in `_json()`.
 
 ### Alert webhooks
+
+Alert webhooks need version 1.80.0 or newer.
 
 For team alerts, use the signing secret from the Alert webhook destination in Organization settings > Team notifications. Pass the original request bytes and the complete header map.
 
