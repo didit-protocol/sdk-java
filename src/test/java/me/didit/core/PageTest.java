@@ -300,11 +300,14 @@ final class PageTest {
       assertEquals(totalPages - 1, asyncVisited.adds);
       assertEquals(0, asyncVisited.copies, "forEachAsync must not copy history");
 
-      // 4. Independent public nextPageAsync calls remain reusable and retryable.
+      // 4. Independent public nextPageAsync calls remain reusable, and a page kept by the caller
+      // can continue on its own without sharing traversal state.
       Page<Pet> manual1 = start.nextPageAsync().get();
       Page<Pet> manual2 = start.nextPage();
       assertEquals("pet-1", manual1.results().get(0).name());
       assertEquals("pet-1", manual2.results().get(0).name());
+      assertEquals("pet-2", manual1.nextPage().results().get(0).name());
+      assertEquals("pet-2", manual2.nextPage().results().get(0).name());
     } finally {
       asyncPool.shutdownNow();
     }

@@ -66,17 +66,11 @@ public final class Page<T> implements Iterable<T> {
       throw new UnexpectedResponseException(
           response.request.describe() + " returned " + Json.kind(json) + " instead of a page");
     }
-    String firstKey = key(response.uri);
+    String key = key(response.uri);
     Set<String> seen = new HashSet<>();
-    seen.add(firstKey);
+    seen.add(key);
     return new Page<>(
-        response.client,
-        response.request,
-        response.options,
-        (ObjectNode) json,
-        item,
-        seen,
-        firstKey);
+        response.client, response.request, response.options, (ObjectNode) json, item, seen, key);
   }
 
   private static String key(URI uri) {
