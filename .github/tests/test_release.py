@@ -31,10 +31,10 @@ class ReleaseTest(unittest.TestCase):
         self.stub("date", 'if [[ $2 == +%s ]]; then /bin/date -ud "$NOW" +%s; else /bin/date "$@"; fi')
         script = (WORKFLOWS.parent / "scripts/release-window.sh").read_text()
         for now, last, expected in [
-            ("2026-12-31T23:59:59Z", "", "false"),
-            ("2027-01-01T00:00:00Z", "2026-12-26T00:30:23Z", "true"),
-            ("2027-01-08T00:00:00Z", "2027-01-01T00:00:01Z", "false"),
-            ("2027-01-08T00:00:01Z", "2027-01-01T00:00:01Z", "true"),
+            ("2027-01-01T23:59:59Z", "2026-12-26T00:30:23Z", "false"),
+            ("2027-01-02T00:00:00Z", "2026-12-26T00:30:23Z", "true"),
+            ("2027-01-09T00:00:00Z", "2027-01-02T00:00:01Z", "false"),
+            ("2027-01-09T00:00:01Z", "2027-01-02T00:00:01Z", "true"),
         ]:
             result = self.shell(script, NOW=now, LAST=last)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -64,10 +64,23 @@ class ReleaseTest(unittest.TestCase):
             (libs / f"didit-java-1.2.3{suffix}.jar").write_bytes(b"x")
         self.assertNotEqual(self.shell(script).returncode, 0)
         with (libs / "didit-java-1.2.3-sources.jar").open("wb") as jar:
-            jar.truncate(12999997)
-            self.assertEqual(self.shell(script).returncode, 0)
-            jar.truncate(12999998)
-            self.assertNotEqual(self.shell(script).returncode, 0)
+            for total, warning, code in [
+                (12_999_999, False, 0),
+                (13_000_000, True, 0),
+                (14_999_999, True, 0),
+                (15_000_000, False, 1),
+            ]:
+                with self.subTest(total=total):
+                    jar.truncate(total - 2)  # The other two jars contain one byte each.
+                    result = self.shell(script)
+                    self.assertEqual(result.returncode, code, result.stderr)
+                    self.assertEqual("::warning::" in result.stdout, warning)
+
+    def test_jar_retries_after_registry_wait(self):
+        script = self.jobs["registry"]["steps"][-1]["run"]
+        download = script.split("wait-for-registry.sh", 1)[1].split("unzip", 1)[0]
+        self.assertRegex(download, r"curl .*--retry [1-9]")
+        self.assertIn("--retry-all-errors", download)  # Includes a lagging jar returning 404.
 
     def test_only_upload_missing_latest_version(self):
         steps = self.jobs["publish"]["steps"]
@@ -85,7 +98,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(self.shell(script, TAG="v1.2.3", STATUS="404").returncode, 0)
         self.assertEqual((self.root / "output").read_text().strip(), "upload=true")
 
-    def test_failure_delivery_and_fallback(self):
+    def test_failure_delivery_is_private(self):
         job = self.jobs["notify"]
         self.assertTrue({"publish", "registry"} <= set(job["needs"]))
         self.assertIn("always()", job["if"])
@@ -99,9 +112,22 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("run/42", (self.root / "payload").read_text())
         self.assertFalse((self.root / "issue").exists())
-        for status in ("302", "500"):
+        for status in ("", "302", "500"):
+            env["RELEASER_WEBHOOK_URL"] = "https://example.invalid" if status else ""
             result = self.shell(script, **env, STATUS=status, PUBLISH="success", REGISTRY="failure")
             self.assertNotEqual(result.returncode, 0)
-            issue = self.root / "issue"
-            self.assertIn("verification failure", issue.read_text())
-            issue.unlink()
+            self.assertFalse((self.root / "issue").exists())
+        self.assertNotIn("GH_TOKEN", job["env"])
+        self.assertNotIn("issues", job["permissions"])
+
+    def test_failure_before_tag(self):
+        job = self.jobs["notify"]
+        self.stub("curl", 'echo "$@" > payload; echo 204')
+        result = self.shell(job["steps"][0]["run"], TAG="", RELEASE_PLEASE="failure",
+                            PUBLISH="skipped", REGISTRY="skipped", RUN_URL="run/42",
+                            RELEASER_WEBHOOK_URL="https://example.invalid")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        message = (self.root / "payload").read_text()
+        self.assertIn("Java release unknown", message)
+        self.assertIn("release-please failure", message)
+        self.assertEqual(job["env"]["RELEASE_PLEASE"], "${{ needs.release-please.result }}")
