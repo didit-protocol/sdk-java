@@ -2004,7 +2004,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
       }
 
       /**
-       * Whether geocoding confirmed the address exists.
+       * Whether geocoding matched the address. <code>true</code> does not confirm the street: a partial match can also return <code>true</code>, with a <code>street_1</code> that differs from the address given.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -2147,7 +2147,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
         }
 
         /**
-         * Whether geocoding confirmed the address exists.
+         * Whether geocoding matched the address. <code>true</code> does not confirm the street: a partial match can also return <code>true</code>, with a <code>street_1</code> that differs from the address given.
          *
          * @param isVerified the value
          * @return this builder
