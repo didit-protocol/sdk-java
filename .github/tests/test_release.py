@@ -74,6 +74,9 @@ class ReleaseTest(unittest.TestCase):
         script = next(s for s in steps if s.get("id") == "central")["run"]
         upload = next(s for s in steps if "publishAndReleaseToMavenCentral" in s.get("run", ""))
         self.assertEqual(upload["if"], "steps.central.outputs.upload == 'true'")
+        self.assertEqual(upload["id"], "upload")
+        self.assertIn("steps.upload.outcome", self.jobs["publish"]["outputs"]["uploaded"])
+        self.assertIn("needs.publish.outputs.uploaded == 'success'", self.jobs["registry"]["if"])
         self.stub("gh", 'echo v1.2.3')
         self.stub("curl", 'echo "$STATUS"')
         for tag, status, code in [("v1.2.2", "404", 1), ("v1.2.3", "503", 1), ("v1.2.3", "200", 0)]:

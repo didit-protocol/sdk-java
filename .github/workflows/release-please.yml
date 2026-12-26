@@ -58,6 +58,8 @@ jobs:
     if: needs.release-please.outputs.allowed == 'true' && needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
     environment: maven-central
+    outputs:
+      uploaded: ${{ steps.upload.outcome }}
     permissions:
       contents: read
       id-token: write
@@ -89,7 +91,7 @@ jobs:
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$TAG"
           version=${TAG#v}
-          url="https://repo1.maven.org/maven2/me/didit/didit-java/$version/didit-java-$version.jar"
+          url="https://repo.maven.apache.org/maven2/me/didit/didit-java/$version/didit-java-$version.jar"
           status=$(curl --silent --show-error --max-time 30 --head -o /dev/null -w '%{http_code}' "$url")
           case "$status" in
             404) echo "upload=true" >> "$GITHUB_OUTPUT" ;;
@@ -97,6 +99,7 @@ jobs:
             *) echo "::error::Central returned HTTP $status"; exit 1 ;;
           esac
       - name: Sign and upload to Maven Central
+        id: upload
         if: steps.central.outputs.upload == 'true'
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
@@ -115,6 +118,8 @@ jobs:
   registry:
     name: Maven Central serves the release
     needs: [release-please, publish]
+    # Verify even if the later provenance step failed.
+    if: "!cancelled() && (needs.publish.result == 'success' || needs.publish.outputs.uploaded == 'success')"
     runs-on: ubuntu-latest
     timeout-minutes: 65
     permissions:
