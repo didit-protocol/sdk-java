@@ -13,7 +13,6 @@ import java.util.Set;
 import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -67,17 +66,11 @@ public final class Page<T> implements Iterable<T> {
       throw new UnexpectedResponseException(
           response.request.describe() + " returned " + Json.kind(json) + " instead of a page");
     }
-    String firstKey = key(response.uri);
+    String key = key(response.uri);
     Set<String> seen = new HashSet<>();
-    seen.add(firstKey);
+    seen.add(key);
     return new Page<>(
-        response.client,
-        response.request,
-        response.options,
-        (ObjectNode) json,
-        item,
-        seen,
-        firstKey);
+        response.client, response.request, response.options, (ObjectNode) json, item, seen, key);
   }
 
   private static String key(URI uri) {
@@ -190,12 +183,10 @@ public final class Page<T> implements Iterable<T> {
             throw new UnexpectedResponseException("The next page is not a JSON object");
           }
           Set<String> nextSeen = copyVisited ? new HashSet<>(visited) : visited;
-          Page<T> nextPage =
-              new Page<>(client, request, options, (ObjectNode) body, item, nextSeen, key);
           if (copyVisited) {
             nextSeen.add(key);
           }
-          return nextPage;
+          return new Page<>(client, request, options, (ObjectNode) body, item, nextSeen, key);
         };
     return client.send(request, options, handler, target).thenApply(RawResponse::data);
   }
@@ -235,37 +226,13 @@ public final class Page<T> implements Iterable<T> {
     if (!hasNextPage()) {
       return CompletableFuture.completedFuture(null);
     }
-    return continueForEachAsync(action, visited != null ? visited : new HashSet<>(seen));
-  }
-
-  private CompletableFuture<Void> continueForEachAsync(
-      Consumer<? super T> action, Set<String> visited) {
-    Page<T> current = this;
-    while (true) {
-      CompletableFuture<Page<T>> next = current.fetchNextPageAsync(visited, false);
-      if (!next.isDone() || next.isCompletedExceptionally()) {
-        return next.thenCompose(
+    Set<String> nextVisited = visited != null ? visited : new HashSet<>(seen);
+    return fetchNextPageAsync(nextVisited, false)
+        .thenCompose(
             page -> {
-              visited.add(page.pageKey);
-              page.results.forEach(action);
-              if (!page.hasNextPage()) {
-                return CompletableFuture.completedFuture(null);
-              }
-              return page.continueForEachAsync(action, visited);
+              nextVisited.add(page.pageKey);
+              return page.forEachAsync(action, nextVisited);
             });
-      }
-      current = next.join();
-      visited.add(current.pageKey);
-      try {
-        current.results.forEach(action);
-        if (!current.hasNextPage()) {
-          return CompletableFuture.completedFuture(null);
-        }
-      } catch (Throwable e) {
-        return CompletableFuture.failedFuture(
-            e instanceof CompletionException ? e : new CompletionException(e));
-      }
-    }
   }
 
   @Override
@@ -301,10 +268,9 @@ public final class Page<T> implements Iterable<T> {
             if (!page.hasNextPage()) {
               return false;
             }
-            Page<T> next = ApiClient.await(page.fetchNextPageAsync(visited, false));
-            visited.add(next.pageKey);
-            page = next;
-            items = next.results().iterator();
+            page = ApiClient.await(page.fetchNextPageAsync(visited, false));
+            visited.add(page.pageKey);
+            items = page.results().iterator();
           }
           return true;
         }
