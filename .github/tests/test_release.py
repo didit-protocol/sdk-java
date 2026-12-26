@@ -73,14 +73,19 @@ class ReleaseTest(unittest.TestCase):
         job = self.jobs["notify"]
         self.assertTrue({"publish", "registry"} <= set(job["needs"]))
         self.assertIn("always()", job["if"])
+        for name in ("publish", "registry"):
+            self.assertIn(f"needs.{name}.result == 'cancelled'", job["if"])
         self.stub("gh", 'echo "$@" > issue')
-        self.stub("curl", 'echo "$@" > payload; exit "$STATUS"')
+        self.stub("curl", 'echo "$@" > payload; echo "$STATUS"')
         script = job["steps"][0]["run"]
         env = dict(TAG="v1.2.3", RUN_URL="run/42", RELEASER_WEBHOOK_URL="https://example.invalid")
-        result = self.shell(script, **env, STATUS="0", PUBLISH="failure", REGISTRY="skipped")
+        result = self.shell(script, **env, STATUS="204", PUBLISH="failure", REGISTRY="skipped")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("run/42", (self.root / "payload").read_text())
         self.assertFalse((self.root / "issue").exists())
-        result = self.shell(script, **env, STATUS="1", PUBLISH="success", REGISTRY="failure")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("verification failure", (self.root / "issue").read_text())
+        for status in ("302", "500"):
+            result = self.shell(script, **env, STATUS=status, PUBLISH="success", REGISTRY="failure")
+            self.assertNotEqual(result.returncode, 0)
+            issue = self.root / "issue"
+            self.assertIn("verification failure", issue.read_text())
+            issue.unlink()
