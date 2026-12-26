@@ -82,7 +82,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertRegex(script, r'wait-for-registry\.sh maven me\.didit:didit-java "\$TAG" \d+\n')
         wait = int(script.split('"$TAG" ', 1)[1].split("\n", 1)[0])
         self.assertGreaterEqual(wait, 90)  # One real release needed 82 minutes.
-        self.assertGreaterEqual(job["timeout-minutes"], wait + 10)
+        self.assertGreaterEqual(int(job["timeout-minutes"]), wait + 10)
 
     def test_jar_retries_after_registry_wait(self):
         script = self.jobs["registry"]["steps"][-1]["run"]
