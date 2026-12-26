@@ -565,7 +565,7 @@ public final class PhoneSendCodeParams extends JsonModel {
     }
 
     /**
-     * IP address of the end user's device. IPv4 or IPv6.
+     * Optional. You can send the IP address of your user's device if your own legal basis allows it. It helps detect automated abuse. IPv4 or IPv6.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -648,7 +648,7 @@ public final class PhoneSendCodeParams extends JsonModel {
       }
 
       /**
-       * IP address of the end user's device. IPv4 or IPv6.
+       * Optional. You can send the IP address of your user's device if your own legal basis allows it. It helps detect automated abuse. IPv4 or IPv6.
        *
        * @param ip the value
        * @return this builder
