@@ -8,11 +8,7 @@ Identity verification (KYC), business verification (KYB), AML screening, biometr
 Java 11 or newer. Gradle (Kotlin DSL):
 
 ```kotlin
-<<<<<<< HEAD
 implementation("me.didit:didit-java:1.55.0")
-=======
-implementation("me.didit:didit-java:1.92.0")
->>>>>>> origin/main
 ```
 
 Maven:
@@ -21,11 +17,7 @@ Maven:
 <dependency>
   <groupId>me.didit</groupId>
   <artifactId>didit-java</artifactId>
-<<<<<<< HEAD
   <version>1.55.0</version>
-=======
-  <version>1.92.0</version>
->>>>>>> origin/main
 </dependency>
 ```
 
