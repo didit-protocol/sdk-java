@@ -6995,7 +6995,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Whether the address has been verified
+       * Whether geocoding matched the address. <code>true</code> does not confirm the street: a partial match can also return <code>true</code>, with a <code>street_1</code> that differs from the address given.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -7138,7 +7138,7 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * Whether the address has been verified
+         * Whether geocoding matched the address. <code>true</code> does not confirm the street: a partial match can also return <code>true</code>, with a <code>street_1</code> that differs from the address given.
          *
          * @param isVerified the value
          * @return this builder
@@ -21322,7 +21322,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Whether geocoding confirmed that the expected address exists.
+       * Whether geocoding matched the address. <code>true</code> does not confirm the street: a partial match can also return <code>true</code>, with a <code>street_1</code> that differs from the address given.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -21445,7 +21445,7 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * Whether geocoding confirmed that the expected address exists.
+         * Whether geocoding matched the address. <code>true</code> does not confirm the street: a partial match can also return <code>true</code>, with a <code>street_1</code> that differs from the address given.
          *
          * @param isVerified the value
          * @return this builder
