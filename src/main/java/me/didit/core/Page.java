@@ -17,6 +17,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import me.didit.errors.UnexpectedResponseException;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One page of a list (DESIGN 8): {@code count}, {@code next}, {@code previous} and {@code results}.
@@ -225,18 +226,15 @@ public final class Page<T> implements Iterable<T> {
    * @return a future completed when the last page was processed
    */
   public CompletableFuture<Void> forEachAsync(Consumer<? super T> action) {
+    return forEachAsync(action, null);
+  }
+
+  CompletableFuture<Void> forEachAsync(Consumer<? super T> action, @Nullable Set<String> visited) {
     results.forEach(action);
     if (!hasNextPage()) {
       return CompletableFuture.completedFuture(null);
     }
-    return continueForEachAsync(action, new HashSet<>(seen));
-  }
-
-  CompletableFuture<Void> forEachAsync(Consumer<? super T> action, Set<String> visited) {
-    results.forEach(action);
-    return hasNextPage()
-        ? continueForEachAsync(action, visited)
-        : CompletableFuture.completedFuture(null);
+    return continueForEachAsync(action, visited != null ? visited : new HashSet<>(seen));
   }
 
   private CompletableFuture<Void> continueForEachAsync(
