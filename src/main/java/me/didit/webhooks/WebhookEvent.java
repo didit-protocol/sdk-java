@@ -234,7 +234,7 @@ public abstract class WebhookEvent {
 
   static boolean survivesSigning(JsonNode object, String field) {
     JsonNode value = object.get(field);
-    if (value == null || !value.isNumber() || value.isIntegralNumber()) {
+    if (value == null || !value.isNumber() || value.isIntegralNumber() || value.isNumber()) {
       return true;
     }
     ObjectNode signed = Json.nodes().objectNode();

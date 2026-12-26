@@ -30,7 +30,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the id
    */
   public Optional<String> alertId() {
-    return lenient("alert_id", Conv.STRING);
+    return AlertEvent.lenient(json, "alert_id", Conv.STRING);
   }
 
   /**
@@ -39,7 +39,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the change
    */
   public Optional<String> alertEvent() {
-    return lenient("alert_event", Conv.STRING);
+    return AlertEvent.lenient(json, "alert_event", Conv.STRING);
   }
 
   /**
@@ -49,7 +49,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the review status
    */
   public Optional<String> alertStatus() {
-    return lenient("alert_status", Conv.STRING);
+    return AlertEvent.lenient(json, "alert_status", Conv.STRING);
   }
 
   /**
@@ -58,7 +58,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the code
    */
   public Optional<String> alertCode() {
-    return lenient("alert_code", Conv.STRING);
+    return AlertEvent.lenient(json, "alert_code", Conv.STRING);
   }
 
   /**
@@ -67,7 +67,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the label
    */
   public Optional<String> alertTitle() {
-    return lenient("alert_title", Conv.STRING);
+    return AlertEvent.lenient(json, "alert_title", Conv.STRING);
   }
 
   /**
@@ -76,7 +76,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the score
    */
   public Optional<Long> riskScore() {
-    return lenient("risk_score", Conv.LONG);
+    return AlertEvent.lenient(json, "risk_score", Conv.LONG);
   }
 
   /**
@@ -85,7 +85,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the severity
    */
   public Optional<String> severity() {
-    return lenient("severity", Conv.STRING);
+    return AlertEvent.lenient(json, "severity", Conv.STRING);
   }
 
   /**
@@ -94,7 +94,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return true for a sanctions hit
    */
   public Optional<Boolean> sanctionsHit() {
-    return lenient("sanctions_hit", Conv.BOOLEAN);
+    return AlertEvent.lenient(json, "sanctions_hit", Conv.BOOLEAN);
   }
 
   /**
@@ -112,7 +112,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the id
    */
   public Optional<String> screenedAddressId() {
-    return lenient("screened_address_id", Conv.STRING);
+    return AlertEvent.lenient(json, "screened_address_id", Conv.STRING);
   }
 
   /**
@@ -121,7 +121,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the address
    */
   public Optional<String> walletAddress() {
-    return lenient("wallet_address", Conv.STRING);
+    return AlertEvent.lenient(json, "wallet_address", Conv.STRING);
   }
 
   /**
@@ -130,7 +130,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the blockchain
    */
   public Optional<String> blockchain() {
-    return lenient("blockchain", Conv.STRING);
+    return AlertEvent.lenient(json, "blockchain", Conv.STRING);
   }
 
   /**
@@ -139,7 +139,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the category; empty when the screening named none
    */
   public Optional<String> dominantRiskCategory() {
-    return lenient("dominant_risk_category", Conv.STRING);
+    return AlertEvent.lenient(json, "dominant_risk_category", Conv.STRING);
   }
 
   /**
@@ -148,7 +148,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return true when the address is monitored
    */
   public Optional<Boolean> ongoingMonitoring() {
-    return lenient("ongoing_monitoring", Conv.BOOLEAN);
+    return AlertEvent.lenient(json, "ongoing_monitoring", Conv.BOOLEAN);
   }
 
   /**
@@ -158,7 +158,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the source
    */
   public Optional<String> screeningSource() {
-    return lenient("screening_source", Conv.STRING);
+    return AlertEvent.lenient(json, "screening_source", Conv.STRING);
   }
 
   /**
@@ -167,6 +167,6 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the id; empty outside transactions
    */
   public Optional<String> transactionId() {
-    return lenient("transaction_id", Conv.STRING);
+    return AlertEvent.lenient(json, "transaction_id", Conv.STRING);
   }
 }
