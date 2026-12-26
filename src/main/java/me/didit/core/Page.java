@@ -225,38 +225,47 @@ public final class Page<T> implements Iterable<T> {
    * @return a future completed when the last page was processed
    */
   public CompletableFuture<Void> forEachAsync(Consumer<? super T> action) {
+    results.forEach(action);
     if (!hasNextPage()) {
-      results.forEach(action);
       return CompletableFuture.completedFuture(null);
     }
-    return forEachAsync(action, new HashSet<>(seen));
+    return continueForEachAsync(action, new HashSet<>(seen));
   }
 
   CompletableFuture<Void> forEachAsync(Consumer<? super T> action, Set<String> visited) {
     results.forEach(action);
-    return continueForEachAsync(action, visited);
+    return hasNextPage()
+        ? continueForEachAsync(action, visited)
+        : CompletableFuture.completedFuture(null);
   }
 
   private CompletableFuture<Void> continueForEachAsync(
       Consumer<? super T> action, Set<String> visited) {
     Page<T> current = this;
-    while (current.hasNextPage()) {
+    while (true) {
       CompletableFuture<Page<T>> next = current.fetchNextPageAsync(visited, false);
       if (!next.isDone() || next.isCompletedExceptionally()) {
         return next.thenCompose(
             page -> {
+              visited.add(page.pageKey);
               page.results.forEach(action);
+              if (!page.hasNextPage()) {
+                return CompletableFuture.completedFuture(null);
+              }
               return page.continueForEachAsync(action, visited);
             });
       }
       current = next.join();
+      visited.add(current.pageKey);
       try {
         current.results.forEach(action);
+        if (!current.hasNextPage()) {
+          return CompletableFuture.completedFuture(null);
+        }
       } catch (RuntimeException | Error e) {
         return CompletableFuture.failedFuture(e);
       }
     }
-    return CompletableFuture.completedFuture(null);
   }
 
   @Override
@@ -292,8 +301,10 @@ public final class Page<T> implements Iterable<T> {
             if (!page.hasNextPage()) {
               return false;
             }
-            page = ApiClient.await(page.fetchNextPageAsync(visited, false));
-            items = page.results().iterator();
+            Page<T> next = ApiClient.await(page.fetchNextPageAsync(visited, false));
+            visited.add(next.pageKey);
+            page = next;
+            items = next.results().iterator();
           }
           return true;
         }
