@@ -261,7 +261,7 @@ public final class Page<T> implements Iterable<T> {
         if (!current.hasNextPage()) {
           return CompletableFuture.completedFuture(null);
         }
-      } catch (RuntimeException | Error e) {
+      } catch (Throwable e) {
         return CompletableFuture.failedFuture(
             e instanceof CompletionException ? e : new CompletionException(e));
       }
