@@ -69,6 +69,19 @@ class ReleaseTest(unittest.TestCase):
             jar.truncate(12999998)
             self.assertNotEqual(self.shell(script).returncode, 0)
 
+    def test_only_upload_missing_latest_version(self):
+        steps = self.jobs["publish"]["steps"]
+        script = next(s for s in steps if s.get("id") == "central")["run"]
+        upload = next(s for s in steps if "publishAndReleaseToMavenCentral" in s.get("run", ""))
+        self.assertEqual(upload["if"], "steps.central.outputs.upload == 'true'")
+        self.stub("gh", 'echo v1.2.3')
+        self.stub("curl", 'echo "$STATUS"')
+        for tag, status, code in [("v1.2.2", "404", 1), ("v1.2.3", "503", 1), ("v1.2.3", "200", 0)]:
+            self.assertEqual(self.shell(script, TAG=tag, STATUS=status).returncode, code)
+            self.assertFalse((self.root / "output").exists())
+        self.assertEqual(self.shell(script, TAG="v1.2.3", STATUS="404").returncode, 0)
+        self.assertEqual((self.root / "output").read_text().strip(), "upload=true")
+
     def test_failure_delivery_and_fallback(self):
         job = self.jobs["notify"]
         self.assertTrue({"publish", "registry"} <= set(job["needs"]))

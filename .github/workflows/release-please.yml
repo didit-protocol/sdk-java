@@ -81,7 +81,23 @@ jobs:
         run: |
           ./gradlew check :jar :sourcesJar :plainJavadocJar
           bash .github/scripts/release-size.sh
+      - name: Reject stale retries and avoid re-uploading a published version
+        id: central
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$TAG"
+          version=${TAG#v}
+          url="https://repo1.maven.org/maven2/me/didit/didit-java/$version/didit-java-$version.jar"
+          status=$(curl --silent --show-error --max-time 30 --head -o /dev/null -w '%{http_code}' "$url")
+          case "$status" in
+            404) echo "upload=true" >> "$GITHUB_OUTPUT" ;;
+            200) echo "Central already serves $TAG" ;;
+            *) echo "::error::Central returned HTTP $status"; exit 1 ;;
+          esac
       - name: Sign and upload to Maven Central
+        if: steps.central.outputs.upload == 'true'
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
@@ -89,6 +105,7 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_SIGNING_KEY_PASSWORD }}
         run: ./gradlew publishAndReleaseToMavenCentral --no-configuration-cache
       - name: Attest the published jars
+        if: steps.central.outputs.upload == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: build/libs/*.jar
@@ -112,7 +129,12 @@ jobs:
           persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Wait until Maven Central serves the version
-        run: bash .github/scripts/wait-for-registry.sh maven me.didit:didit-java "$TAG" 59
+        run: |
+          bash .github/scripts/wait-for-registry.sh maven me.didit:didit-java "$TAG" 58
+          version=${TAG#v}
+          curl -fsS --max-time 45 -o sdk.jar \
+            "https://repo1.maven.org/maven2/me/didit/didit-java/$version/didit-java-$version.jar"
+          unzip -tq sdk.jar me/didit/Didit.class
 
   notify:
     needs: [release-please, publish, registry]
