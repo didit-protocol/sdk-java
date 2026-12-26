@@ -339,7 +339,9 @@ final class PageTest {
     assertThrows(InternalServerException.class, firstPage::nextPage);
     Page<Pet> second = firstPage.nextPage();
     assertEquals("b", second.results().get(0).name());
-    assertThrows(UnexpectedResponseException.class, () -> second.autoPager().iterator().forEachRemaining(p -> {}));
+    assertThrows(
+        UnexpectedResponseException.class,
+        () -> second.autoPager().iterator().forEachRemaining(p -> {}));
 
     // Action error on a subsequent page completes forEachAsync exceptionally rather than throwing
     // synchronously, and single-page forEachAsync completes without fetching.
