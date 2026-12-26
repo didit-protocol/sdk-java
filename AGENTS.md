@@ -1,0 +1,26 @@
+# Didit Java / Kotlin SDK (`sdk-java`)
+
+Official server SDK (`me.didit:didit-java`). Contract: `docs/DESIGN.md` (identical across all 7 SDKs; enforced by `DesignContractTest`, `ContractTest`, `AuthenticationContractTest`, and jqwik invariants).
+
+## Toolchain
+
+JDK 21 (Java 11 bytecode), Gradle Kotlin DSL, Python 3.10+ (`codegen/`), JUnit 5 + jqwik, ErrorProne + NullAway (`-Werror`), Spotless (`google-java-format`, `ktfmt`), JaCoCo (90% core gate).
+
+## Boundaries
+
+- **Generated (do not edit):** `src/main/java/me/didit/{resources,types}`, `src/test/java/me/didit/resources`. Edit `codegen/` or `openapi/overlay.json`, then regenerate.
+- **Upstream specs (do not edit):** `openapi/*.json` (except `overlay.json`), `codegen/tests/pinned/`.
+- **Hand-written core:** `src/main/java/me/didit/{Didit.java,core,errors,webhooks,authentication}`, `examples/`.
+
+## Commands
+
+- Generate: `python3 codegen/generate.py` (`--check`) · `python3 -m unittest discover -s codegen/tests -t codegen`
+- Test / build: `./gradlew test` (`-PtestJavaVersion=11`) · `./gradlew build`
+- Lint / compile: `./gradlew spotlessCheck` (`spotlessApply`) · `./gradlew compileJava compileTestJava`
+- Examples: `./gradlew :examples:build` · `./gradlew :examples:quickstartDemo`
+
+## Rules
+
+- Never push tags, edit `CHANGELOG.md`, or publish manually (`release-please` owns releases).
+- Core changes ship across all 7 SDKs; API changes flow via `mintlify-docs` spec sync.
+- Unit tests are offline with synthetic fixtures.
