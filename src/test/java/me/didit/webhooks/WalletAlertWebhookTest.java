@@ -131,10 +131,43 @@ final class WalletAlertWebhookTest {
     assertEquals("high", e._json().get("risk_score").textValue());
   }
 
+  @Test
+  void doesNotCoerceScalarsOfTheWrongJsonType() {
+    WalletAlertTriggeredEvent e =
+        receiveAlert(
+            ",\"alert_id\":42,\"severity\":true,\"risk_score\":\"92\","
+                + "\"sanctions_hit\":\"false\",\"ongoing_monitoring\":\"true\"");
+    assertEquals(Optional.empty(), e.alertId());
+    assertEquals(Optional.empty(), e.severity());
+    assertEquals(Optional.empty(), e.riskScore());
+    assertEquals(Optional.empty(), e.sanctionsHit());
+    assertEquals(Optional.empty(), e.ongoingMonitoring());
+    assertEquals("92", e._json().get("risk_score").textValue());
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"9223372036854775807", "1764752400", "1764752400.9", "true", "{}"})
   void aTriggeredAtThatIsNotAStringIsEmpty(String token) {
     assertEquals(Optional.empty(), receiveAlert(",\"triggered_at\":" + token).triggeredAt());
+  }
+
+  @Test
+  void doesNotAssumeMidnightForADateWithoutATime() {
+    WalletAlertTriggeredEvent e = receiveAlert(",\"triggered_at\":\"2026-12-03\"");
+    assertEquals(Optional.empty(), e.triggeredAt());
+  }
+
+  @Test
+  void ignoresNonFiniteNumbersFromAFrameworkParser() {
+    ObjectNode payload = (ObjectNode) TestJson.parse(body(TYPE, FIELDS));
+    payload.put("risk_score", Double.POSITIVE_INFINITY);
+    WalletAlertTriggeredEvent event =
+        assertInstanceOf(WalletAlertTriggeredEvent.class, Webhooks.parseEvent(payload));
+    assertEquals(Optional.empty(), event.riskScore());
+
+    payload.put("webhook_type", "alert.test");
+    payload.put("created_at", Float.NaN);
+    assertEquals(Optional.empty(), Webhooks.parseAlert(payload).createdAt());
   }
 
   @Test
