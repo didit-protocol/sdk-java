@@ -542,6 +542,88 @@ final class PageTest {
     assertForEachAsyncExceptionWrapping(new IOException("checked consumer failure"));
   }
 
+  @Test
+  void forEachAsyncPreservesFutureCancellationAndSubsequentTransportErrors() {
+    Headers jsonHeaders = MockTransport.headers(Map.of("Content-Type", "application/json"));
+    byte[] page0 = page("\"/v3/pets/?offset=2\"", "a").getBytes(StandardCharsets.UTF_8);
+    byte[] page1 = page("null", "b").getBytes(StandardCharsets.UTF_8);
+
+    // Cancelling the returned future skips subsequent page callbacks when the transport completes.
+    CompletableFuture<TransportResponse> delayed = new CompletableFuture<>();
+    AtomicInteger delayedCalls = new AtomicInteger(0);
+    ApiClient delayedClient =
+        new ApiClient(
+            ClientOptions.builder()
+                .apiKey("k")
+                .maxRetries(0)
+                .environment(n -> null)
+                .transport(
+                    req ->
+                        delayedCalls.incrementAndGet() == 1
+                            ? CompletableFuture.completedFuture(
+                                new TransportResponse(200, jsonHeaders, page0))
+                            : delayed)
+                .build());
+    Page<Pet> delayedStart =
+        delayedClient
+            .execute(
+                ApiRequest.builder("GET", "/v3/pets/").build(),
+                RequestOptions.none(),
+                Responses.page(Conv.model(Pet::fromJson)))
+            .data();
+    List<String> seen = new ArrayList<>();
+    CompletableFuture<Void> cancelled = delayedStart.forEachAsync(p -> seen.add(p.name()));
+    assertTrue(cancelled.cancel(true));
+    assertTrue(cancelled.isCancelled());
+    assertTrue(delayed.complete(new TransportResponse(200, jsonHeaders, page1)));
+    assertThrows(CancellationException.class, cancelled::get);
+    assertEquals(List.of("a"), seen);
+
+    // A synchronous Error thrown by a transport on a later page completes the future exceptionally.
+    AssertionError transportError = new AssertionError("transport error on page 2");
+    AtomicInteger errorCalls = new AtomicInteger(0);
+    ApiClient errorClient =
+        new ApiClient(
+            ClientOptions.builder()
+                .apiKey("k")
+                .maxRetries(0)
+                .environment(n -> null)
+                .transport(
+                    req -> {
+                      int call = errorCalls.incrementAndGet();
+                      if (call == 1) {
+                        return CompletableFuture.completedFuture(
+                            new TransportResponse(
+                                200,
+                                jsonHeaders,
+                                page("\"/v3/pets/?offset=2\"", "a")
+                                    .getBytes(StandardCharsets.UTF_8)));
+                      }
+                      if (call == 2) {
+                        return CompletableFuture.completedFuture(
+                            new TransportResponse(
+                                200,
+                                jsonHeaders,
+                                page("\"/v3/pets/?offset=3\"", "b")
+                                    .getBytes(StandardCharsets.UTF_8)));
+                      }
+                      throw transportError;
+                    })
+                .build());
+    Page<Pet> errorStart =
+        errorClient
+            .execute(
+                ApiRequest.builder("GET", "/v3/pets/").build(),
+                RequestOptions.none(),
+                Responses.page(Conv.model(Pet::fromJson)))
+            .data();
+    CompletableFuture<Void> failed = errorStart.forEachAsync(p -> {});
+    assertTrue(failed.isCompletedExceptionally());
+    assertFalse(failed.isCancelled());
+    ExecutionException ex = assertThrows(ExecutionException.class, failed::get);
+    assertSame(transportError, ex.getCause());
+  }
+
   private void assertForEachAsyncExceptionWrapping(Throwable thrown) {
     Headers jsonHeaders = MockTransport.headers(Map.of("Content-Type", "application/json"));
     byte[] page0 = page("\"/v3/pets/?offset=2\"", "a").getBytes(StandardCharsets.UTF_8);
