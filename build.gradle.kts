@@ -70,6 +70,19 @@ tasks.withType<Javadoc>().configureEach {
   maxMemory = "2g"
 }
 
+// Publish the handwritten API. Generated classes remain in the library and sources jars.
+tasks.javadoc {
+  exclude("me/didit/types/**", "me/didit/resources/**")
+  classpath += sourceSets.main.get().output
+}
+
+// Keep doclint and -Werror coverage for the entire SDK in CI.
+tasks.register<Javadoc>("fullJavadoc") {
+  source(sourceSets.main.get().allJava)
+  classpath = sourceSets.main.get().compileClasspath
+  destinationDir = layout.buildDirectory.dir("docs/fullJavadoc").get().asFile
+}
+
 tasks.test {
   useJUnitPlatform { excludeTags("live") }
   javaLauncher = javaToolchains.launcherFor {
