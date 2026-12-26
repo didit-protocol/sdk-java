@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.91.0](https://github.com/didit-protocol/sdk-java/compare/v1.90.0...v1.91.0) (2026-12-26)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-25 ([baae9dd](https://github.com/didit-protocol/sdk-java/commit/baae9dd19f979a96ee9fa8c7a54937a601cc2991))
+* **spec:** sync API spec 2026-12-26 ([ceee698](https://github.com/didit-protocol/sdk-java/commit/ceee698f5b7dbef2ff9584a7515acfbf3f35dc81))
+
+
+### API changes that can break typed code
+
+* **spec:** `POST /v3/poa/` response `poa.poa_parsed_address.formatted_address`: removed ([ceee698](https://github.com/didit-protocol/sdk-java/commit/ceee698f5b7dbef2ff9584a7515acfbf3f35dc81))
+* **spec:** `POST /v3/poa/` response `poa.poa_parsed_address.raw_results`: removed ([ceee698](https://github.com/didit-protocol/sdk-java/commit/ceee698f5b7dbef2ff9584a7515acfbf3f35dc81))
+
 ## [1.90.0](https://github.com/didit-protocol/sdk-java/compare/v1.89.0...v1.90.0) (2026-12-25)
 
 
