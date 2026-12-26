@@ -152,6 +152,25 @@ final class WalletAlertWebhookTest {
   }
 
   @Test
+  void doesNotAssumeMidnightForADateWithoutATime() {
+    WalletAlertTriggeredEvent e = receiveAlert(",\"triggered_at\":\"2026-12-03\"");
+    assertEquals(Optional.empty(), e.triggeredAt());
+  }
+
+  @Test
+  void ignoresNonFiniteNumbersFromAFrameworkParser() {
+    ObjectNode payload = (ObjectNode) TestJson.parse(body(TYPE, FIELDS));
+    payload.put("risk_score", Double.POSITIVE_INFINITY);
+    WalletAlertTriggeredEvent event =
+        assertInstanceOf(WalletAlertTriggeredEvent.class, Webhooks.parseEvent(payload));
+    assertEquals(Optional.empty(), event.riskScore());
+
+    payload.put("webhook_type", "alert.test");
+    payload.put("created_at", Float.NaN);
+    assertEquals(Optional.empty(), Webhooks.parseAlert(payload).createdAt());
+  }
+
+  @Test
   void rejectsATamperedBody() {
     String body = body(TYPE, FIELDS);
     String tampered = body.replace("\"risk_score\":92", "\"risk_score\":1");
