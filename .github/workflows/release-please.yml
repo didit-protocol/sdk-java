@@ -1,0 +1,172 @@
+# Release plumbing (DESIGN 13). Runs while the repository variable RELEASES_ENABLED is "true" (set
+# since the 1.0.0 release on 2026-10-29). Merging the release pull request is the approval.
+#
+# On each push to main, release-please keeps a release pull request up to date (version bump and
+# CHANGELOG.md from conventional commits). Merging it creates the tag and the GitHub release; the
+# publish job then runs in the "maven-central" environment (its secrets, no reviewers), builds, signs and
+# uploads to Maven Central through the Central Portal, and attests the jars (build provenance).
+# Publishing runs in this workflow because a release created with the default token does not
+# start other workflows.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # Revisit an early manual merge even when main has no further pushes.
+  schedule:
+    - cron: "17 0 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    if: github.ref == 'refs/heads/main' && vars.RELEASES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      allowed: ${{ steps.window.outputs.allowed }}
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - id: window
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/release-window.sh
+      - id: release
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          skip-github-release: ${{ steps.window.outputs.allowed != 'true' }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.allowed == 'true' && needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    environment: maven-central
+    outputs:
+      uploaded: ${{ steps.upload.outcome }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Check the tag matches the library version
+        run: |
+          version=$(grep '^version=' gradle.properties | cut -d= -f2)
+          grep -q "VERSION = \"${version}\"" src/main/java/me/didit/core/Version.java
+          test "v${version}" = "${{ needs.release-please.outputs.tag_name }}"
+      - name: Test
+        run: |
+          ./gradlew check :jar :sourcesJar :plainJavadocJar
+          bash .github/scripts/release-size.sh
+      - name: Reject stale retries and avoid re-uploading a published version
+        id: central
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$TAG"
+          version=${TAG#v}
+          url="https://repo.maven.apache.org/maven2/me/didit/didit-java/$version/didit-java-$version.jar"
+          status=$(curl --silent --show-error --max-time 30 --head -o /dev/null -w '%{http_code}' "$url")
+          case "$status" in
+            404) echo "upload=true" >> "$GITHUB_OUTPUT" ;;
+            200) echo "Central already serves $TAG" ;;
+            *) echo "::error::Central returned HTTP $status"; exit 1 ;;
+          esac
+      - name: Sign and upload to Maven Central
+        id: upload
+        if: steps.central.outputs.upload == 'true'
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_SIGNING_KEY_PASSWORD }}
+        run: ./gradlew publishAndReleaseToMavenCentral --no-configuration-cache
+      - name: Attest the published jars
+        if: steps.central.outputs.upload == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: build/libs/*.jar
+
+  # The release is done only when the registry serves it (docs/DESIGN.md section 13); this job
+  # fails loudly when it does not. It runs nothing from the release and holds no credentials.
+  registry:
+    name: Maven Central serves the release
+    needs: [release-please, publish]
+    # Verify even if the later provenance step failed.
+    if: "!cancelled() && (needs.publish.result == 'success' || needs.publish.outputs.uploaded == 'success')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - name: Check out the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Wait until Maven Central serves the version
+        run: |
+          bash .github/scripts/wait-for-registry.sh maven me.didit:didit-java "$TAG" 58
+          version=${TAG#v}
+          curl -fsS --max-time 45 -o sdk.jar \
+            "https://repo1.maven.org/maven2/me/didit/didit-java/$version/didit-java-$version.jar"
+          unzip -tq sdk.jar me/didit/Didit.class
+
+  notify:
+    needs: [release-please, publish, registry]
+    if: >-
+      always() && (contains(needs.*.result, 'failure') ||
+      needs.publish.result == 'cancelled' || needs.registry.result == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASER_WEBHOOK_URL: ${{ secrets.RELEASER_WEBHOOK_URL }}
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      PUBLISH: ${{ needs.publish.result }}
+      REGISTRY: ${{ needs.registry.result }}
+    steps:
+      - name: Alert the Releaser
+        run: |
+          message="Java release ${TAG} did not complete. Publish ${PUBLISH}, Maven Central verification ${REGISTRY}. ${RUN_URL}"
+          if [[ -n "$RELEASER_WEBHOOK_URL" ]] &&
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 \
+              --json "$(jq -cn --arg text "$message" '{text: $text}')" "$RELEASER_WEBHOOK_URL") &&
+            [[ "$status" == 2?? ]]; then
+            exit 0
+          fi
+          echo "::error::Releaser webhook missing or failed. Check RELEASER_WEBHOOK_URL."
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Releaser: Java release $TAG failed" --body "$message"
+          exit 1
