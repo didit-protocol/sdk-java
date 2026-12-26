@@ -15,11 +15,13 @@ import me.didit.types.BankVerificationCoverage;
 import me.didit.types.BankVerificationPricing;
 import me.didit.types.IdVerificationMethodsPricing;
 import me.didit.types.KYBRegistryCountryPricing;
+import me.didit.types.PhoneLookupPricing;
 import me.didit.types.PhoneVerificationCountryPricing;
 import me.didit.types.PricingBankVerificationCountryCoverageParams;
 import me.didit.types.PricingBankVerificationCoverageParams;
 import me.didit.types.PricingIdVerificationMethodsParams;
 import me.didit.types.PricingKybRegistryParams;
+import me.didit.types.PricingPhoneLookupParams;
 import me.didit.types.PricingPhoneVerificationParams;
 import me.didit.types.PricingPriceBookParams;
 import me.didit.types.PublicPriceBook;
@@ -542,6 +544,98 @@ public final class PricingResource {
   }
 
   /**
+   * Get phone lookup prices (public, unauthenticated)
+   *
+   * <p>Returns the list price of a phone lookup (<code>POST /v3/phone/risk/</code>), the same in every country. Use it to quote phone lookups before you integrate, or to show their prices in your own product.
+   *
+   * <p><code>basic</code> and <code>risk</code> are the tiers a lookup is requested at, by the value you send in <code>tier</code>. They are alternatives: one lookup is charged as <code>basic</code> or as <code>risk</code>, never as both.
+   *
+   * <p><code>social</code> is not a tier here but an add-on: the social profiles you ask for with <code>enable_social: true</code>, charged on top of the lookup named in <code>add_on_to</code> (<code>risk</code>). The API refuses it on a <code>basic</code> lookup. <code>total_price_usd</code> is what the lookup costs with it, the <code>risk</code> price and the <code>social</code> price together.
+   *
+   * <p>Public: send no auth header. The response contains no organization data and is the same for every caller. It is cached publicly for five minutes, may be served stale for five more while it refreshes, and carries an <code>ETag</code>. A server-side client can send it back in <code>If-None-Match</code> to get a <code>304 Not Modified</code> when nothing changed. The same response is served at <code>/v1/organization/phone-lookup-pricing/</code>.
+   *
+   * <p>Lookups are charged in USD; the EUR amounts are converted at Didit's current exchange rate. These are list prices before your plan discount. A negotiated or contract price replaces the list price for your organization. For the price of verification codes and messages by country, see <code>GET /v3/organization/phone-verification-pricing/</code>.
+   *
+   * <p>{@code GET /v3/organization/phone-lookup-pricing/}
+   *
+   * @param params the request parameters
+   * @param options per-request options that override the client options
+   * @return the response body
+   */
+  public PhoneLookupPricing phoneLookup(PricingPhoneLookupParams params, RequestOptions options) {
+    return client.execute(phoneLookupRequest(params), options, PHONE_LOOKUP_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)}.
+   *
+   * @param params the request parameters
+   * @param options per-request options
+   * @return a future completed with the result
+   */
+  public CompletableFuture<PhoneLookupPricing> phoneLookupAsync(PricingPhoneLookupParams params, RequestOptions options) {
+    return client.executeAsync(phoneLookupRequest(params), options, PHONE_LOOKUP_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)}, with the client's options.
+   *
+   * @param params the request parameters
+   * @return the result
+   */
+  public PhoneLookupPricing phoneLookup(PricingPhoneLookupParams params) {
+    return client.execute(phoneLookupRequest(params), RequestOptions.none(), PHONE_LOOKUP_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)}, with the client's options.
+   *
+   * @param params the request parameters
+   * @return a future completed with the result
+   */
+  public CompletableFuture<PhoneLookupPricing> phoneLookupAsync(PricingPhoneLookupParams params) {
+    return client.executeAsync(phoneLookupRequest(params), RequestOptions.none(), PHONE_LOOKUP_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)}, without parameters.
+   *
+   * @param options per-request options
+   * @return the result
+   */
+  public PhoneLookupPricing phoneLookup(RequestOptions options) {
+    return client.execute(phoneLookupRequest(PricingPhoneLookupParams.builder().build()), options, PHONE_LOOKUP_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)}, without parameters.
+   *
+   * @param options per-request options
+   * @return a future completed with the result
+   */
+  public CompletableFuture<PhoneLookupPricing> phoneLookupAsync(RequestOptions options) {
+    return client.executeAsync(phoneLookupRequest(PricingPhoneLookupParams.builder().build()), options, PHONE_LOOKUP_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
+   * Same as {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)}, without parameters, with the client's options.
+   *
+   * @return the result
+   */
+  public PhoneLookupPricing phoneLookup() {
+    return client.execute(phoneLookupRequest(PricingPhoneLookupParams.builder().build()), RequestOptions.none(), PHONE_LOOKUP_RESPONSE).data();
+  }
+
+  /**
+   * Asynchronous {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)}, without parameters, with the client's options.
+   *
+   * @return a future completed with the result
+   */
+  public CompletableFuture<PhoneLookupPricing> phoneLookupAsync() {
+    return client.executeAsync(phoneLookupRequest(PricingPhoneLookupParams.builder().build()), RequestOptions.none(), PHONE_LOOKUP_RESPONSE).thenApply(RawResponse::data);
+  }
+
+  /**
    * Get ID verification and digital ID wallet prices (public, unauthenticated)
    *
    * <p>Returns the customer list price of a document verification and of every digital ID wallet (national eIDs, bank IDs and government wallets), with the countries each wallet covers, its level of assurance and whether it is available in production today. Use it to quote ID verification before you build a workflow, or to show wallet prices in your own product.
@@ -684,6 +778,16 @@ public final class PricingResource {
 
   private static ApiRequest phoneVerificationRequest(PricingPhoneVerificationParams params) {
     return ApiRequest.builder("GET", "/v3/organization/phone-verification-pricing/")
+        .auth(ApiRequest.Auth.NONE)
+        .params(params)
+        .headerField("If-None-Match", "If-None-Match")
+        .build();
+  }
+
+  private static final ResponseHandler<PhoneLookupPricing> PHONE_LOOKUP_RESPONSE = Responses.json(Conv.model(PhoneLookupPricing::fromJson));
+
+  private static ApiRequest phoneLookupRequest(PricingPhoneLookupParams params) {
+    return ApiRequest.builder("GET", "/v3/organization/phone-lookup-pricing/")
         .auth(ApiRequest.Auth.NONE)
         .params(params)
         .headerField("If-None-Match", "If-None-Match")
@@ -1152,6 +1256,86 @@ public final class PricingResource {
      */
     public CompletableFuture<RawResponse<Map<String, PhoneVerificationCountryPricing>>> phoneVerificationAsync() {
       return client.executeAsync(phoneVerificationRequest(PricingPhoneVerificationParams.builder().build()), RequestOptions.none(), PHONE_VERIFICATION_RESPONSE);
+    }
+
+    /**
+     * {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)} with the raw response.
+     *
+     * @param params the request parameters
+     * @param options per-request options
+     * @return the result
+     */
+    public RawResponse<PhoneLookupPricing> phoneLookup(PricingPhoneLookupParams params, RequestOptions options) {
+      return client.execute(phoneLookupRequest(params), options, PHONE_LOOKUP_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)} with the raw response.
+     *
+     * @param params the request parameters
+     * @param options per-request options
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<PhoneLookupPricing>> phoneLookupAsync(PricingPhoneLookupParams params, RequestOptions options) {
+      return client.executeAsync(phoneLookupRequest(params), options, PHONE_LOOKUP_RESPONSE);
+    }
+
+    /**
+     * {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param params the request parameters
+     * @return the result
+     */
+    public RawResponse<PhoneLookupPricing> phoneLookup(PricingPhoneLookupParams params) {
+      return client.execute(phoneLookupRequest(params), RequestOptions.none(), PHONE_LOOKUP_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)} with the raw response, with the client's options.
+     *
+     * @param params the request parameters
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<PhoneLookupPricing>> phoneLookupAsync(PricingPhoneLookupParams params) {
+      return client.executeAsync(phoneLookupRequest(params), RequestOptions.none(), PHONE_LOOKUP_RESPONSE);
+    }
+
+    /**
+     * {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)} with the raw response, without parameters.
+     *
+     * @param options per-request options
+     * @return the result
+     */
+    public RawResponse<PhoneLookupPricing> phoneLookup(RequestOptions options) {
+      return client.execute(phoneLookupRequest(PricingPhoneLookupParams.builder().build()), options, PHONE_LOOKUP_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)} with the raw response, without parameters.
+     *
+     * @param options per-request options
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<PhoneLookupPricing>> phoneLookupAsync(RequestOptions options) {
+      return client.executeAsync(phoneLookupRequest(PricingPhoneLookupParams.builder().build()), options, PHONE_LOOKUP_RESPONSE);
+    }
+
+    /**
+     * {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)} with the raw response, without parameters, with the client's options.
+     *
+     * @return the result
+     */
+    public RawResponse<PhoneLookupPricing> phoneLookup() {
+      return client.execute(phoneLookupRequest(PricingPhoneLookupParams.builder().build()), RequestOptions.none(), PHONE_LOOKUP_RESPONSE);
+    }
+
+    /**
+     * Asynchronous {@link #phoneLookup(PricingPhoneLookupParams, RequestOptions)} with the raw response, without parameters, with the client's options.
+     *
+     * @return a future completed with the result
+     */
+    public CompletableFuture<RawResponse<PhoneLookupPricing>> phoneLookupAsync() {
+      return client.executeAsync(phoneLookupRequest(PricingPhoneLookupParams.builder().build()), RequestOptions.none(), PHONE_LOOKUP_RESPONSE);
     }
 
     /**
