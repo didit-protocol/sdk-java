@@ -234,9 +234,6 @@ public abstract class AlertEvent {
       return value.isTextual() && value.asText().contains(":");
     }
     if (conv.equals(Conv.LONG)) {
-      if (value.isFloat() || value.isDouble()) {
-        return Double.isFinite(value.doubleValue());
-      }
       return value.isNumber();
     }
     if (conv.equals(Conv.BOOLEAN)) {
