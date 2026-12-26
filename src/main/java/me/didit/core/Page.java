@@ -146,6 +146,10 @@ public final class Page<T> implements Iterable<T> {
    * @return a future completed with the next page
    */
   public CompletableFuture<Page<T>> nextPageAsync() {
+    return fetchNextPageAsync(seen, true);
+  }
+
+  private CompletableFuture<Page<T>> fetchNextPageAsync(Set<String> visited, boolean copyVisited) {
     if (!hasNextPage()) {
       return CompletableFuture.failedFuture(new NoSuchElementException("No next page"));
     }
@@ -162,20 +166,22 @@ public final class Page<T> implements Iterable<T> {
     } catch (RuntimeException e) {
       return CompletableFuture.failedFuture(e);
     }
-    if (seen.contains(key)) {
+    if (visited.contains(key)) {
       return CompletableFuture.failedFuture(
           new UnexpectedResponseException(
               "The next page link points back to a page already fetched: " + key));
     }
-    Set<String> nextSeen = new HashSet<>(seen);
-    nextSeen.add(key);
     ResponseHandler<Page<T>> handler =
         response -> {
           JsonNode body = response.json();
           if (!body.isObject()) {
             throw new UnexpectedResponseException("The next page is not a JSON object");
           }
-          return new Page<>(client, request, options, (ObjectNode) body, item, nextSeen);
+          Set<String> nextSeen = copyVisited ? new HashSet<>(visited) : visited;
+          Page<T> nextPage =
+              new Page<>(client, request, options, (ObjectNode) body, item, nextSeen);
+          nextSeen.add(key);
+          return nextPage;
         };
     return client.send(request, options, handler, target).thenApply(RawResponse::data);
   }
@@ -207,11 +213,38 @@ public final class Page<T> implements Iterable<T> {
    * @return a future completed when the last page was processed
    */
   public CompletableFuture<Void> forEachAsync(Consumer<? super T> action) {
-    results.forEach(action);
     if (!hasNextPage()) {
+      results.forEach(action);
       return CompletableFuture.completedFuture(null);
     }
-    return nextPageAsync().thenCompose(page -> page.forEachAsync(action));
+    return forEachAsync(action, new HashSet<>(seen));
+  }
+
+  CompletableFuture<Void> forEachAsync(Consumer<? super T> action, Set<String> visited) {
+    results.forEach(action);
+    return continueForEachAsync(action, visited);
+  }
+
+  private CompletableFuture<Void> continueForEachAsync(
+      Consumer<? super T> action, Set<String> visited) {
+    Page<T> current = this;
+    while (current.hasNextPage()) {
+      CompletableFuture<Page<T>> next = current.fetchNextPageAsync(visited, false);
+      if (!next.isDone() || next.isCompletedExceptionally()) {
+        return next.thenCompose(
+            page -> {
+              page.results.forEach(action);
+              return page.continueForEachAsync(action, visited);
+            });
+      }
+      current = next.join();
+      try {
+        current.results.forEach(action);
+      } catch (RuntimeException | Error e) {
+        return CompletableFuture.failedFuture(e);
+      }
+    }
+    return CompletableFuture.completedFuture(null);
   }
 
   @Override
@@ -233,6 +266,10 @@ public final class Page<T> implements Iterable<T> {
 
     @Override
     public Iterator<T> iterator() {
+      return iterator(new HashSet<>(first.seen));
+    }
+
+    Iterator<T> iterator(Set<String> visited) {
       return new Iterator<>() {
         private Page<T> page = first;
         private Iterator<T> items = first.results().iterator();
@@ -243,7 +280,7 @@ public final class Page<T> implements Iterable<T> {
             if (!page.hasNextPage()) {
               return false;
             }
-            page = page.nextPage();
+            page = ApiClient.await(page.fetchNextPageAsync(visited, false));
             items = page.results().iterator();
           }
           return true;
