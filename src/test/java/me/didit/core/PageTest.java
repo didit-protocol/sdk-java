@@ -382,7 +382,8 @@ final class PageTest {
         request -> {
           int call = calls.incrementAndGet();
           if (call == 1) {
-            return CompletableFuture.completedFuture(new TransportResponse(200, jsonHeaders, page0));
+            return CompletableFuture.completedFuture(
+                new TransportResponse(200, jsonHeaders, page0));
           }
           if (call == 2) {
             secondRequestSent.countDown();
@@ -437,7 +438,8 @@ final class PageTest {
     // is committed so a subsequent self-cycle is rejected.
     assertTrue(it.hasNext());
     assertEquals("b", it.next().name());
-    UnexpectedResponseException cycle = assertThrows(UnexpectedResponseException.class, it::hasNext);
+    UnexpectedResponseException cycle =
+        assertThrows(UnexpectedResponseException.class, it::hasNext);
     assertTrue(cycle.getMessage().contains("already fetched"));
     assertEquals(3, calls.get());
   }
