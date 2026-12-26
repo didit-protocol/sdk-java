@@ -7,9 +7,8 @@ Identity verification (KYC), business verification (KYB), AML screening, biometr
 
 Java 11 or newer. Gradle (Kotlin DSL):
 
-<!-- x-release-please-start-version -->
 ```kotlin
-implementation("me.didit:didit-java:1.92.0")
+implementation("me.didit:didit-java:1.55.0")
 ```
 
 Maven:
@@ -18,10 +17,11 @@ Maven:
 <dependency>
   <groupId>me.didit</groupId>
   <artifactId>didit-java</artifactId>
-  <version>1.92.0</version>
+  <version>1.55.0</version>
 </dependency>
 ```
-<!-- x-release-please-end -->
+
+The newest version on Maven Central is 1.55.0. Newer versions are tagged in this repository but are not on Maven Central. Publishing there resumes in January 2027 with a new version. To use a tagged version, build it from its tag with `./gradlew publishToMavenLocal`. The build needs JDK 17 or newer; a Gradle project that uses the result also needs `mavenLocal()` in its `repositories`.
 
 The only dependencies are Jackson (`jackson-databind`) and JSpecify annotations.
 
@@ -226,7 +226,7 @@ WebhookEvent event = Webhooks.verify(rawBody, headers, secret);
 Events are typed: `SessionStatusUpdatedEvent`, `SessionDataUpdatedEvent`, `UserStatusUpdatedEvent`, `UserDataUpdatedEvent`, `BusinessStatusUpdatedEvent`, `BusinessDataUpdatedEvent`, `ActivityCreatedEvent`, `TransactionCreatedEvent`, `TransactionStatusUpdatedEvent`, `TravelRuleStatusUpdatedEvent`, `WorkflowComplianceChangedEvent`, `KybRegistrySearchResolvedEvent`, the Bank events (`BankLinkCompletedEvent`, `BankLinkCancelledEvent`, `BankLinkExpiredEvent`, `BankLinkFailedEvent`, `BankConnectionCreatedEvent`, `BankConnectionUpdatedEvent`, `BankConnectionConsentExpiringEvent`, `BankConnectionRenewalRequiredEvent`, `BankConnectionRenewedEvent`, `BankConnectionRevokedEvent`, `BankConnectionDeletedEvent`, `BankConnectionHistoryCompleteEvent`, `BankDataUpdatedEvent`, `BankSyncCompletedEvent`, `BankSyncFailedEvent`, `BankSyncRecoveredEvent`), and `UnknownEvent` for types this version does not know.
 Bank events carry ids and statuses only: `data()` returns the link fields for `bank.link.*` and the top-level connection, data or sync fields for the others. Fields added after an event was first stored are optional, so a redelivered older event still decodes:
 
-- `bank.link.*`: `renewsConnectionId()` is the connection a renewal link targets, set when the link is created, and empty on a link that renews nothing or on an event stored before the field existed. `data().connectionId()` is the connection the link produced or renewed, empty until the link completes. To correlate a renewal, use `renewsConnectionId()` when present and fall back to `data().connectionId()`: an older failed renewal carries its target only in `connection_id`. `data().connectionIds()` lists every connection the link produced, first one first: one per bank on a link created with `allowMultipleInstitutions`, and empty until the link completes; it is empty (absent) on an event stored before the field existed. On a multi-bank link `data().connectionId()` is only the first bank, so check membership in `connectionIds()` first and keep the singular fallback for older events and renewals.
+- `bank.link.*`: `renewsConnectionId()` is the connection a renewal link targets, set when the link is created, and empty on a link that renews nothing or on an event stored before the field existed. `data().connectionId()` is the connection the link produced or renewed, empty until the link completes. To correlate a renewal, use `renewsConnectionId()` when present and fall back to `data().connectionId()`: an older failed renewal carries its target only in `connection_id`. `data().connectionIds()` (version 1.80.0 or newer) lists every connection the link produced, first one first: one per bank on a link created with `allowMultipleInstitutions`, and empty until the link completes; it is empty (absent) on an event stored before the field existed. On a multi-bank link `data().connectionId()` is only the first bank, so check membership in `connectionIds()` first and keep the singular fallback for older events and renewals.
 - `bank.connection.updated` has two shapes. A revocation starting carries `revocationStatus()` (`pending`); every other update carries `statusReason()` (`insufficient_balance`, `first_sync_failed` or empty) and `endsAt()` (when the connection ends unless its coming month is paid, or empty). Read them through the event (`revocationStatus()`, `statusReason()`, `endsAt()`): a field the delivered shape lacks reads as empty.
 - `bank.connection.revoked`: `ended_by` can be `system` (Didit ended it), with `status_reason` `unpaid` when the coming month was not paid or `collection_complete` when a one-time read completed.
 
@@ -243,6 +243,8 @@ Bank data needs the `bank-data` permission on the API key (403 `bank_data_access
 Every event has `eventId()`, `webhookType()`, `timestamp()`, `createdAt()`, `applicationId()`, `environment()` and the whole payload in `_json()`.
 
 ### Alert webhooks
+
+Alert webhooks need version 1.80.0 or newer.
 
 For team alerts, use the signing secret from the Alert webhook destination in Organization settings > Team notifications. Pass the original request bytes and the complete header map.
 

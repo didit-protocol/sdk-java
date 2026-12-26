@@ -10,8 +10,7 @@
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         "gradle.properties",
-        "src/main/java/me/didit/core/Version.java",
-        "README.md"
+        "src/main/java/me/didit/core/Version.java"
       ],
       "include-component-in-tag": false,
       "changelog-sections": [
