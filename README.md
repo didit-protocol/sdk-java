@@ -21,7 +21,7 @@ Maven:
 </dependency>
 ```
 
-The newest version on Maven Central is 1.55.0. Newer versions are ready in this repository and will be published there in January 2027. To use one before then, build it from its tag with `./gradlew publishToMavenLocal`. The build needs JDK 17 or newer; a Gradle project that uses the result also needs `mavenLocal()` in its `repositories`.
+The newest version on Maven Central is 1.55.0. Newer versions are tagged in this repository but are not on Maven Central. Publishing there resumes in January 2027 with a new version. To use a tagged version, build it from its tag with `./gradlew publishToMavenLocal`. The build needs JDK 17 or newer; a Gradle project that uses the result also needs `mavenLocal()` in its `repositories`.
 
 The only dependencies are Jackson (`jackson-databind`) and JSpecify annotations.
 
