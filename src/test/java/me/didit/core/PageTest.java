@@ -16,11 +16,14 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import me.didit.errors.ApiConnectionException;
 import me.didit.errors.InternalServerException;
@@ -364,6 +367,155 @@ final class PageTest {
     List<String> singleItems = new ArrayList<>();
     single.forEachAsync(p -> singleItems.add(p.name())).get();
     assertEquals(List.of("only"), singleItems);
+  }
+
+  @Test
+  void interruptedIteratorFetchWithDelayedResponseDoesNotPoisonVisitedSet() throws Exception {
+    Headers jsonHeaders = MockTransport.headers(Map.of("Content-Type", "application/json"));
+    byte[] page0 = page("\"/v3/pets/?offset=2\"", "a").getBytes(StandardCharsets.UTF_8);
+    byte[] page1 = page("\"/v3/pets/?offset=2\"", "b").getBytes(StandardCharsets.UTF_8);
+    CompletableFuture<TransportResponse> delayed = new CompletableFuture<>();
+    CountDownLatch secondRequestSent = new CountDownLatch(1);
+    AtomicInteger calls = new AtomicInteger(0);
+
+    HttpTransport transportWithDelay =
+        request -> {
+          int call = calls.incrementAndGet();
+          if (call == 1) {
+            return CompletableFuture.completedFuture(
+                new TransportResponse(200, jsonHeaders, page0));
+          }
+          if (call == 2) {
+            secondRequestSent.countDown();
+            return delayed;
+          }
+          return CompletableFuture.completedFuture(new TransportResponse(200, jsonHeaders, page1));
+        };
+
+    ApiClient client =
+        new ApiClient(
+            ClientOptions.builder()
+                .apiKey("k")
+                .maxRetries(0)
+                .environment(n -> null)
+                .transport(transportWithDelay)
+                .build());
+    Page<Pet> start =
+        client
+            .execute(
+                ApiRequest.builder("GET", "/v3/pets/").build(),
+                RequestOptions.none(),
+                Responses.page(Conv.model(Pet::fromJson)))
+            .data();
+
+    Iterator<Pet> it = start.autoPager().iterator();
+    assertEquals("a", it.next().name());
+
+    AtomicReference<Throwable> thrown = new AtomicReference<>();
+    AtomicBoolean interruptFlagPreserved = new AtomicBoolean(false);
+    Thread waiter =
+        new Thread(
+            () -> {
+              try {
+                boolean unused = it.hasNext();
+              } catch (Throwable t) {
+                thrown.set(t);
+                interruptFlagPreserved.set(Thread.interrupted());
+              }
+            });
+    waiter.start();
+    assertTrue(secondRequestSent.await(5, TimeUnit.SECONDS), "second fetch should be in flight");
+    waiter.interrupt();
+    waiter.join(5000);
+    assertFalse(waiter.isAlive(), "interrupted waiter should exit promptly");
+    assertTrue(thrown.get() instanceof ApiConnectionException);
+    assertTrue(interruptFlagPreserved.get(), "interrupt status must be preserved");
+
+    // Delayed upstream response arrives after ApiClient.await cancelled the dependent future.
+    assertTrue(delayed.complete(new TransportResponse(200, jsonHeaders, page1)));
+
+    // Retrying the same iterator must not report a false cycle; once the retry succeeds, the key
+    // is committed so a subsequent self-cycle is rejected.
+    assertTrue(it.hasNext());
+    assertEquals("b", it.next().name());
+    UnexpectedResponseException cycle =
+        assertThrows(UnexpectedResponseException.class, it::hasNext);
+    assertTrue(cycle.getMessage().contains("already fetched"));
+    assertEquals(3, calls.get());
+  }
+
+  @Test
+  void forEachAsyncPreservesCallbackOrderingAndExceptionDeliveryForMalformedNext()
+      throws Exception {
+    // First page: delivers items before throwing synchronously on malformed next.
+    Page<Pet> malformedFirst = first(page("{}", "a", "b"));
+    List<String> firstSeen = new ArrayList<>();
+    assertThrows(
+        UnexpectedResponseException.class,
+        () -> malformedFirst.forEachAsync(p -> firstSeen.add(p.name())));
+    assertEquals(List.of("a", "b"), firstSeen);
+
+    // Synchronously completed subsequent page: delivers items and fails the returned future
+    // exceptionally rather than throwing directly.
+    Page<Pet> syncStart = first(page("\"/v3/pets/?offset=2\"", "a"));
+    transport.respond(200, page("{}", "b"));
+    List<String> syncSeen = new ArrayList<>();
+    CompletableFuture<Void> syncFuture = syncStart.forEachAsync(p -> syncSeen.add(p.name()));
+    assertTrue(syncFuture.isCompletedExceptionally());
+    ExecutionException syncEx = assertThrows(ExecutionException.class, syncFuture::get);
+    assertTrue(syncEx.getCause() instanceof UnexpectedResponseException);
+    assertEquals(List.of("a", "b"), syncSeen);
+
+    // Asynchronously completed subsequent page: also delivers items and fails the future, and
+    // normal async termination completes without error.
+    Headers jsonHeaders = MockTransport.headers(Map.of("Content-Type", "application/json"));
+    ExecutorService pool = Executors.newSingleThreadExecutor();
+    try {
+      AtomicInteger mode = new AtomicInteger(0);
+      HttpTransport asyncTransport =
+          request -> {
+            String query = request.uri().getRawQuery();
+            byte[] body;
+            if (query == null) {
+              body = page("\"/v3/pets/?offset=2\"", "a").getBytes(StandardCharsets.UTF_8);
+              return CompletableFuture.completedFuture(
+                  new TransportResponse(200, jsonHeaders, body));
+            }
+            body =
+                (mode.get() == 0 ? page("{}", "b") : page("null", "b"))
+                    .getBytes(StandardCharsets.UTF_8);
+            return CompletableFuture.supplyAsync(
+                () -> new TransportResponse(200, jsonHeaders, body), pool);
+          };
+      ApiClient asyncClient =
+          new ApiClient(
+              ClientOptions.builder()
+                  .apiKey("k")
+                  .maxRetries(0)
+                  .environment(n -> null)
+                  .transport(asyncTransport)
+                  .build());
+      Page<Pet> asyncStart =
+          asyncClient
+              .execute(
+                  ApiRequest.builder("GET", "/v3/pets/").build(),
+                  RequestOptions.none(),
+                  Responses.page(Conv.model(Pet::fromJson)))
+              .data();
+
+      List<String> asyncSeen = new ArrayList<>();
+      CompletableFuture<Void> asyncFuture = asyncStart.forEachAsync(p -> asyncSeen.add(p.name()));
+      ExecutionException asyncEx = assertThrows(ExecutionException.class, asyncFuture::get);
+      assertTrue(asyncEx.getCause() instanceof UnexpectedResponseException);
+      assertEquals(List.of("a", "b"), asyncSeen);
+
+      mode.set(1);
+      List<String> okAsyncSeen = new ArrayList<>();
+      asyncStart.forEachAsync(p -> okAsyncSeen.add(p.name())).get();
+      assertEquals(List.of("a", "b"), okAsyncSeen);
+    } finally {
+      pool.shutdownNow();
+    }
   }
 
   private static final class CountingSet extends AbstractSet<String> {
