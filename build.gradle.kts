@@ -15,6 +15,11 @@ description = "The official Didit Java and Kotlin library for the Didit API."
 // JDK given by -PtestJavaVersion (CI runs 11, 17, 21 and 25).
 val compileJdk = 21
 val testJdk = providers.gradleProperty("testJavaVersion").map(String::toInt).orElse(compileJdk)
+val disableCoverage =
+  providers
+    .gradleProperty("disableCoverage")
+    .map { it.isEmpty() || it.equals("true", ignoreCase = true) }
+    .getOrElse(false)
 
 java { toolchain { languageVersion = JavaLanguageVersion.of(compileJdk) } }
 
@@ -70,6 +75,19 @@ tasks.withType<Javadoc>().configureEach {
   maxMemory = "2g"
 }
 
+// Publish the handwritten API. Generated classes remain in the library and sources jars.
+tasks.javadoc {
+  exclude("me/didit/types/**", "me/didit/resources/**")
+  classpath += sourceSets.main.get().output
+}
+
+// Keep doclint and -Werror coverage for the entire SDK in CI.
+tasks.register<Javadoc>("fullJavadoc") {
+  source(sourceSets.main.get().allJava)
+  classpath = sourceSets.main.get().compileClasspath
+  destinationDir = layout.buildDirectory.dir("docs/fullJavadoc").get().asFile
+}
+
 tasks.test {
   useJUnitPlatform { excludeTags("live") }
   javaLauncher = javaToolchains.launcherFor {
@@ -85,7 +103,10 @@ tasks.test {
     events("failed", "skipped")
     exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
   }
-  finalizedBy(tasks.jacocoTestReport)
+  extensions.configure<JacocoTaskExtension> { isEnabled = !disableCoverage }
+  if (!disableCoverage) {
+    finalizedBy(tasks.jacocoTestReport)
+  }
 }
 
 // Opt-in smoke tests against a sandbox application; they skip themselves without

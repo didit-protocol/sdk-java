@@ -292,7 +292,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
   }
 
   /**
-   * Your VASP's read-only travel address. Empty while Travel Rule is off. Incoming TRP requests are unavailable.
+   * Your VASP's read-only travel address. Empty while Travel Rule is off. Other VASPs send TRP requests to it. Receiving them is implemented, but no exchange with a VASP outside Didit has completed yet.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -595,7 +595,7 @@ public final class TravelRuleSettingsDetail extends JsonModel {
     }
 
     /**
-     * Your VASP's read-only travel address. Empty while Travel Rule is off. Incoming TRP requests are unavailable.
+     * Your VASP's read-only travel address. Empty while Travel Rule is off. Other VASPs send TRP requests to it. Receiving them is implemented, but no exchange with a VASP outside Didit has completed yet.
      *
      * @param travelAddress the value
      * @return this builder
