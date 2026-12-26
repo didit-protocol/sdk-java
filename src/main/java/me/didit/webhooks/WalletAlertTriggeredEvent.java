@@ -103,7 +103,7 @@ public final class WalletAlertTriggeredEvent extends WebhookEvent {
    * @return the time; empty when unknown
    */
   public Optional<OffsetDateTime> triggeredAt() {
-    return AlertEvent.lenient(json, "triggered_at", Conv.DATE_TIME);
+    return lenient("triggered_at", Conv.DATE_TIME);
   }
 
   /**
