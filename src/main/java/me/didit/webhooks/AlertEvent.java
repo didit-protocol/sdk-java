@@ -212,7 +212,7 @@ public abstract class AlertEvent {
     return value != null && value.isObject() ? (ObjectNode) value : Json.nodes().objectNode();
   }
 
-  private static <T> Optional<T> lenient(JsonNode json, String field, Conv<T> conv) {
+  static <T> Optional<T> lenient(JsonNode json, String field, Conv<T> conv) {
     JsonNode value = json.get(field);
     if (value == null || !hasType(value, conv)) {
       return Optional.empty();

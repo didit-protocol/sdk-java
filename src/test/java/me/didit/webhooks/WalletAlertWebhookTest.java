@@ -131,6 +131,20 @@ final class WalletAlertWebhookTest {
     assertEquals("high", e._json().get("risk_score").textValue());
   }
 
+  @Test
+  void doesNotCoerceScalarsOfTheWrongJsonType() {
+    WalletAlertTriggeredEvent e =
+        receiveAlert(
+            ",\"alert_id\":42,\"severity\":true,\"risk_score\":\"92\","
+                + "\"sanctions_hit\":\"false\",\"ongoing_monitoring\":\"true\"");
+    assertEquals(Optional.empty(), e.alertId());
+    assertEquals(Optional.empty(), e.severity());
+    assertEquals(Optional.empty(), e.riskScore());
+    assertEquals(Optional.empty(), e.sanctionsHit());
+    assertEquals(Optional.empty(), e.ongoingMonitoring());
+    assertEquals("92", e._json().get("risk_score").textValue());
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"9223372036854775807", "1764752400", "1764752400.9", "true", "{}"})
   void aTriggeredAtThatIsNotAStringIsEmpty(String token) {
