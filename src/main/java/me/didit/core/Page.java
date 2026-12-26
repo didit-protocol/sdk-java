@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -261,7 +262,8 @@ public final class Page<T> implements Iterable<T> {
           return CompletableFuture.completedFuture(null);
         }
       } catch (RuntimeException | Error e) {
-        return CompletableFuture.failedFuture(e);
+        return CompletableFuture.failedFuture(
+            e instanceof CompletionException ? e : new CompletionException(e));
       }
     }
   }
