@@ -13269,7 +13269,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * The <code>warnings</code> field.
+     * Liveness warnings. <code>FACE_MATCH_NOT_COMPUTED</code> with <code>additional_data</code> <code>{"reason": "new_selfie_not_compared"}</code> means no face match compared the new selfie with the ID or with the reference photo when there is no ID. The report keeps its <code>status</code> and <code>score</code>, and only the session is affected: it resolves to <code>In Review</code> where it would have been <code>Approved</code>, and <code>face_match_not_computed_action</code> does not apply. A session that is <code>In Review</code> for another reason carries the warning too, and one that is <code>Declined</code> for another reason stays <code>Declined</code>.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -13392,7 +13392,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * The <code>warnings</code> field.
+       * Liveness warnings. <code>FACE_MATCH_NOT_COMPUTED</code> with <code>additional_data</code> <code>{"reason": "new_selfie_not_compared"}</code> means no face match compared the new selfie with the ID or with the reference photo when there is no ID. The report keeps its <code>status</code> and <code>score</code>, and only the session is affected: it resolves to <code>In Review</code> where it would have been <code>Approved</code>, and <code>face_match_not_computed_action</code> does not apply. A session that is <code>In Review</code> for another reason carries the warning too, and one that is <code>Declined</code> for another reason stays <code>Declined</code>.
        *
        * @param warnings the value
        * @return this builder
