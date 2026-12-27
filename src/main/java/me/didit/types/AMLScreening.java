@@ -3270,7 +3270,7 @@ public final class AMLScreening extends JsonModel {
       }
 
       /**
-       * Name of the warning list publisher
+       * Publication name for Mexico SAT Article 69 (No localizados and Firmes) and Article 69-B (Listado completo). Otherwise, the publisher’s name.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -3383,7 +3383,7 @@ public final class AMLScreening extends JsonModel {
         }
 
         /**
-         * Name of the warning list publisher
+         * Publication name for Mexico SAT Article 69 (No localizados and Firmes) and Article 69-B (Listado completo). Otherwise, the publisher’s name.
          *
          * @param listName the value
          * @return this builder
