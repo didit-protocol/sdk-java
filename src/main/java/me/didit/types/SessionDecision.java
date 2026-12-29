@@ -113,7 +113,7 @@ public final class SessionDecision extends JsonModel {
   }
 
   /**
-   * Overall lifecycle status of the session — the rolled-up workflow result. Terminal values are <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Expired</code>, <code>Kyc Expired</code>, and <code>Abandoned</code>; <code>Not Started</code>, <code>In Progress</code>, <code>Awaiting User</code>, and <code>Resubmitted</code> indicate the session is still moving through the workflow.
+   * Overall lifecycle status of the session — the rolled-up workflow result. Terminal values are <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Expired</code>, <code>Kyc Expired</code>, and <code>Abandoned</code>; <code>Not Started</code>, <code>In Progress</code>, <code>Awaiting User</code>, and <code>Resubmitted</code> indicate the session is still moving through the workflow. <code>Approved</code> and <code>Declined</code> can still change: a reviewer or [Update Session Status](/sessions-api/update-status) can return either to <code>In Review</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -692,7 +692,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Overall lifecycle status of the session — the rolled-up workflow result. Terminal values are <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Expired</code>, <code>Kyc Expired</code>, and <code>Abandoned</code>; <code>Not Started</code>, <code>In Progress</code>, <code>Awaiting User</code>, and <code>Resubmitted</code> indicate the session is still moving through the workflow.
+     * Overall lifecycle status of the session — the rolled-up workflow result. Terminal values are <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Expired</code>, <code>Kyc Expired</code>, and <code>Abandoned</code>; <code>Not Started</code>, <code>In Progress</code>, <code>Awaiting User</code>, and <code>Resubmitted</code> indicate the session is still moving through the workflow. <code>Approved</code> and <code>Declined</code> can still change: a reviewer or [Update Session Status](/sessions-api/update-status) can return either to <code>In Review</code>.
      *
      * @param status the value
      * @return this builder
@@ -1256,7 +1256,7 @@ public final class SessionDecision extends JsonModel {
   }
 
   /**
-   * Overall lifecycle status of the session — the rolled-up workflow result. Terminal values are <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Expired</code>, <code>Kyc Expired</code>, and <code>Abandoned</code>; <code>Not Started</code>, <code>In Progress</code>, <code>Awaiting User</code>, and <code>Resubmitted</code> indicate the session is still moving through the workflow.
+   * Overall lifecycle status of the session — the rolled-up workflow result. Terminal values are <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Expired</code>, <code>Kyc Expired</code>, and <code>Abandoned</code>; <code>Not Started</code>, <code>In Progress</code>, <code>Awaiting User</code>, and <code>Resubmitted</code> indicate the session is still moving through the workflow. <code>Approved</code> and <code>Declined</code> can still change: a reviewer or [Update Session Status](/sessions-api/update-status) can return either to <code>In Review</code>.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
