@@ -95,7 +95,7 @@ public final class SignatureResult extends JsonModel {
   }
 
   /**
-   * <code>simple</code> (default), <code>aes</code> or <code>qes</code> (Qualified electronic signature, QES, an add-on: a qualified trust service provider issues the signer a qualified certificate and signs after the signer enters the code it texts them).
+   * <code>simple</code> (default), <code>aes</code> or <code>qes</code> (Qualified electronic signature, QES, not available yet: a qualified trust service provider issues the signer a qualified certificate and signs after the signer enters the code it texts them).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -481,7 +481,7 @@ public final class SignatureResult extends JsonModel {
     }
 
     /**
-     * <code>simple</code> (default), <code>aes</code> or <code>qes</code> (Qualified electronic signature, QES, an add-on: a qualified trust service provider issues the signer a qualified certificate and signs after the signer enters the code it texts them).
+     * <code>simple</code> (default), <code>aes</code> or <code>qes</code> (Qualified electronic signature, QES, not available yet: a qualified trust service provider issues the signer a qualified certificate and signs after the signer enters the code it texts them).
      *
      * @param level the value
      * @return this builder
@@ -936,7 +936,7 @@ public final class SignatureResult extends JsonModel {
   }
 
   /**
-   * <code>simple</code> (default), <code>aes</code> or <code>qes</code> (Qualified electronic signature, QES, an add-on: a qualified trust service provider issues the signer a qualified certificate and signs after the signer enters the code it texts them).
+   * <code>simple</code> (default), <code>aes</code> or <code>qes</code> (Qualified electronic signature, QES, not available yet: a qualified trust service provider issues the signer a qualified certificate and signs after the signer enters the code it texts them).
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
