@@ -253,7 +253,7 @@ public final class SessionsSignaturesResource {
   /**
    * Validate signatures again
    *
-   * <p>Re-check the signed documents of an E-signature step. Didit re-reads every signed PDF, checks its SHA-256 and, for an Advanced (AES) signature, validates the PAdES signature, the certificate, the revocation data and the timestamp (a Simple signature has no digital signature, so only the file integrity is checked), then saves the result in each signer's <code>validation</code> and returns the updated items. Nothing is signed again. Send <code>signature_id</code> to check one signer; without it, every signer of the step is checked, and the call fails if any of them hasn't signed.
+   * <p>Re-check the signed documents of an E-signature step. Didit re-reads every signed PDF, checks its SHA-256 and, for an Advanced (AES) signature, validates the PAdES signature, the certificate and the timestamp (a Simple signature has no digital signature, so only the file integrity is checked), then saves the result in each signer's <code>validation</code> and returns the updated items. Nothing is signed again. Send <code>signature_id</code> to check one signer; without it, every signer of the step is checked, and the call fails if any of them hasn't signed.
    *
    * <p>Your custom-access API key needs <b>Sessions</b> write and <b>Decisions</b> write to save the updated result. You can revalidate without <b>Media</b> access. In the console it's the <b>Validate again</b> button.
    *
