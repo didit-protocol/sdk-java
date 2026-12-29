@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
  * A Key People party of a Business Verification (KYB) session, with its child verification. The same party appears in <code>key_people_checks[].submitted.parties[]</code> of the business session decision.
  */
 public final class KYBKeyPeopleParty extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "entity_type", "source", "name", "first_name", "last_name", "company_name", "registration_number", "email", "nationality", "phone_number", "date_of_birth", "position", "custom_fields", "is_active", "is_skipped", "requires_verification", "roles", "kyc_session_id", "kyc_session_status", "kyc_session_url", "kyc_session_deleted", "kyc_session_expires_at", "can_extend", "cannot_extend_reason", "kyb_sub_session_id", "kyb_sub_session_status", "kyb_sub_session_url", "kyb_sub_session_deleted", "verification_workflow_type", "verification_workflow_id", "verification_workflow_label", "verification_workflow_features", "didit_internal_id");
+  private static final Set<String> KNOWN_FIELDS = Set.of("uuid", "entity_type", "source", "name", "first_name", "last_name", "company_name", "registration_number", "email", "nationality", "phone_number", "date_of_birth", "position", "custom_fields", "is_active", "is_skipped", "requires_verification", "roles", "kyc_session_id", "kyc_session_number", "kyc_session_status", "kyc_session_url", "kyc_session_deleted", "kyc_session_expires_at", "can_extend", "cannot_extend_reason", "kyb_sub_session_id", "kyb_sub_session_status", "kyb_sub_session_url", "kyb_sub_session_deleted", "verification_workflow_type", "verification_workflow_id", "verification_workflow_label", "verification_workflow_features", "didit_internal_id");
 
   private KYBKeyPeopleParty(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -246,6 +246,16 @@ public final class KYBKeyPeopleParty extends JsonModel {
   }
 
   /**
+   * Number of the child KYC session inside your application, the one the Console shows as <code>S-...</code>. <code>null</code> when the party has no KYC session.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Long> kycSessionNumber() {
+    return Json.optional(json, "kyc_session_number", Conv.LONG);
+  }
+
+  /**
    * Status of the child KYC session. A deleted session keeps the status it had when it was deleted.
    *
    * @return the value, or empty when the field is absent or null
@@ -296,7 +306,7 @@ public final class KYBKeyPeopleParty extends JsonModel {
   }
 
   /**
-   * Why the link cannot be extended, or <code>null</code> when it can. <code>link_finished</code>: the verification is finished, in review or declined. <code>link_deleted</code>: the KYC session was deleted, or the party has none (a company, or a person who needs no verification). <code>link_unavailable</code>: the session was imported from another provider. <code>bank_attempts_exhausted</code>: the person left at the bank step and has no attempts left; resubmit that step. <code>bank_disconnect_pending</code>: the bank connection is still closing; try again later.
+   * Why the link cannot be extended, or <code>null</code> when it can. <code>link_finished</code>: the verification is finished, in review or declined, or the person refused the biometric check. <code>link_deleted</code>: the KYC session was deleted, or the party has none (a company, or a person who needs no verification). <code>link_unavailable</code>: the session was imported from another provider. <code>bank_attempts_exhausted</code>: the person left at the bank step and has no attempts left; resubmit that step. <code>bank_disconnect_pending</code>: the bank connection is still closing; try again later.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -599,6 +609,16 @@ public final class KYBKeyPeopleParty extends JsonModel {
     }
 
     /**
+     * Number of the child KYC session inside your application, the one the Console shows as <code>S-...</code>. <code>null</code> when the party has no KYC session.
+     *
+     * @param kycSessionNumber the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder kycSessionNumber(@Nullable Long kycSessionNumber) {
+      return setNullable("kyc_session_number", Conv.LONG, kycSessionNumber);
+    }
+
+    /**
      * Status of the child KYC session. A deleted session keeps the status it had when it was deleted.
      *
      * @param kycSessionStatus the value, or {@code null} to send JSON null
@@ -649,7 +669,7 @@ public final class KYBKeyPeopleParty extends JsonModel {
     }
 
     /**
-     * Why the link cannot be extended, or <code>null</code> when it can. <code>link_finished</code>: the verification is finished, in review or declined. <code>link_deleted</code>: the KYC session was deleted, or the party has none (a company, or a person who needs no verification). <code>link_unavailable</code>: the session was imported from another provider. <code>bank_attempts_exhausted</code>: the person left at the bank step and has no attempts left; resubmit that step. <code>bank_disconnect_pending</code>: the bank connection is still closing; try again later.
+     * Why the link cannot be extended, or <code>null</code> when it can. <code>link_finished</code>: the verification is finished, in review or declined, or the person refused the biometric check. <code>link_deleted</code>: the KYC session was deleted, or the party has none (a company, or a person who needs no verification). <code>link_unavailable</code>: the session was imported from another provider. <code>bank_attempts_exhausted</code>: the person left at the bank step and has no attempts left; resubmit that step. <code>bank_disconnect_pending</code>: the bank connection is still closing; try again later.
      *
      * @param cannotExtendReason the value, or {@code null} to send JSON null
      * @return this builder
@@ -1145,7 +1165,7 @@ public final class KYBKeyPeopleParty extends JsonModel {
   }
 
   /**
-   * Why the link cannot be extended, or <code>null</code> when it can. <code>link_finished</code>: the verification is finished, in review or declined. <code>link_deleted</code>: the KYC session was deleted, or the party has none (a company, or a person who needs no verification). <code>link_unavailable</code>: the session was imported from another provider. <code>bank_attempts_exhausted</code>: the person left at the bank step and has no attempts left; resubmit that step. <code>bank_disconnect_pending</code>: the bank connection is still closing; try again later.
+   * Why the link cannot be extended, or <code>null</code> when it can. <code>link_finished</code>: the verification is finished, in review or declined, or the person refused the biometric check. <code>link_deleted</code>: the KYC session was deleted, or the party has none (a company, or a person who needs no verification). <code>link_unavailable</code>: the session was imported from another provider. <code>bank_attempts_exhausted</code>: the person left at the bank step and has no attempts left; resubmit that step. <code>bank_disconnect_pending</code>: the bank connection is still closing; try again later.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
