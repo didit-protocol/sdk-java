@@ -1471,7 +1471,7 @@ public final class SessionsResource {
    *
    * <p>Exempt a Key People party from verification, or put it back in scope. This is the operator escape hatch for a party that can never finish its own check - most often because the individual KYC session handed to a UBO or director was deleted, which freezes that child's status and leaves the KYB parked in <code>Awaiting User</code> with nothing left that could move it.
    *
-   * <p>Setting <code>is_skipped: true</code> drops the party out of the Key People aggregation and immediately recomputes the <code>KYBKeyPeopleCheck</code> and the parent session status, so the business session can settle and then be approved or declined. Sending <code>is_skipped: false</code> puts the party back in scope and the check goes back to waiting on it.
+   * <p>Setting <code>is_skipped: true</code> drops the party out of the Key People aggregation and immediately recomputes the <code>KYBKeyPeopleCheck</code> and the parent session status, so the business session can settle and then be approved or declined. Sending <code>is_skipped: false</code> puts the party back in scope and the check goes back to waiting on it, or to <code>In Review</code> for an owner company beyond the workflow's <code>kyb_corporate_max_levels</code>.
    *
    * <p>Unlike the applicant-facing skip in the hosted Key People screen, this endpoint is <b>not</b> gated by the role's <code>allow_skip</code> setting - that flag limits what the applicant may decide, not what your analyst may override. <code>requires_verification</code> is deliberately left untouched, so an overridden party reads as <code>requires_verification: true</code> <b>and</b> <code>is_skipped: true</code> and the record still shows what the rules asked for.
    *

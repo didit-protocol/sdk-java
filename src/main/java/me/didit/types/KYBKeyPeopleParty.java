@@ -275,7 +275,7 @@ public final class KYBKeyPeopleParty extends JsonModel {
   }
 
   /**
-   * Child KYB session (company parties).
+   * Child KYB session (company parties). Also <code>null</code> for an owner company beyond the workflow's <code>kyb_corporate_max_levels</code>: it is not checked, and the declaring company gets a <code>KYB_OWNER_LEVEL_LIMIT</code> warning that sends it to review.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -598,7 +598,7 @@ public final class KYBKeyPeopleParty extends JsonModel {
     }
 
     /**
-     * Child KYB session (company parties).
+     * Child KYB session (company parties). Also <code>null</code> for an owner company beyond the workflow's <code>kyb_corporate_max_levels</code>: it is not checked, and the declaring company gets a <code>KYB_OWNER_LEVEL_LIMIT</code> warning that sends it to review.
      *
      * @param kybSubSessionId the value, or {@code null} to send JSON null
      * @return this builder
