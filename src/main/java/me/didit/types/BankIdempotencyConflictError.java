@@ -62,7 +62,7 @@ public final class BankIdempotencyConflictError extends JsonModel {
   }
 
   /**
-   * <code>idempotency_key_reused</code>: the key was used with another endpoint, query or body. <code>idempotency_key_in_progress</code>: the first request with this key is still running. <code>idempotency_key_forgotten</code>: a deletion erased a resource named in the first request or its successful response. The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key.
+   * <code>idempotency_key_reused</code>: the method, path, query or body changed, or the shared handler recognized a different credential. <code>idempotency_key_in_progress</code>: the first request with this key is still running. <code>idempotency_key_forgotten</code>: a deletion erased a resource named in the first request or its successful response. The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -95,7 +95,7 @@ public final class BankIdempotencyConflictError extends JsonModel {
     }
 
     /**
-     * <code>idempotency_key_reused</code>: the key was used with another endpoint, query or body. <code>idempotency_key_in_progress</code>: the first request with this key is still running. <code>idempotency_key_forgotten</code>: a deletion erased a resource named in the first request or its successful response. The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key.
+     * <code>idempotency_key_reused</code>: the method, path, query or body changed, or the shared handler recognized a different credential. <code>idempotency_key_in_progress</code>: the first request with this key is still running. <code>idempotency_key_forgotten</code>: a deletion erased a resource named in the first request or its successful response. The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key.
      *
      * @param code the value
      * @return this builder
@@ -123,7 +123,7 @@ public final class BankIdempotencyConflictError extends JsonModel {
   }
 
   /**
-   * <code>idempotency_key_reused</code>: the key was used with another endpoint, query or body. <code>idempotency_key_in_progress</code>: the first request with this key is still running. <code>idempotency_key_forgotten</code>: a deletion erased a resource named in the first request or its successful response. The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key.
+   * <code>idempotency_key_reused</code>: the method, path, query or body changed, or the shared handler recognized a different credential. <code>idempotency_key_in_progress</code>: the first request with this key is still running. <code>idempotency_key_forgotten</code>: a deletion erased a resource named in the first request or its successful response. The first write already ran: if you only need its result, do not resend; to write again, send the request again with a new key.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
