@@ -51,7 +51,7 @@ public final class SessionsUpdateStatusParams extends JsonModel {
   }
 
   /**
-   * Target status. <code>Approved</code> and <code>Declined</code> record a final manual decision (each can also overturn the other). <code>Resubmitted</code> clears the selected steps and sends the session back to the user. Any other value returns <code>400</code>.
+   * Target status. <code>Approved</code> and <code>Declined</code> record a manual decision (each can also overturn the other). <code>Resubmitted</code> clears the selected steps and sends the session back to the user. <code>In Review</code> returns a decided session to review and is accepted only when the current status is <code>Approved</code> or <code>Declined</code>. Any other value returns <code>400</code>.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -61,7 +61,7 @@ public final class SessionsUpdateStatusParams extends JsonModel {
   }
 
   /**
-   * Free-text reason for the change, stored on the session's review trail and returned in the <code>reviews</code> array of [Get Decision](#get-/v3/session/-sessionId-/decision/). For example <code>Duplicated user</code>.
+   * Optional free-text reason for the change, stored with who made it on the session's review trail and returned in the <code>reviews</code> array of [Get Decision](#get-/v3/session/-sessionId-/decision/). For example <code>Duplicated user</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -71,7 +71,7 @@ public final class SessionsUpdateStatusParams extends JsonModel {
   }
 
   /**
-   * Workflow steps the user must redo. Only acted on when <code>new_status</code> is <code>Resubmitted</code>. For <code>Approved</code>/<code>Declined</code> the entries are still schema-validated (an invalid <code>feature</code> value returns <code>400</code>) but schema-valid entries are semantically ignored. If omitted, the server auto-selects existing OCR, Liveness, Face Match, POA, Phone, Email, AML, Database Validation, and Questionnaire attempts whose status is <code>Declined</code>, <code>In Review</code>, <code>Not Finished</code>, or <code>Expired</code> (NFC, IP analysis, age estimation, face search, and KYB document attempts are never auto-selected; non-face-match face attempts are selected as <code>LIVENESS</code>) — features the user never attempted (no recorded attempt) are NOT selected, so a session with zero attempts returns <code>400</code> ("No features found that need resubmission") even though nothing was approved; pass <code>nodes_to_resubmit</code> explicitly in that case. Steps are executed in workflow-graph order regardless of the order you send them. <code>KYB_REGISTRY</code>, <code>KYB_KEY_PEOPLE</code>, and the <code>KYB</code> alias are rejected with <code>400</code> — those parent checks recompute from their child KYC sessions.
+   * Workflow steps the user must redo. Only acted on when <code>new_status</code> is <code>Resubmitted</code>. Returns <code>400</code> with <code>In Review</code>, even when empty. For <code>Approved</code>/<code>Declined</code> the entries are still schema-validated (an invalid <code>feature</code> value returns <code>400</code>) but schema-valid entries are semantically ignored. If omitted, the server auto-selects existing OCR, Liveness, Face Match, POA, Phone, Email, AML, Database Validation, and Questionnaire attempts whose status is <code>Declined</code>, <code>In Review</code>, <code>Not Finished</code>, or <code>Expired</code> (NFC, IP analysis, age estimation, face search, and KYB document attempts are never auto-selected; non-face-match face attempts are selected as <code>LIVENESS</code>) — features the user never attempted (no recorded attempt) are NOT selected, so a session with zero attempts returns <code>400</code> ("No features found that need resubmission") even though nothing was approved; pass <code>nodes_to_resubmit</code> explicitly in that case. Steps are executed in workflow-graph order regardless of the order you send them. <code>KYB_REGISTRY</code>, <code>KYB_KEY_PEOPLE</code>, and the <code>KYB</code> alias are rejected with <code>400</code> — those parent checks recompute from their child KYC sessions.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -81,7 +81,7 @@ public final class SessionsUpdateStatusParams extends JsonModel {
   }
 
   /**
-   * Whether to email the user about the change. Requires <code>email_address</code>. For <code>Approved</code>/<code>Declined</code> the user receives a status notice; for <code>Resubmitted</code> the email includes the verification link and the per-step resubmission reasons.
+   * Whether to email the user about the change. Requires <code>email_address</code>. <code>true</code> returns <code>400</code> with <code>In Review</code>, which sends no email. For <code>Approved</code>/<code>Declined</code> the user receives a status notice; for <code>Resubmitted</code> the email includes the verification link and the per-step resubmission reasons.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -111,7 +111,7 @@ public final class SessionsUpdateStatusParams extends JsonModel {
   }
 
   /**
-   * Optional receipt from [Preview Decision Email](/sessions-api/preview-decision-email) (for <code>Approved</code> and <code>Declined</code>) or [Preview Resubmission Email](/sessions-api/preview-resubmission) (for <code>Resubmitted</code>): its <code>preview_token</code>. Valid only with <code>send_email: true</code>; without it the request returns <code>400</code>. The recipient, language, session status, sender and email (and, for a resubmission, the selected steps) must still match the preview, and the receipt expires after 15 minutes. Otherwise the request returns <code>409</code> before the session changes or an email is sent. Existing integrations may omit this field.
+   * Optional receipt from [Preview Decision Email](/sessions-api/preview-decision-email) (for <code>Approved</code> and <code>Declined</code>) or [Preview Resubmission Email](/sessions-api/preview-resubmission) (for <code>Resubmitted</code>): its <code>preview_token</code>. Valid only with <code>send_email: true</code>; without it the request returns <code>400</code>. Returns <code>400</code> with <code>In Review</code>. The recipient, language, session status, sender and email (and, for a resubmission, the selected steps) must still match the preview, and the receipt expires after 15 minutes. Otherwise the request returns <code>409</code> before the session changes or an email is sent. Existing integrations may omit this field.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -154,7 +154,7 @@ public final class SessionsUpdateStatusParams extends JsonModel {
     }
 
     /**
-     * Target status. <code>Approved</code> and <code>Declined</code> record a final manual decision (each can also overturn the other). <code>Resubmitted</code> clears the selected steps and sends the session back to the user. Any other value returns <code>400</code>.
+     * Target status. <code>Approved</code> and <code>Declined</code> record a manual decision (each can also overturn the other). <code>Resubmitted</code> clears the selected steps and sends the session back to the user. <code>In Review</code> returns a decided session to review and is accepted only when the current status is <code>Approved</code> or <code>Declined</code>. Any other value returns <code>400</code>.
      *
      * @param newStatus the value
      * @return this builder
@@ -164,7 +164,7 @@ public final class SessionsUpdateStatusParams extends JsonModel {
     }
 
     /**
-     * Free-text reason for the change, stored on the session's review trail and returned in the <code>reviews</code> array of [Get Decision](#get-/v3/session/-sessionId-/decision/). For example <code>Duplicated user</code>.
+     * Optional free-text reason for the change, stored with who made it on the session's review trail and returned in the <code>reviews</code> array of [Get Decision](#get-/v3/session/-sessionId-/decision/). For example <code>Duplicated user</code>.
      *
      * @param comment the value
      * @return this builder
@@ -174,7 +174,7 @@ public final class SessionsUpdateStatusParams extends JsonModel {
     }
 
     /**
-     * Workflow steps the user must redo. Only acted on when <code>new_status</code> is <code>Resubmitted</code>. For <code>Approved</code>/<code>Declined</code> the entries are still schema-validated (an invalid <code>feature</code> value returns <code>400</code>) but schema-valid entries are semantically ignored. If omitted, the server auto-selects existing OCR, Liveness, Face Match, POA, Phone, Email, AML, Database Validation, and Questionnaire attempts whose status is <code>Declined</code>, <code>In Review</code>, <code>Not Finished</code>, or <code>Expired</code> (NFC, IP analysis, age estimation, face search, and KYB document attempts are never auto-selected; non-face-match face attempts are selected as <code>LIVENESS</code>) — features the user never attempted (no recorded attempt) are NOT selected, so a session with zero attempts returns <code>400</code> ("No features found that need resubmission") even though nothing was approved; pass <code>nodes_to_resubmit</code> explicitly in that case. Steps are executed in workflow-graph order regardless of the order you send them. <code>KYB_REGISTRY</code>, <code>KYB_KEY_PEOPLE</code>, and the <code>KYB</code> alias are rejected with <code>400</code> — those parent checks recompute from their child KYC sessions.
+     * Workflow steps the user must redo. Only acted on when <code>new_status</code> is <code>Resubmitted</code>. Returns <code>400</code> with <code>In Review</code>, even when empty. For <code>Approved</code>/<code>Declined</code> the entries are still schema-validated (an invalid <code>feature</code> value returns <code>400</code>) but schema-valid entries are semantically ignored. If omitted, the server auto-selects existing OCR, Liveness, Face Match, POA, Phone, Email, AML, Database Validation, and Questionnaire attempts whose status is <code>Declined</code>, <code>In Review</code>, <code>Not Finished</code>, or <code>Expired</code> (NFC, IP analysis, age estimation, face search, and KYB document attempts are never auto-selected; non-face-match face attempts are selected as <code>LIVENESS</code>) — features the user never attempted (no recorded attempt) are NOT selected, so a session with zero attempts returns <code>400</code> ("No features found that need resubmission") even though nothing was approved; pass <code>nodes_to_resubmit</code> explicitly in that case. Steps are executed in workflow-graph order regardless of the order you send them. <code>KYB_REGISTRY</code>, <code>KYB_KEY_PEOPLE</code>, and the <code>KYB</code> alias are rejected with <code>400</code> — those parent checks recompute from their child KYC sessions.
      *
      * @param nodesToResubmit the value
      * @return this builder
@@ -184,7 +184,7 @@ public final class SessionsUpdateStatusParams extends JsonModel {
     }
 
     /**
-     * Whether to email the user about the change. Requires <code>email_address</code>. For <code>Approved</code>/<code>Declined</code> the user receives a status notice; for <code>Resubmitted</code> the email includes the verification link and the per-step resubmission reasons.
+     * Whether to email the user about the change. Requires <code>email_address</code>. <code>true</code> returns <code>400</code> with <code>In Review</code>, which sends no email. For <code>Approved</code>/<code>Declined</code> the user receives a status notice; for <code>Resubmitted</code> the email includes the verification link and the per-step resubmission reasons.
      *
      * @param sendEmail the value
      * @return this builder
@@ -214,7 +214,7 @@ public final class SessionsUpdateStatusParams extends JsonModel {
     }
 
     /**
-     * Optional receipt from [Preview Decision Email](/sessions-api/preview-decision-email) (for <code>Approved</code> and <code>Declined</code>) or [Preview Resubmission Email](/sessions-api/preview-resubmission) (for <code>Resubmitted</code>): its <code>preview_token</code>. Valid only with <code>send_email: true</code>; without it the request returns <code>400</code>. The recipient, language, session status, sender and email (and, for a resubmission, the selected steps) must still match the preview, and the receipt expires after 15 minutes. Otherwise the request returns <code>409</code> before the session changes or an email is sent. Existing integrations may omit this field.
+     * Optional receipt from [Preview Decision Email](/sessions-api/preview-decision-email) (for <code>Approved</code> and <code>Declined</code>) or [Preview Resubmission Email](/sessions-api/preview-resubmission) (for <code>Resubmitted</code>): its <code>preview_token</code>. Valid only with <code>send_email: true</code>; without it the request returns <code>400</code>. Returns <code>400</code> with <code>In Review</code>. The recipient, language, session status, sender and email (and, for a resubmission, the selected steps) must still match the preview, and the receipt expires after 15 minutes. Otherwise the request returns <code>409</code> before the session changes or an email is sent. Existing integrations may omit this field.
      *
      * @param emailPreviewToken the value
      * @return this builder
@@ -261,7 +261,7 @@ public final class SessionsUpdateStatusParams extends JsonModel {
   }
 
   /**
-   * Target status. <code>Approved</code> and <code>Declined</code> record a final manual decision (each can also overturn the other). <code>Resubmitted</code> clears the selected steps and sends the session back to the user. Any other value returns <code>400</code>.
+   * Target status. <code>Approved</code> and <code>Declined</code> record a manual decision (each can also overturn the other). <code>Resubmitted</code> clears the selected steps and sends the session back to the user. <code>In Review</code> returns a decided session to review and is accepted only when the current status is <code>Approved</code> or <code>Declined</code>. Any other value returns <code>400</code>.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
@@ -275,7 +275,10 @@ public final class SessionsUpdateStatusParams extends JsonModel {
     /** The value {@code "Resubmitted"}. */
     public static final NewStatus RESUBMITTED = new NewStatus("Resubmitted");
 
-    private static final List<NewStatus> KNOWN_VALUES = List.of(APPROVED, DECLINED, RESUBMITTED);
+    /** The value {@code "In Review"}. */
+    public static final NewStatus IN_REVIEW = new NewStatus("In Review");
+
+    private static final List<NewStatus> KNOWN_VALUES = List.of(APPROVED, DECLINED, RESUBMITTED, IN_REVIEW);
 
     private NewStatus(String value) {
       super(value);
