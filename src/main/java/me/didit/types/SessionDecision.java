@@ -113,7 +113,7 @@ public final class SessionDecision extends JsonModel {
   }
 
   /**
-   * Overall lifecycle status of the session — the rolled-up workflow result. Terminal values are <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Expired</code>, <code>Kyc Expired</code>, and <code>Abandoned</code>; <code>Not Started</code>, <code>In Progress</code>, <code>Awaiting User</code>, and <code>Resubmitted</code> indicate the session is still moving through the workflow.
+   * Overall lifecycle status of the session — the rolled-up workflow result. Terminal values are <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Expired</code>, <code>Kyc Expired</code>, and <code>Abandoned</code>; <code>Not Started</code>, <code>In Progress</code>, <code>Awaiting User</code>, and <code>Resubmitted</code> indicate the session is still moving through the workflow. <code>Approved</code> and <code>Declined</code> can still change: a reviewer or [Update Session Status](/sessions-api/update-status) can return either to <code>In Review</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -692,7 +692,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Overall lifecycle status of the session — the rolled-up workflow result. Terminal values are <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Expired</code>, <code>Kyc Expired</code>, and <code>Abandoned</code>; <code>Not Started</code>, <code>In Progress</code>, <code>Awaiting User</code>, and <code>Resubmitted</code> indicate the session is still moving through the workflow.
+     * Overall lifecycle status of the session — the rolled-up workflow result. Terminal values are <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Expired</code>, <code>Kyc Expired</code>, and <code>Abandoned</code>; <code>Not Started</code>, <code>In Progress</code>, <code>Awaiting User</code>, and <code>Resubmitted</code> indicate the session is still moving through the workflow. <code>Approved</code> and <code>Declined</code> can still change: a reviewer or [Update Session Status](/sessions-api/update-status) can return either to <code>In Review</code>.
      *
      * @param status the value
      * @return this builder
@@ -1256,7 +1256,7 @@ public final class SessionDecision extends JsonModel {
   }
 
   /**
-   * Overall lifecycle status of the session — the rolled-up workflow result. Terminal values are <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Expired</code>, <code>Kyc Expired</code>, and <code>Abandoned</code>; <code>Not Started</code>, <code>In Progress</code>, <code>Awaiting User</code>, and <code>Resubmitted</code> indicate the session is still moving through the workflow.
+   * Overall lifecycle status of the session — the rolled-up workflow result. Terminal values are <code>Approved</code>, <code>Declined</code>, <code>In Review</code>, <code>Expired</code>, <code>Kyc Expired</code>, and <code>Abandoned</code>; <code>Not Started</code>, <code>In Progress</code>, <code>Awaiting User</code>, and <code>Resubmitted</code> indicate the session is still moving through the workflow. <code>Approved</code> and <code>Declined</code> can still change: a reviewer or [Update Session Status](/sessions-api/update-status) can return either to <code>In Review</code>.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
@@ -32201,7 +32201,7 @@ public final class SessionDecision extends JsonModel {
    * Aggregate check over the company's officers + UBOs. Uses the <code>registry</code> / <code>submitted</code> shape. Present only when session_kind = business.
    */
   public static final class KeyPeopleChecks extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("status", "node_id", "registry", "submitted", "ubo_kyc_summary", "listed_company_declaration", "warnings");
+    private static final Set<String> KNOWN_FIELDS = Set.of("status", "node_id", "kyb_ubo_ownership_threshold", "kyb_shareholder_ownership_threshold", "registry", "submitted", "ubo_kyc_summary", "listed_company_declaration", "warnings");
 
     private KeyPeopleChecks(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -32254,6 +32254,26 @@ public final class SessionDecision extends JsonModel {
      */
     public Optional<String> nodeId() {
       return Json.optional(json, "node_id", Conv.STRING);
+    }
+
+    /**
+     * Ownership percentage below which a person declared as a UBO isn't asked to verify for that role, as set for this step in the workflow version the session used. A person whose stated ownership is lower keeps the UBO role and is still listed. When no ownership is stated, the threshold exempts nobody. It doesn't apply to companies. Later workflow edits do not change it. <code>0</code> exempts nobody. <code>null</code> when the workflow version or the step can't be determined.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<Long> kybUboOwnershipThreshold() {
+      return Json.optional(json, "kyb_ubo_ownership_threshold", Conv.LONG);
+    }
+
+    /**
+     * Ownership percentage below which a person declared as a shareholder isn't asked to verify for that role, as set for this step in the workflow version the session used. A person whose stated ownership is lower keeps the shareholder role and is still listed. When no ownership is stated, the threshold exempts nobody. It doesn't apply to companies. Later workflow edits do not change it. <code>0</code> exempts nobody. <code>null</code> when the workflow version or the step can't be determined.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<Long> kybShareholderOwnershipThreshold() {
+      return Json.optional(json, "kyb_shareholder_ownership_threshold", Conv.LONG);
     }
 
     /**
@@ -32337,6 +32357,26 @@ public final class SessionDecision extends JsonModel {
        */
       public Builder nodeId(@Nullable String nodeId) {
         return setNullable("node_id", Conv.STRING, nodeId);
+      }
+
+      /**
+       * Ownership percentage below which a person declared as a UBO isn't asked to verify for that role, as set for this step in the workflow version the session used. A person whose stated ownership is lower keeps the UBO role and is still listed. When no ownership is stated, the threshold exempts nobody. It doesn't apply to companies. Later workflow edits do not change it. <code>0</code> exempts nobody. <code>null</code> when the workflow version or the step can't be determined.
+       *
+       * @param kybUboOwnershipThreshold the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder kybUboOwnershipThreshold(@Nullable Long kybUboOwnershipThreshold) {
+        return setNullable("kyb_ubo_ownership_threshold", Conv.LONG, kybUboOwnershipThreshold);
+      }
+
+      /**
+       * Ownership percentage below which a person declared as a shareholder isn't asked to verify for that role, as set for this step in the workflow version the session used. A person whose stated ownership is lower keeps the shareholder role and is still listed. When no ownership is stated, the threshold exempts nobody. It doesn't apply to companies. Later workflow edits do not change it. <code>0</code> exempts nobody. <code>null</code> when the workflow version or the step can't be determined.
+       *
+       * @param kybShareholderOwnershipThreshold the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder kybShareholderOwnershipThreshold(@Nullable Long kybShareholderOwnershipThreshold) {
+        return setNullable("kyb_shareholder_ownership_threshold", Conv.LONG, kybShareholderOwnershipThreshold);
       }
 
       /**
