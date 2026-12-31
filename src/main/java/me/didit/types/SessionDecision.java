@@ -18417,7 +18417,7 @@ public final class SessionDecision extends JsonModel {
   }
 
   public static final class PoaVerifications extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("node_id", "status", "document_file", "issuing_state", "document_type", "document_subtype", "document_language", "document_metadata", "issuer", "issue_date", "expiration_date", "poa_address", "poa_formatted_address", "poa_parsed_address", "name_on_document", "name_match_score_expected_details", "name_match_score_id_verification", "expected_details_address", "expected_details_formatted_address", "expected_details_parsed_address", "extra_fields", "extra_files", "warnings", "detected_codes", "address_validation");
+    private static final Set<String> KNOWN_FIELDS = Set.of("node_id", "status", "document_file", "issuing_state", "document_type", "document_subtype", "document_language", "document_metadata", "issuer", "issue_date", "issue_date_source", "expiration_date", "poa_address", "poa_formatted_address", "poa_parsed_address", "name_on_document", "name_match_score_expected_details", "name_match_score_id_verification", "expected_details_address", "expected_details_formatted_address", "expected_details_parsed_address", "extra_fields", "extra_files", "warnings", "detected_codes", "address_validation");
 
     private PoaVerifications(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -18543,13 +18543,23 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Document issue date (<code>YYYY-MM-DD</code>). When a utility bill, bank statement, or other POA document omits an explicit issuance date, falls back in order to the billing/service/statement period end date (or the commencement/effective date on a lease, rental, or insurance agreement), the first day of the billing/reference month (<code>YYYY-MM-01</code>), or (for utility bills only) a conservative estimate 30 days before the payment due date.
+     * Document issue date (<code>YYYY-MM-DD</code>). The issue date when the document shows one (on a utility bill only when it is labelled as one), otherwise its labelled print or generation date (any document type). When a utility bill or bank statement shows both a print date and the end of its billing or statement period, the older of the two is used. When a utility bill, bank statement, or other POA document has neither, falls back in order to the billing/service/statement period end date (or the commencement/effective date on a lease, rental, or insurance agreement), the first day of the billing/reference month (<code>YYYY-MM-01</code>), or (for utility bills only) a conservative estimate 30 days before the payment due date. <code>issue_date_source</code> names the date used.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
      */
     public Optional<LocalDate> issueDate() {
       return Json.optional(json, "issue_date", Conv.DATE);
+    }
+
+    /**
+     * Which date <code>issue_date</code> was taken from: <code>issue</code> (issue date; on a utility bill only a labelled one), <code>print</code> (labelled print or generation date), <code>billing_period_end</code> (end of the billing, service or statement period, or the commencement/effective date of an agreement), <code>reference_month</code> (first day of the billing or reference month) or <code>due_date</code> (30 days before the payment due date, utility bills only). <code>null</code> when there is no usable date (a billing date more than 7 days in the future is not used), on records saved before the source was stored, and after a reviewer changes the date.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<SessionDecision.PoaVerifications.IssueDateSource> issueDateSource() {
+      return Json.optional(json, "issue_date_source", Conv.enumeration(SessionDecision.PoaVerifications.IssueDateSource::of));
     }
 
     /**
@@ -18806,13 +18816,23 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Document issue date (<code>YYYY-MM-DD</code>). When a utility bill, bank statement, or other POA document omits an explicit issuance date, falls back in order to the billing/service/statement period end date (or the commencement/effective date on a lease, rental, or insurance agreement), the first day of the billing/reference month (<code>YYYY-MM-01</code>), or (for utility bills only) a conservative estimate 30 days before the payment due date.
+       * Document issue date (<code>YYYY-MM-DD</code>). The issue date when the document shows one (on a utility bill only when it is labelled as one), otherwise its labelled print or generation date (any document type). When a utility bill or bank statement shows both a print date and the end of its billing or statement period, the older of the two is used. When a utility bill, bank statement, or other POA document has neither, falls back in order to the billing/service/statement period end date (or the commencement/effective date on a lease, rental, or insurance agreement), the first day of the billing/reference month (<code>YYYY-MM-01</code>), or (for utility bills only) a conservative estimate 30 days before the payment due date. <code>issue_date_source</code> names the date used.
        *
        * @param issueDate the value
        * @return this builder
        */
       public Builder issueDate(LocalDate issueDate) {
         return set("issue_date", Conv.DATE, issueDate);
+      }
+
+      /**
+       * Which date <code>issue_date</code> was taken from: <code>issue</code> (issue date; on a utility bill only a labelled one), <code>print</code> (labelled print or generation date), <code>billing_period_end</code> (end of the billing, service or statement period, or the commencement/effective date of an agreement), <code>reference_month</code> (first day of the billing or reference month) or <code>due_date</code> (30 days before the payment due date, utility bills only). <code>null</code> when there is no usable date (a billing date more than 7 days in the future is not used), on records saved before the source was stored, and after a reviewer changes the date.
+       *
+       * @param issueDateSource the value, or {@code null} to send JSON null
+       * @return this builder
+       */
+      public Builder issueDateSource(SessionDecision.PoaVerifications.@Nullable IssueDateSource issueDateSource) {
+        return setNullable("issue_date_source", Conv.enumeration(SessionDecision.PoaVerifications.IssueDateSource::of), issueDateSource);
       }
 
       /**
@@ -19790,6 +19810,58 @@ public final class SessionDecision extends JsonModel {
             }
           }
         }
+      }
+    }
+
+    /**
+     * Which date <code>issue_date</code> was taken from: <code>issue</code> (issue date; on a utility bill only a labelled one), <code>print</code> (labelled print or generation date), <code>billing_period_end</code> (end of the billing, service or statement period, or the commencement/effective date of an agreement), <code>reference_month</code> (first day of the billing or reference month) or <code>due_date</code> (30 days before the payment due date, utility bills only). <code>null</code> when there is no usable date (a billing date more than 7 days in the future is not used), on records saved before the source was stored, and after a reviewer changes the date.
+     *
+     * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+     */
+    public static final class IssueDateSource extends StringEnum {
+      /** The value {@code "issue"}. */
+      public static final IssueDateSource ISSUE = new IssueDateSource("issue");
+
+      /** The value {@code "print"}. */
+      public static final IssueDateSource PRINT = new IssueDateSource("print");
+
+      /** The value {@code "billing_period_end"}. */
+      public static final IssueDateSource BILLING_PERIOD_END = new IssueDateSource("billing_period_end");
+
+      /** The value {@code "reference_month"}. */
+      public static final IssueDateSource REFERENCE_MONTH = new IssueDateSource("reference_month");
+
+      /** The value {@code "due_date"}. */
+      public static final IssueDateSource DUE_DATE = new IssueDateSource("due_date");
+
+      private static final List<IssueDateSource> KNOWN_VALUES = List.of(ISSUE, PRINT, BILLING_PERIOD_END, REFERENCE_MONTH, DUE_DATE);
+
+      private IssueDateSource(String value) {
+        super(value);
+      }
+
+      /**
+       * Returns the constant for a known value, or a new instance for any other value.
+       *
+       * @param value the string value
+       * @return the enum value
+       */
+      public static IssueDateSource of(String value) {
+        return StringEnum.lookup(KNOWN_VALUES, value, IssueDateSource::new);
+      }
+
+      /**
+       * Returns the values known to this SDK version.
+       *
+       * @return the known values
+       */
+      public static List<IssueDateSource> knownValues() {
+        return KNOWN_VALUES;
+      }
+
+      @Override
+      public boolean isKnown() {
+        return KNOWN_VALUES.contains(this);
       }
     }
 
@@ -22957,7 +23029,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * The <code>additional_data</code> field.
+       * Extra context for some risks. <code>POA_DOCUMENT_EXPIRED</code> includes <code>expiration_reason</code> (<code>printed_expiration</code> or <code>age_window</code>), <code>document_type</code>, <code>document_subtype</code> and <code>issue_date</code>, <code>issue_date_source</code> when it is known, plus <code>expiration_date</code> on the <code>printed_expiration</code> path or <code>max_age_months</code> on the <code>age_window</code> path. <code>null</code> for most risks.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -23040,7 +23112,7 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * The <code>additional_data</code> field.
+         * Extra context for some risks. <code>POA_DOCUMENT_EXPIRED</code> includes <code>expiration_reason</code> (<code>printed_expiration</code> or <code>age_window</code>), <code>document_type</code>, <code>document_subtype</code> and <code>issue_date</code>, <code>issue_date_source</code> when it is known, plus <code>expiration_date</code> on the <code>printed_expiration</code> path or <code>max_age_months</code> on the <code>age_window</code> path. <code>null</code> for most risks.
          *
          * @param additionalData the value, or {@code null} to send JSON null
          * @return this builder
