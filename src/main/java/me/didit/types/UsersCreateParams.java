@@ -93,7 +93,7 @@ public final class UsersCreateParams extends JsonModel {
   }
 
   /**
-   * Initial lifecycle status. Defaults to <code>ACTIVE</code>.
+   * Initial lifecycle status. Defaults to <code>ACTIVE</code>. <code>BLOCKED</code> also adds the <code>vendor_data</code> to the system blocklist, as a later change to <code>BLOCKED</code> does, so new sessions for it are refused. It can't be combined with <code>send_verification_link: true</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -276,7 +276,7 @@ public final class UsersCreateParams extends JsonModel {
     }
 
     /**
-     * Initial lifecycle status. Defaults to <code>ACTIVE</code>.
+     * Initial lifecycle status. Defaults to <code>ACTIVE</code>. <code>BLOCKED</code> also adds the <code>vendor_data</code> to the system blocklist, as a later change to <code>BLOCKED</code> does, so new sessions for it are refused. It can't be combined with <code>send_verification_link: true</code>.
      *
      * @param status the value
      * @return this builder
@@ -423,7 +423,7 @@ public final class UsersCreateParams extends JsonModel {
   }
 
   /**
-   * Initial lifecycle status. Defaults to <code>ACTIVE</code>.
+   * Initial lifecycle status. Defaults to <code>ACTIVE</code>. <code>BLOCKED</code> also adds the <code>vendor_data</code> to the system blocklist, as a later change to <code>BLOCKED</code> does, so new sessions for it are refused. It can't be combined with <code>send_verification_link: true</code>.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
