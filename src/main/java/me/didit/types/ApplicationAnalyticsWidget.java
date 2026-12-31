@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  * One dashboard widget. Every widget has <code>kind</code> and <code>title</code>; the other fields depend on <code>kind</code>. The session widgets reuse the summary objects (<code>data_points</code>, <code>request_breakdown</code>, <code>workflow_funnel_stats</code> and so on); list widgets put their entries in <code>items</code>; transaction metrics use <code>value</code>.
  */
 public final class ApplicationAnalyticsWidget extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("kind", "title", "grouping_mode", "data_points", "request_breakdown", "previous_data_points", "previous_request_breakdown", "conversion_rate", "workflow_funnel_stats", "verification_time_stats", "verification_time_time_series", "warning_stats", "resubmission_stats", "resubmission_time_series", "original_status_stats", "original_status_time_series", "demographic_stats", "demographic_time_series", "device_details", "device_time_series", "items", "previous_items", "value", "currency", "thresholds", "search");
+  private static final Set<String> KNOWN_FIELDS = Set.of("kind", "title", "grouping_mode", "data_points", "request_breakdown", "standalone_api_stats", "created", "started", "submitted", "approved", "largest_drop_step", "previous_data_points", "previous_request_breakdown", "conversion_rate", "workflow_funnel_stats", "verification_time_stats", "verification_time_time_series", "warning_stats", "resubmission_stats", "resubmission_time_series", "original_status_stats", "original_status_time_series", "demographic_stats", "demographic_time_series", "device_details", "device_time_series", "items", "previous_items", "value", "currency", "thresholds", "search");
 
   private ApplicationAnalyticsWidget(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -101,6 +101,66 @@ public final class ApplicationAnalyticsWidget extends JsonModel {
    */
   public Optional<ApplicationAnalyticsRequestBreakdown> requestBreakdown() {
     return Json.optional(json, "request_breakdown", Conv.model(ApplicationAnalyticsRequestBreakdown::fromJson));
+  }
+
+  /**
+   * Standalone API calls in the selected date range, grouped by service (for example, <code>ID_VERIFICATION</code> or <code>FACE_MATCH</code>). Status totals already include these calls. The workflow funnel counts only workflow sessions. Standalone Phone API calls are excluded. A country filter keeps the breakdown for that country. A workflow filter or a range with no matching calls returns <code>{}</code>. The summary includes this field. Only the <code>kyc_sessions_volume</code>, <code>kyc_conversion_rate</code> and <code>kyc_verification_funnel</code> widgets include it.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Map<String, ApplicationAnalyticsStandaloneApiStatsValue>> standaloneApiStats() {
+    return Json.optional(json, "standalone_api_stats", Conv.map(Conv.model(ApplicationAnalyticsStandaloneApiStatsValue::fromJson)));
+  }
+
+  /**
+   * <code>verification_funnel</code> widget: sessions created in the range.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Long> created() {
+    return Json.optional(json, "created", Conv.LONG);
+  }
+
+  /**
+   * <code>verification_funnel</code> widget: <code>created</code> minus the sessions that are <code>Not Started</code> or <code>Expired</code>. Includes standalone API calls, which have no link to open.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Long> started() {
+    return Json.optional(json, "started", Conv.LONG);
+  }
+
+  /**
+   * <code>verification_funnel</code> widget: sessions that reached a result (<code>Approved</code>, <code>Kyc Expired</code>, <code>Declined</code> or <code>In Review</code>).
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Long> submitted() {
+    return Json.optional(json, "submitted", Conv.LONG);
+  }
+
+  /**
+   * <code>verification_funnel</code> widget: sessions <code>Approved</code> or <code>Kyc Expired</code>.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<Long> approved() {
+    return Json.optional(json, "approved", Conv.LONG);
+  }
+
+  /**
+   * <code>verification_funnel</code> widget: workflow step with the highest drop rate, for example <code>LIVENESS</code>. A step's drop rate is the sessions that stopped right before it, as a percentage of all sessions that entered a workflow, rounded to one decimal. When steps tie after rounding, the first by name is returned. <code>null</code> when there is no workflow data or every rate rounds to 0.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<String> largestDropStep() {
+    return Json.optional(json, "largest_drop_step", Conv.STRING);
   }
 
   /**
@@ -377,6 +437,66 @@ public final class ApplicationAnalyticsWidget extends JsonModel {
     }
 
     /**
+     * Standalone API calls in the selected date range, grouped by service (for example, <code>ID_VERIFICATION</code> or <code>FACE_MATCH</code>). Status totals already include these calls. The workflow funnel counts only workflow sessions. Standalone Phone API calls are excluded. A country filter keeps the breakdown for that country. A workflow filter or a range with no matching calls returns <code>{}</code>. The summary includes this field. Only the <code>kyc_sessions_volume</code>, <code>kyc_conversion_rate</code> and <code>kyc_verification_funnel</code> widgets include it.
+     *
+     * @param standaloneApiStats the value
+     * @return this builder
+     */
+    public Builder standaloneApiStats(Map<String, ApplicationAnalyticsStandaloneApiStatsValue> standaloneApiStats) {
+      return set("standalone_api_stats", Conv.map(Conv.model(ApplicationAnalyticsStandaloneApiStatsValue::fromJson)), standaloneApiStats);
+    }
+
+    /**
+     * <code>verification_funnel</code> widget: sessions created in the range.
+     *
+     * @param created the value
+     * @return this builder
+     */
+    public Builder created(long created) {
+      return set("created", Conv.LONG, created);
+    }
+
+    /**
+     * <code>verification_funnel</code> widget: <code>created</code> minus the sessions that are <code>Not Started</code> or <code>Expired</code>. Includes standalone API calls, which have no link to open.
+     *
+     * @param started the value
+     * @return this builder
+     */
+    public Builder started(long started) {
+      return set("started", Conv.LONG, started);
+    }
+
+    /**
+     * <code>verification_funnel</code> widget: sessions that reached a result (<code>Approved</code>, <code>Kyc Expired</code>, <code>Declined</code> or <code>In Review</code>).
+     *
+     * @param submitted the value
+     * @return this builder
+     */
+    public Builder submitted(long submitted) {
+      return set("submitted", Conv.LONG, submitted);
+    }
+
+    /**
+     * <code>verification_funnel</code> widget: sessions <code>Approved</code> or <code>Kyc Expired</code>.
+     *
+     * @param approved the value
+     * @return this builder
+     */
+    public Builder approved(long approved) {
+      return set("approved", Conv.LONG, approved);
+    }
+
+    /**
+     * <code>verification_funnel</code> widget: workflow step with the highest drop rate, for example <code>LIVENESS</code>. A step's drop rate is the sessions that stopped right before it, as a percentage of all sessions that entered a workflow, rounded to one decimal. When steps tie after rounding, the first by name is returned. <code>null</code> when there is no workflow data or every rate rounds to 0.
+     *
+     * @param largestDropStep the value, or {@code null} to send JSON null
+     * @return this builder
+     */
+    public Builder largestDropStep(@Nullable String largestDropStep) {
+      return setNullable("largest_drop_step", Conv.STRING, largestDropStep);
+    }
+
+    /**
      * The <code>previous_data_points</code> field.
      *
      * @param previousDataPoints the value
@@ -616,6 +736,9 @@ public final class ApplicationAnalyticsWidget extends JsonModel {
     /** The value {@code "workflow_funnel"}. */
     public static final Kind WORKFLOW_FUNNEL = new Kind("workflow_funnel");
 
+    /** The value {@code "verification_funnel"}. */
+    public static final Kind VERIFICATION_FUNNEL = new Kind("verification_funnel");
+
     /** The value {@code "average_verification_time"}. */
     public static final Kind AVERAGE_VERIFICATION_TIME = new Kind("average_verification_time");
 
@@ -676,7 +799,7 @@ public final class ApplicationAnalyticsWidget extends JsonModel {
     /** The value {@code "histogram"}. */
     public static final Kind HISTOGRAM = new Kind("histogram");
 
-    private static final List<Kind> KNOWN_VALUES = List.of(SESSIONS_VOLUME, WORKFLOW_FUNNEL, AVERAGE_VERIFICATION_TIME, COUNTRY_DISTRIBUTION, WARNING_INSIGHTS, CONVERSION_RATE, CONVERSION_BY_COUNTRY, RESUBMISSION_INSIGHTS, ORIGINAL_STATUS_DISTRIBUTION, DATABASE_VALIDATION_COVERAGE, DATABASE_VALIDATION_LATENCY, DEMOGRAPHICS, DEVICE_DETAILS, HORIZONTAL_BAR, KYB_REGISTRY_COVERAGE, KYB_REGISTRY_DATA_COMPLETENESS, METRIC, TIME_SERIES, BREAKDOWN, STATUS_TIME_SERIES, LEADERBOARD, HISTOGRAM);
+    private static final List<Kind> KNOWN_VALUES = List.of(SESSIONS_VOLUME, WORKFLOW_FUNNEL, VERIFICATION_FUNNEL, AVERAGE_VERIFICATION_TIME, COUNTRY_DISTRIBUTION, WARNING_INSIGHTS, CONVERSION_RATE, CONVERSION_BY_COUNTRY, RESUBMISSION_INSIGHTS, ORIGINAL_STATUS_DISTRIBUTION, DATABASE_VALIDATION_COVERAGE, DATABASE_VALIDATION_LATENCY, DEMOGRAPHICS, DEVICE_DETAILS, HORIZONTAL_BAR, KYB_REGISTRY_COVERAGE, KYB_REGISTRY_DATA_COMPLETENESS, METRIC, TIME_SERIES, BREAKDOWN, STATUS_TIME_SERIES, LEADERBOARD, HISTOGRAM);
 
     private Kind(String value) {
       super(value);
