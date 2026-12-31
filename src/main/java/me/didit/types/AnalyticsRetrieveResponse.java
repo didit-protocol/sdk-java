@@ -45,7 +45,7 @@ public final class AnalyticsRetrieveResponse extends JsonUnion {
    * @return true when it matches
    */
   public boolean isApplicationAnalyticsSummary() {
-    return Json.hasFields(json, "data_points", "request_breakdown", "previous_data_points", "previous_request_breakdown", "conversion_rate", "location_stats", "demographic_stats", "device_details", "workflow_funnel_stats", "verification_time_stats", "resubmission_stats", "warning_stats", "original_status_stats", "grouping_mode", "demographic_time_series", "device_time_series", "verification_time_time_series", "resubmission_time_series", "original_status_time_series");
+    return Json.hasFields(json, "data_points", "request_breakdown", "standalone_api_stats", "previous_data_points", "previous_request_breakdown", "conversion_rate", "location_stats", "demographic_stats", "device_details", "workflow_funnel_stats", "verification_time_stats", "resubmission_stats", "warning_stats", "original_status_stats", "grouping_mode", "demographic_time_series", "device_time_series", "verification_time_time_series", "resubmission_time_series", "original_status_time_series");
   }
 
   /**

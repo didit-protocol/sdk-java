@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  * User verification (KYC) summary, returned when neither <code>scope</code> nor <code>widget_keys</code> is sent.
  */
 public final class ApplicationAnalyticsSummary extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("data_points", "request_breakdown", "previous_data_points", "previous_request_breakdown", "conversion_rate", "location_stats", "demographic_stats", "device_details", "workflow_funnel_stats", "verification_time_stats", "resubmission_stats", "warning_stats", "original_status_stats", "grouping_mode", "demographic_time_series", "device_time_series", "verification_time_time_series", "resubmission_time_series", "original_status_time_series");
+  private static final Set<String> KNOWN_FIELDS = Set.of("data_points", "request_breakdown", "standalone_api_stats", "previous_data_points", "previous_request_breakdown", "conversion_rate", "location_stats", "demographic_stats", "device_details", "workflow_funnel_stats", "verification_time_stats", "resubmission_stats", "warning_stats", "original_status_stats", "grouping_mode", "demographic_time_series", "device_time_series", "verification_time_time_series", "resubmission_time_series", "original_status_time_series");
 
   private ApplicationAnalyticsSummary(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -71,6 +71,16 @@ public final class ApplicationAnalyticsSummary extends JsonModel {
    */
   public ApplicationAnalyticsRequestBreakdown requestBreakdown() {
     return Json.required(json, "request_breakdown", Conv.model(ApplicationAnalyticsRequestBreakdown::fromJson));
+  }
+
+  /**
+   * Standalone API calls in the selected date range, grouped by service (for example, <code>ID_VERIFICATION</code> or <code>FACE_MATCH</code>). Status totals already include these calls. The workflow funnel counts only workflow sessions. Standalone Phone API calls are excluded. A country filter keeps the breakdown for that country. A workflow filter or a range with no matching calls returns <code>{}</code>. The summary includes this field. Only the <code>kyc_sessions_volume</code>, <code>kyc_conversion_rate</code> and <code>kyc_verification_funnel</code> widgets include it.
+   *
+   * @return the value
+   * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
+   */
+  public Map<String, ApplicationAnalyticsStandaloneApiStatsValue> standaloneApiStats() {
+    return Json.required(json, "standalone_api_stats", Conv.map(Conv.model(ApplicationAnalyticsStandaloneApiStatsValue::fromJson)));
   }
 
   /**
@@ -277,6 +287,16 @@ public final class ApplicationAnalyticsSummary extends JsonModel {
     }
 
     /**
+     * Standalone API calls in the selected date range, grouped by service (for example, <code>ID_VERIFICATION</code> or <code>FACE_MATCH</code>). Status totals already include these calls. The workflow funnel counts only workflow sessions. Standalone Phone API calls are excluded. A country filter keeps the breakdown for that country. A workflow filter or a range with no matching calls returns <code>{}</code>. The summary includes this field. Only the <code>kyc_sessions_volume</code>, <code>kyc_conversion_rate</code> and <code>kyc_verification_funnel</code> widgets include it.
+     *
+     * @param standaloneApiStats the value
+     * @return this builder
+     */
+    public Builder standaloneApiStats(Map<String, ApplicationAnalyticsStandaloneApiStatsValue> standaloneApiStats) {
+      return set("standalone_api_stats", Conv.map(Conv.model(ApplicationAnalyticsStandaloneApiStatsValue::fromJson)), standaloneApiStats);
+    }
+
+    /**
      * Daily points for the period of the same length right before <code>start_date</code>.
      *
      * @param previousDataPoints the value
@@ -455,6 +475,7 @@ public final class ApplicationAnalyticsSummary extends JsonModel {
     public ApplicationAnalyticsSummary build() {
       require("data_points", false);
       require("request_breakdown", false);
+      require("standalone_api_stats", false);
       require("previous_data_points", false);
       require("previous_request_breakdown", false);
       require("conversion_rate", true);
