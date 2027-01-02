@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.93.0](https://github.com/didit-protocol/sdk-java/compare/v1.92.0...v1.93.0) (2027-01-01)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-26 ([0122200](https://github.com/didit-protocol/sdk-java/commit/01222006cb600125bc38631378d622c955669890))
+* **spec:** sync API spec 2026-12-26 ([07d6435](https://github.com/didit-protocol/sdk-java/commit/07d64355799dac41881f0874ee9d13b18ee4a0ca))
+* **spec:** sync API spec 2026-12-30 ([267498c](https://github.com/didit-protocol/sdk-java/commit/267498cadf9cbaf7ed738fcd9ceb20263e0fb8ac))
+* **spec:** sync API spec 2026-12-30 ([0077920](https://github.com/didit-protocol/sdk-java/commit/0077920ebae06d8f41748ac6ff19c9a42a64515b))
+* **spec:** sync API spec 2026-12-31 ([875447b](https://github.com/didit-protocol/sdk-java/commit/875447b92f48a127484c3ec0b1b45fd93631c3e9))
+* **spec:** sync API spec 2026-12-31 ([2dc3a3a](https://github.com/didit-protocol/sdk-java/commit/2dc3a3a441cc5b429b51272e0ac96b5f86daca04))
+
+
+### Bug Fixes
+
+* batch Java releases and guard Maven Central uploads ([c873ed5](https://github.com/didit-protocol/sdk-java/commit/c873ed5c4d6a60b08a5db06c10755df0f86598d1))
+
+
+### Performance Improvements
+
+* **core:** avoid copying pagination history during traversal ([#431](https://github.com/didit-protocol/sdk-java/issues/431)) ([e7ba297](https://github.com/didit-protocol/sdk-java/commit/e7ba297bca54c01ebe12db82fa761e80df04ceb8))
+
 ## [1.92.0](https://github.com/didit-protocol/sdk-java/compare/v1.91.0...v1.92.0) (2026-12-26)
 
 
