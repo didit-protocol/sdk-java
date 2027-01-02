@@ -257,7 +257,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
     }
 
     /**
-     * Secondary personal/national number printed on some documents.
+     * Secondary personal/national number printed on some documents. For Dutch driving licences, this is the BSN printed on the back before the slash. Didit removes spaces and dots, preserves leading zeros and requires nine ASCII digits that pass the 11-proef checksum. All zeros are invalid. Returns <code>null</code> if the BSN is missing or invalid, or if the front and back do not form a registered pair with matching licence numbers. Older standalone reads without the original side classifications also return <code>null</code>. Neither the MRZ card key nor the document number is a fallback.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -620,7 +620,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
       }
 
       /**
-       * Secondary personal/national number printed on some documents.
+       * Secondary personal/national number printed on some documents. For Dutch driving licences, this is the BSN printed on the back before the slash. Didit removes spaces and dots, preserves leading zeros and requires nine ASCII digits that pass the 11-proef checksum. All zeros are invalid. Returns <code>null</code> if the BSN is missing or invalid, or if the front and back do not form a registered pair with matching licence numbers. Older standalone reads without the original side classifications also return <code>null</code>. Neither the MRZ card key nor the document number is a fallback.
        *
        * @param personalNumber the value, or {@code null} to send JSON null
        * @return this builder
@@ -1556,7 +1556,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
       }
 
       /**
-       * The <code>personal_number</code> field.
+       * Personal number from the machine-readable zone. For Dutch driving licences this is an empty string (<code>""</code>). The machine-readable line contains a card key and supplies no personal number.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1779,7 +1779,7 @@ public final class IdVerificationVerifyResponse extends JsonModel {
         }
 
         /**
-         * The <code>personal_number</code> field.
+         * Personal number from the machine-readable zone. For Dutch driving licences this is an empty string (<code>""</code>). The machine-readable line contains a card key and supplies no personal number.
          *
          * @param personalNumber the value, or {@code null} to send JSON null
          * @return this builder

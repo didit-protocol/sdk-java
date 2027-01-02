@@ -93,7 +93,7 @@ public final class SessionsUpdateDataParams extends JsonModel {
   }
 
   /**
-   * Personal / national identification number where the document carries one (e.g. Spanish DNI on a passport).
+   * Personal / national identification number where the document carries one (e.g. Spanish DNI on a passport). For Dutch driving licences, a nonempty correction must be a BSN with nine ASCII digits that pass the 11-proef checksum. All zeros are invalid. Captured licences also require a registered front/back pair with matching licence numbers.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -286,7 +286,7 @@ public final class SessionsUpdateDataParams extends JsonModel {
     }
 
     /**
-     * Personal / national identification number where the document carries one (e.g. Spanish DNI on a passport).
+     * Personal / national identification number where the document carries one (e.g. Spanish DNI on a passport). For Dutch driving licences, a nonempty correction must be a BSN with nine ASCII digits that pass the 11-proef checksum. All zeros are invalid. Captured licences also require a registered front/back pair with matching licence numbers.
      *
      * @param personalNumber the value, or {@code null} to send JSON null
      * @return this builder
