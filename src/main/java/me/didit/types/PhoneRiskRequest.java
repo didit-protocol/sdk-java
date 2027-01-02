@@ -61,7 +61,7 @@ public final class PhoneRiskRequest extends JsonModel {
   }
 
   /**
-   * Lookup tier. <code>basic</code> ($0.006) reports line type, current carrier, porting status, country and validity. It identifies the original carrier and flags temporary numbers when that information is available. <code>risk</code> ($0.04, the default) adds the <code>phone_intelligence</code> block: the 0-100 risk score, reachability and network intelligence. <code>social</code> ($0.05) adds the <code>phone_social</code> block instead. An invalid number, or a fixed line where only mobile is allowed, is answered without a paid lookup and is not billed.
+   * Lookup tier. <code>basic</code> ($0.006) reports line type, current carrier, porting status, country and validity. It identifies the original carrier and flags temporary numbers when that information is available. <code>risk</code> ($0.04, the default) adds the <code>phone_intelligence</code> block: the 0-100 risk score, reachability and network intelligence. For social profiles, send <code>enable_social: true</code> with <code>risk</code>. An invalid number, or a fixed line where only mobile is allowed, is answered without a paid lookup and is not billed.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -111,7 +111,7 @@ public final class PhoneRiskRequest extends JsonModel {
   }
 
   /**
-   * On the <code>risk</code> tier only: when true, also return the <code>phone_social</code> block, billed as one <code>phone_social</code> unit ($0.05) on top of the $0.04 risk and intelligence lookup. To get the social profiles without the risk lookup, send <code>tier: "social"</code> instead.
+   * On the <code>risk</code> tier only: when true, also return the <code>phone_social</code> block, billed as one <code>phone_social</code> unit ($0.05) on top of the $0.04 risk and intelligence lookup, $0.09 in total. With <code>tier: "basic"</code> the request is refused with <code>400</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -144,7 +144,7 @@ public final class PhoneRiskRequest extends JsonModel {
     }
 
     /**
-     * Lookup tier. <code>basic</code> ($0.006) reports line type, current carrier, porting status, country and validity. It identifies the original carrier and flags temporary numbers when that information is available. <code>risk</code> ($0.04, the default) adds the <code>phone_intelligence</code> block: the 0-100 risk score, reachability and network intelligence. <code>social</code> ($0.05) adds the <code>phone_social</code> block instead. An invalid number, or a fixed line where only mobile is allowed, is answered without a paid lookup and is not billed.
+     * Lookup tier. <code>basic</code> ($0.006) reports line type, current carrier, porting status, country and validity. It identifies the original carrier and flags temporary numbers when that information is available. <code>risk</code> ($0.04, the default) adds the <code>phone_intelligence</code> block: the 0-100 risk score, reachability and network intelligence. For social profiles, send <code>enable_social: true</code> with <code>risk</code>. An invalid number, or a fixed line where only mobile is allowed, is answered without a paid lookup and is not billed.
      *
      * @param tier the value
      * @return this builder
@@ -194,7 +194,7 @@ public final class PhoneRiskRequest extends JsonModel {
     }
 
     /**
-     * On the <code>risk</code> tier only: when true, also return the <code>phone_social</code> block, billed as one <code>phone_social</code> unit ($0.05) on top of the $0.04 risk and intelligence lookup. To get the social profiles without the risk lookup, send <code>tier: "social"</code> instead.
+     * On the <code>risk</code> tier only: when true, also return the <code>phone_social</code> block, billed as one <code>phone_social</code> unit ($0.05) on top of the $0.04 risk and intelligence lookup, $0.09 in total. With <code>tier: "basic"</code> the request is refused with <code>400</code>.
      *
      * @param enableSocial the value
      * @return this builder
@@ -221,7 +221,7 @@ public final class PhoneRiskRequest extends JsonModel {
   }
 
   /**
-   * Lookup tier. <code>basic</code> ($0.006) reports line type, current carrier, porting status, country and validity. It identifies the original carrier and flags temporary numbers when that information is available. <code>risk</code> ($0.04, the default) adds the <code>phone_intelligence</code> block: the 0-100 risk score, reachability and network intelligence. <code>social</code> ($0.05) adds the <code>phone_social</code> block instead. An invalid number, or a fixed line where only mobile is allowed, is answered without a paid lookup and is not billed.
+   * Lookup tier. <code>basic</code> ($0.006) reports line type, current carrier, porting status, country and validity. It identifies the original carrier and flags temporary numbers when that information is available. <code>risk</code> ($0.04, the default) adds the <code>phone_intelligence</code> block: the 0-100 risk score, reachability and network intelligence. For social profiles, send <code>enable_social: true</code> with <code>risk</code>. An invalid number, or a fixed line where only mobile is allowed, is answered without a paid lookup and is not billed.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
@@ -232,10 +232,7 @@ public final class PhoneRiskRequest extends JsonModel {
     /** The value {@code "risk"}. */
     public static final Tier RISK = new Tier("risk");
 
-    /** The value {@code "social"}. */
-    public static final Tier SOCIAL = new Tier("social");
-
-    private static final List<Tier> KNOWN_VALUES = List.of(BASIC, RISK, SOCIAL);
+    private static final List<Tier> KNOWN_VALUES = List.of(BASIC, RISK);
 
     private Tier(String value) {
       super(value);
