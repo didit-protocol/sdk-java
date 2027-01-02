@@ -1769,7 +1769,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * The <code>actor_type</code> field.
+       * Who set the status: <code>CONSOLE_USER</code> (a teammate in the Console), <code>API_KEY</code> (a call with your API key), <code>SYSTEM</code> (no person or key on record) or <code>investigator</code> (a decision taken through an Investigator report).
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -1802,7 +1802,7 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * The <code>actor_type</code> field.
+         * Who set the status: <code>CONSOLE_USER</code> (a teammate in the Console), <code>API_KEY</code> (a call with your API key), <code>SYSTEM</code> (no person or key on record) or <code>investigator</code> (a decision taken through an Investigator report).
          *
          * @param actorType the value, or {@code null} to send JSON null
          * @return this builder
