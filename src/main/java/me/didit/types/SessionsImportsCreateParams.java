@@ -82,7 +82,7 @@ public final class SessionsImportsCreateParams extends JsonModel {
   }
 
   /**
-   * Canonical CSV or NDJSON file. Use NDJSON for large imports. Maximum upload size 25 MB (use <code>source_file_url</code> for bigger files). Mutually exclusive with <code>source_file_url</code>.
+   * Canonical CSV or NDJSON file. Use NDJSON for large imports. Maximum size 25 MiB, the same as for <code>source_file_url</code>: split a larger file. The format follows the file extension. For your own file or a provider's export (<code>export_file</code>), send either this or <code>source_file_url</code>, not both. For a provider read from record IDs (<code>api_ids</code>), upload the IDs here with <code>credentials</code>: Didit reads the first column, and a URL cannot replace the upload. For a provider read with its key alone (<code>api_list</code>), send neither.
    *
    * @return the file to upload, if set
    */
@@ -91,7 +91,7 @@ public final class SessionsImportsCreateParams extends JsonModel {
   }
 
   /**
-   * Alternative to file upload. Must be an HTTPS URL resolving to a public address (private/loopback networks are rejected). Redirects are not followed: a URL that answers with any 3xx status fails the import. Mutually exclusive with <code>file</code>.
+   * Alternative to <code>file</code> for your own file or a provider's export (<code>export_file</code>): send one of the two. Must be an HTTPS URL resolving to a public address (private/loopback networks are rejected). Redirects are not followed: a URL that answers with any 3xx status fails the import. Didit can download it again at each step: keep the URL valid, and the contents and row order unchanged, until the job ends. Refused for a provider read with its key alone (<code>api_list</code>), and not used for one read from record IDs (<code>api_ids</code>).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -151,7 +151,7 @@ public final class SessionsImportsCreateParams extends JsonModel {
   }
 
   /**
-   * Check what the import would do and write nothing, for every source (provider, file or URL). A migration counts what it would import (by status, already in Didit, same person, not finished); every dry run also computes the <code>checks</code>. The job ends <code>READY</code>; start it with <code>POST /v3/session/imports/{importId}/start/</code>. A dry run does not count against the monthly limit. Without it, the job first runs the same checks over the whole file.
+   * Check what the import would do and write nothing, for every source (provider, file or URL). A migration counts what it would import (by status, already in Didit, same person, not finished); every dry run also computes the <code>checks</code>. The job normally ends <code>READY</code>, or <code>HELD</code> when a check holds it; start a <code>READY</code> job with <code>POST /v3/session/imports/{importId}/start/</code>. With a provider's key, starting reads the provider again and can import records this dry run did not show or skipped. A dry run does not count against the monthly limit. Without it, an import of your own file or file URL first runs the same checks over the whole file; a provider migration, from an export file included, does not. Not available for <code>status_rules</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -171,7 +171,7 @@ public final class SessionsImportsCreateParams extends JsonModel {
   }
 
   /**
-   * Attest that you have a lawful basis to share the selfies and liveness videos of this import with Didit as processor. Without it, the import keeps every KYC record and leaves the face media out, unless a record carries its own <code>biometric_consent_at</code>. A record of a person in a US state whose law covers biometrics (Illinois, Texas, Colorado) needs its own <code>biometric_consent_at</code> whatever you attest. Required for <code>face_templates</code>.
+   * Attest that you have a lawful basis to share the selfies and liveness videos of this import with Didit as processor. Send <code>true</code> only if that covers everyone in the import. Without it, the import keeps every otherwise valid KYC record and leaves the face media out, unless a record carries its own <code>biometric_consent_at</code>. A record of a person in a US state whose law covers biometrics (Illinois, Texas, Colorado) needs its own <code>biometric_consent_at</code> whatever you attest. Records read with a provider's key carry neither a state nor a consent, so confirm only if your lawful basis covers everyone in the job. Required for <code>face_templates</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -181,7 +181,7 @@ public final class SessionsImportsCreateParams extends JsonModel {
   }
 
   /**
-   * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Cannot be combined with <code>face_templates</code>.
+   * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. <code>true</code> cannot be combined with <code>face_templates=true</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -244,7 +244,7 @@ public final class SessionsImportsCreateParams extends JsonModel {
     }
 
     /**
-     * Canonical CSV or NDJSON file. Use NDJSON for large imports. Maximum upload size 25 MB (use <code>source_file_url</code> for bigger files). Mutually exclusive with <code>source_file_url</code>.
+     * Canonical CSV or NDJSON file. Use NDJSON for large imports. Maximum size 25 MiB, the same as for <code>source_file_url</code>: split a larger file. The format follows the file extension. For your own file or a provider's export (<code>export_file</code>), send either this or <code>source_file_url</code>, not both. For a provider read from record IDs (<code>api_ids</code>), upload the IDs here with <code>credentials</code>: Didit reads the first column, and a URL cannot replace the upload. For a provider read with its key alone (<code>api_list</code>), send neither.
      *
      * @param file the value
      * @return this builder
@@ -264,7 +264,7 @@ public final class SessionsImportsCreateParams extends JsonModel {
     }
 
     /**
-     * Alternative to file upload. Must be an HTTPS URL resolving to a public address (private/loopback networks are rejected). Redirects are not followed: a URL that answers with any 3xx status fails the import. Mutually exclusive with <code>file</code>.
+     * Alternative to <code>file</code> for your own file or a provider's export (<code>export_file</code>): send one of the two. Must be an HTTPS URL resolving to a public address (private/loopback networks are rejected). Redirects are not followed: a URL that answers with any 3xx status fails the import. Didit can download it again at each step: keep the URL valid, and the contents and row order unchanged, until the job ends. Refused for a provider read with its key alone (<code>api_list</code>), and not used for one read from record IDs (<code>api_ids</code>).
      *
      * @param sourceFileUrl the value
      * @return this builder
@@ -324,7 +324,7 @@ public final class SessionsImportsCreateParams extends JsonModel {
     }
 
     /**
-     * Check what the import would do and write nothing, for every source (provider, file or URL). A migration counts what it would import (by status, already in Didit, same person, not finished); every dry run also computes the <code>checks</code>. The job ends <code>READY</code>; start it with <code>POST /v3/session/imports/{importId}/start/</code>. A dry run does not count against the monthly limit. Without it, the job first runs the same checks over the whole file.
+     * Check what the import would do and write nothing, for every source (provider, file or URL). A migration counts what it would import (by status, already in Didit, same person, not finished); every dry run also computes the <code>checks</code>. The job normally ends <code>READY</code>, or <code>HELD</code> when a check holds it; start a <code>READY</code> job with <code>POST /v3/session/imports/{importId}/start/</code>. With a provider's key, starting reads the provider again and can import records this dry run did not show or skipped. A dry run does not count against the monthly limit. Without it, an import of your own file or file URL first runs the same checks over the whole file; a provider migration, from an export file included, does not. Not available for <code>status_rules</code>.
      *
      * @param dryRun the value
      * @return this builder
@@ -344,7 +344,7 @@ public final class SessionsImportsCreateParams extends JsonModel {
     }
 
     /**
-     * Attest that you have a lawful basis to share the selfies and liveness videos of this import with Didit as processor. Without it, the import keeps every KYC record and leaves the face media out, unless a record carries its own <code>biometric_consent_at</code>. A record of a person in a US state whose law covers biometrics (Illinois, Texas, Colorado) needs its own <code>biometric_consent_at</code> whatever you attest. Required for <code>face_templates</code>.
+     * Attest that you have a lawful basis to share the selfies and liveness videos of this import with Didit as processor. Send <code>true</code> only if that covers everyone in the import. Without it, the import keeps every otherwise valid KYC record and leaves the face media out, unless a record carries its own <code>biometric_consent_at</code>. A record of a person in a US state whose law covers biometrics (Illinois, Texas, Colorado) needs its own <code>biometric_consent_at</code> whatever you attest. Records read with a provider's key carry neither a state nor a consent, so confirm only if your lawful basis covers everyone in the job. Required for <code>face_templates</code>.
      *
      * @param lawfulBasisConfirmed the value
      * @return this builder
@@ -354,7 +354,7 @@ public final class SessionsImportsCreateParams extends JsonModel {
     }
 
     /**
-     * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Cannot be combined with <code>face_templates</code>.
+     * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. <code>true</code> cannot be combined with <code>face_templates=true</code>.
      *
      * @param skipSelfies the value
      * @return this builder

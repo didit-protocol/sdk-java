@@ -59,7 +59,7 @@ public final class PhoneNetworkRegistrationTestNumber extends JsonModel {
   }
 
   /**
-   * <code>code_sent</code> - Didit sent it a code, which makes it a verified test number once checked; <code>verified</code> - it answers the feature under test access.
+   * <code>code_sent</code> - Didit sent it a code; in a sandbox application the send is simulated. Check the code next: the registration lists the number as <code>verified</code> once that check answers <code>Approved</code>. A verified test number cannot run a silent check.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -79,7 +79,7 @@ public final class PhoneNetworkRegistrationTestNumber extends JsonModel {
   }
 
   /**
-   * <code>on</code> - the registration is under review, so the feature answers for its test numbers, with <code>test: true</code> in the answer.
+   * <code>on</code> - a network has still to decide, so the registration accepts test numbers. It does not run silent checks.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -112,7 +112,7 @@ public final class PhoneNetworkRegistrationTestNumber extends JsonModel {
     }
 
     /**
-     * <code>code_sent</code> - Didit sent it a code, which makes it a verified test number once checked; <code>verified</code> - it answers the feature under test access.
+     * <code>code_sent</code> - Didit sent it a code; in a sandbox application the send is simulated. Check the code next: the registration lists the number as <code>verified</code> once that check answers <code>Approved</code>. A verified test number cannot run a silent check.
      *
      * @param status the value
      * @return this builder
@@ -132,7 +132,7 @@ public final class PhoneNetworkRegistrationTestNumber extends JsonModel {
     }
 
     /**
-     * <code>on</code> - the registration is under review, so the feature answers for its test numbers, with <code>test: true</code> in the answer.
+     * <code>on</code> - a network has still to decide, so the registration accepts test numbers. It does not run silent checks.
      *
      * @param testAccess the value
      * @return this builder
@@ -162,7 +162,7 @@ public final class PhoneNetworkRegistrationTestNumber extends JsonModel {
   }
 
   /**
-   * <code>code_sent</code> - Didit sent it a code, which makes it a verified test number once checked; <code>verified</code> - it answers the feature under test access.
+   * <code>code_sent</code> - Didit sent it a code; in a sandbox application the send is simulated. Check the code next: the registration lists the number as <code>verified</code> once that check answers <code>Approved</code>. A verified test number cannot run a silent check.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
@@ -202,7 +202,7 @@ public final class PhoneNetworkRegistrationTestNumber extends JsonModel {
   }
 
   /**
-   * <code>on</code> - the registration is under review, so the feature answers for its test numbers, with <code>test: true</code> in the answer.
+   * <code>on</code> - a network has still to decide, so the registration accepts test numbers. It does not run silent checks.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */

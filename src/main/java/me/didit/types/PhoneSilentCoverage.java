@@ -12,7 +12,7 @@ import me.didit.core.Json;
 import me.didit.core.JsonModel;
 
 /**
- * Where silent verification runs: one entry per country, and per country the mobile networks that can run the check.
+ * Listed coverage of silent verification, which is not available yet: one entry per country with its mobile networks.
  */
 public final class PhoneSilentCoverage extends JsonModel {
   private static final Set<String> KNOWN_FIELDS = Set.of("countries");
@@ -51,7 +51,7 @@ public final class PhoneSilentCoverage extends JsonModel {
   }
 
   /**
-   * One entry per country where silent verification runs.
+   * One entry per country listed for silent verification.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -74,7 +74,7 @@ public final class PhoneSilentCoverage extends JsonModel {
     }
 
     /**
-     * One entry per country where silent verification runs.
+     * One entry per country listed for silent verification.
      *
      * @param countries the value
      * @return this builder

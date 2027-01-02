@@ -362,7 +362,7 @@ public final class PhoneVerificationSendResponse extends JsonModel {
     }
 
     /**
-     * The channels it may use, when challenged.
+     * The channels it may use, when challenged. <code>silent</code> can be listed, but silent verification is not available yet, so <code>silent</code> cannot deliver a verification.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -415,7 +415,7 @@ public final class PhoneVerificationSendResponse extends JsonModel {
       }
 
       /**
-       * The channels it may use, when challenged.
+       * The channels it may use, when challenged. <code>silent</code> can be listed, but silent verification is not available yet, so <code>silent</code> cannot deliver a verification.
        *
        * @param channelsAllowed the value
        * @return this builder

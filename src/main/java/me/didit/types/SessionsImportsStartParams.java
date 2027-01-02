@@ -61,7 +61,7 @@ public final class SessionsImportsStartParams extends JsonModel {
   }
 
   /**
-   * Build face templates from the imported selfies and search them against the application's faces and blocklist. Matches are flagged for review only. Requires <code>lawful_basis_confirmed</code>.
+   * Build face templates from the imported selfies and search them against the application's faces and blocklist. Matches are flagged for review only. <code>true</code> requires <code>lawful_basis_confirmed=true</code> in the same request, even if it was confirmed before, and cannot be combined with <code>skip_selfies=true</code>. <code>false</code> alone turns face templates off and keeps the confirmation; <code>skip_selfies=true</code> or <code>lawful_basis_confirmed=false</code> sent with it still clears it.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -71,7 +71,7 @@ public final class SessionsImportsStartParams extends JsonModel {
   }
 
   /**
-   * Sent on its own, it replaces the attestation saved on the job: <code>true</code> records a new attestation, <code>false</code> withdraws it (and turns <code>face_templates</code> off). Left out, the saved attestation is kept, so a request that only changes <code>face_templates</code> never wipes it.
+   * Replaces the attestation saved on the job. <code>true</code> records a new attestation and lifts a saved <code>skip_selfies</code>, unless <code>skip_selfies=true</code> is sent with it: then no attestation is recorded and the saved one is cleared. <code>false</code> withdraws it, turns <code>face_templates</code> off and keeps a saved <code>skip_selfies</code> unless you also send <code>skip_selfies=false</code>. Left out, the saved attestation is kept, unless you send <code>skip_selfies=true</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -81,7 +81,7 @@ public final class SessionsImportsStartParams extends JsonModel {
   }
 
   /**
-   * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Cannot be combined with <code>face_templates</code>. Sending <code>false</code> lifts a skip chosen on the dry run. Sending <code>true</code> clears the attestation and <code>face_templates</code>.
+   * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Only <code>skip_selfies=true</code> together with <code>face_templates=true</code> is rejected as a conflicting pair. <code>skip_selfies=false</code> alone lifts a saved skip without adding an attestation. Sending <code>true</code> clears the attestation and <code>face_templates</code>, even with <code>lawful_basis_confirmed=true</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -124,7 +124,7 @@ public final class SessionsImportsStartParams extends JsonModel {
     }
 
     /**
-     * Build face templates from the imported selfies and search them against the application's faces and blocklist. Matches are flagged for review only. Requires <code>lawful_basis_confirmed</code>.
+     * Build face templates from the imported selfies and search them against the application's faces and blocklist. Matches are flagged for review only. <code>true</code> requires <code>lawful_basis_confirmed=true</code> in the same request, even if it was confirmed before, and cannot be combined with <code>skip_selfies=true</code>. <code>false</code> alone turns face templates off and keeps the confirmation; <code>skip_selfies=true</code> or <code>lawful_basis_confirmed=false</code> sent with it still clears it.
      *
      * @param faceTemplates the value
      * @return this builder
@@ -134,7 +134,7 @@ public final class SessionsImportsStartParams extends JsonModel {
     }
 
     /**
-     * Sent on its own, it replaces the attestation saved on the job: <code>true</code> records a new attestation, <code>false</code> withdraws it (and turns <code>face_templates</code> off). Left out, the saved attestation is kept, so a request that only changes <code>face_templates</code> never wipes it.
+     * Replaces the attestation saved on the job. <code>true</code> records a new attestation and lifts a saved <code>skip_selfies</code>, unless <code>skip_selfies=true</code> is sent with it: then no attestation is recorded and the saved one is cleared. <code>false</code> withdraws it, turns <code>face_templates</code> off and keeps a saved <code>skip_selfies</code> unless you also send <code>skip_selfies=false</code>. Left out, the saved attestation is kept, unless you send <code>skip_selfies=true</code>.
      *
      * @param lawfulBasisConfirmed the value
      * @return this builder
@@ -144,7 +144,7 @@ public final class SessionsImportsStartParams extends JsonModel {
     }
 
     /**
-     * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Cannot be combined with <code>face_templates</code>. Sending <code>false</code> lifts a skip chosen on the dry run. Sending <code>true</code> clears the attestation and <code>face_templates</code>.
+     * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Only <code>skip_selfies=true</code> together with <code>face_templates=true</code> is rejected as a conflicting pair. <code>skip_selfies=false</code> alone lifts a saved skip without adding an attestation. Sending <code>true</code> clears the attestation and <code>face_templates</code>, even with <code>lawful_basis_confirmed=true</code>.
      *
      * @param skipSelfies the value
      * @return this builder

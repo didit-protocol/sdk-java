@@ -90,7 +90,7 @@ public final class PhoneCountryUpdate extends JsonModel {
   }
 
   /**
-   * Silent verification on or off.
+   * Opens or closes the <code>silent</code> channel for the country. Silent verification is not available yet, so <code>true</code> does not turn on a silent check; <code>false</code> makes a move to <code>silent</code> answer <code>400 channel_not_allowed</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -183,7 +183,7 @@ public final class PhoneCountryUpdate extends JsonModel {
     }
 
     /**
-     * Silent verification on or off.
+     * Opens or closes the <code>silent</code> channel for the country. Silent verification is not available yet, so <code>true</code> does not turn on a silent check; <code>false</code> makes a move to <code>silent</code> answer <code>400 channel_not_allowed</code>.
      *
      * @param silent the value
      * @return this builder

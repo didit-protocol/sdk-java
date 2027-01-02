@@ -32,13 +32,15 @@ public final class PhoneSilentRegistrationsResource {
   }
 
   /**
-   * Submit a country for carrier approval of silent verification
+   * Register a country for silent verification (not available yet)
    *
-   * <p>Submit a country for carrier approval of silent verification, so silent checks run for your application's production traffic there: <code>country</code>, the <code>use_case</code> it runs in, your <code>company_name</code> and the <code>website</code> where the flow runs. Optionally name the <code>networks</code> to ask, your expected <code>monthly_volume</code> and links to <code>flow_screenshots</code>.
+   * <p><b>Not available yet.</b> No country or mobile network runs silent verification for live traffic, and phone verifications use a one-time code. Submitting a registration does not turn it on.
    *
-   * <p>The answer is the registration. <code>status</code> starts <code>submitted</code>, moves to <code>in_review</code>, and ends as <code>approved</code>, <code>partly_approved</code> (some networks approved and some rejected) or <code>rejected</code>. <code>networks</code> lists each mobile network's own decision and <code>live_at</code> is when silent verification went live for you in the country.
+   * <p>Submit a request for carrier approval of silent verification in one country: <code>country</code>, the <code>use_case</code> it runs in, your <code>company_name</code> and the <code>website</code> where the flow runs. Optionally name the <code>networks</code> to ask, your expected <code>monthly_volume</code> and links to <code>flow_screenshots</code>.
    *
-   * <p><b>One per country.</b> A country with an open registration answers <code>409 registration_exists</code>: track that one with <code>GET /v3/phone/silent/registrations/{registration_id}/</code> instead.
+   * <p>The answer is the registration, which records the review. <code>status</code> starts <code>submitted</code> (the request is recorded) and can become <code>in_review</code>, <code>partly_approved</code> (at least one network approved, and the others rejected it or have not decided), <code>approved</code> or <code>rejected</code>. <code>networks</code> lists the decision recorded for each mobile network, and <code>live_at</code> is when the first approval was recorded. Neither an approval nor <code>live_at</code> means silent verification is active.
+   *
+   * <p><b>One per country.</b> Your application can have one open silent registration per country, whatever its <code>use_case</code> and whether it was created here or with <code>POST /v3/phone/network/registrations/</code>. Another one answers <code>409 registration_exists</code>, even for a different use case: track the open one with <code>GET /v3/phone/silent/registrations/{registration_id}/</code> instead. A registration is open while its <code>status</code> is <code>submitted</code>, <code>in_review</code> or <code>partly_approved</code>; once it is <code>approved</code> or <code>rejected</code>, you can register again.
    *
    * <p><b>Authentication.</b> Send your application's API key in <code>x-api-key</code>.
    *
@@ -87,11 +89,13 @@ public final class PhoneSilentRegistrationsResource {
   }
 
   /**
-   * Track a carrier approval, network by network
+   * Track a silent verification registration (not available yet)
    *
-   * <p>Track a carrier approval, network by network: the registration's <code>status</code>, each mobile network's decision (<code>status</code>, <code>decided_at</code> and, when it rejected the request, <code>reason</code>), and <code>live_at</code> once silent verification is live for you in the country.
+   * <p><b>Not available yet.</b> No country or mobile network runs silent verification for live traffic, and phone verifications use a one-time code. A registration does not turn it on.
    *
-   * <p>A registration that is <code>partly_approved</code> runs silent verification on the networks that approved it.
+   * <p>Track a carrier approval, network by network: the registration's <code>status</code>, each mobile network's decision (<code>status</code>, <code>decided_at</code> and, when it rejected the request, <code>reason</code>), and <code>live_at</code>, when the first approval was recorded.
+   *
+   * <p>These are recorded decisions. <code>approved</code>, <code>partly_approved</code> or a <code>live_at</code> date does not mean silent verification is active, on any network.
    *
    * <p><b>Authentication.</b> Send your application's API key in <code>x-api-key</code>.
    *

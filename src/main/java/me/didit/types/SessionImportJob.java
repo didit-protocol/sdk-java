@@ -62,7 +62,7 @@ public final class SessionImportJob extends JsonModel {
   }
 
   /**
-   * <code>WAITING</code>: the month's limit is used up. The import continues by itself when the limit goes up (a top-up, the next month, or Didit approving a limit request). <code>HELD</code>: a check held the file for review by Didit; nothing is written. <code>DECLINED</code>: Didit declined the held file (<code>review_note</code> says why); nothing was written and the source and credentials are erased. <code>UNDOING</code> and <code>UNDONE</code>: an Undo import is running or has finished.
+   * <code>WAITING</code>: no import capacity is available now: the month's limit is used up or reserved by other jobs, or imports were turned off. The import can continue by itself when capacity returns (a top-up, the next month, or Didit approving a limit request) and its source still works. <code>HELD</code>: a check held the file for review by Didit; nothing is written. <code>DECLINED</code>: Didit declined the held file (<code>review_note</code> says why); nothing was written and the source and credentials are erased. <code>UNDOING</code> and <code>UNDONE</code>: an Undo import is running or has finished.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -232,7 +232,7 @@ public final class SessionImportJob extends JsonModel {
   }
 
   /**
-   * The job's state as the console shows it; <code>errors</code> is a completed job with rejected rows. <code>waiting</code>: the month's import limit is used up. <code>held</code>: a check holds the import for review by Didit. <code>declined</code>: Didit declined the held import. <code>undoing</code> and <code>undone</code>: Undo import is running or finished.
+   * The job's state as the console shows it; <code>errors</code> is a completed job with rejected rows. <code>waiting</code>: no import capacity is available now, for example because the month's import limit is used up. <code>held</code>: a check holds the import for review by Didit. <code>declined</code>: Didit declined the held import. <code>undoing</code> and <code>undone</code>: Undo import is running or finished.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -322,7 +322,7 @@ public final class SessionImportJob extends JsonModel {
   }
 
   /**
-   * What a dry run found: <code>total</code>, <code>by_status</code>, <code>already_in_didit</code>, <code>same_person</code>, <code>not_finished</code>, <code>failed</code>, <code>unmapped_statuses</code> and <code>checks</code> (only the checks that fired, the same list as the job's <code>checks</code>). A row with an invalid or future <code>biometric_consent_at</code> is counted in <code>dry_run_summary.failed</code> and in none of the other counts, as the import itself rejects it.
+   * What a dry run found: <code>total</code>, <code>by_status</code>, <code>already_in_didit</code>, <code>same_person</code>, <code>not_finished</code>, <code>failed</code>, <code>unmapped_statuses</code> and <code>checks</code> (only the checks that fired, the same list as the job's <code>checks</code>). <code>same_person</code> counts, of the provider migration's records in <code>by_status</code>, those whose document matches an existing User. A row that fails on an invalid or future <code>biometric_consent_at</code> is counted in <code>total</code> and <code>failed</code> and in none of the other counts; a row skipped first, because of its status or because it is already in Didit, is counted as skipped. <code>total</code> counts the records the dry run tallied, including rows that would fail, records already in Didit and records that are not finished. It is absent when there were none.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -442,7 +442,7 @@ public final class SessionImportJob extends JsonModel {
   }
 
   /**
-   * Only the checks that fired over the whole file or account, each saying whether it holds the import. Empty when nothing fired.
+   * Only the checks that fired over the records that were read, each saying whether it holds the import. Empty when nothing fired or no checks ran, as for a provider migration without a dry run.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -482,7 +482,7 @@ public final class SessionImportJob extends JsonModel {
   }
 
   /**
-   * <code>true</code> when the job recorded what it created, so <code>POST /v3/session/imports/{importId}/undo/</code> can delete it. Imports made before Undo import existed did not record it.
+   * <code>true</code> when <code>POST /v3/session/imports/{importId}/undo/</code> accepts the job: it is <code>COMPLETED</code>, <code>FAILED</code>, <code>CANCELLED</code> or <code>WAITING</code>, and it recorded at least one verification or transaction it created. It describes the job, not the caller's permissions. Always <code>false</code> for status rules imports and for imports made before Undo import existed.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -492,7 +492,7 @@ public final class SessionImportJob extends JsonModel {
   }
 
   /**
-   * Records deleted by Undo import.
+   * Verifications and transactions the import recorded that were gone when Undo import processed them, including any you deleted yourself before it. It does not count Users, Businesses or records deleted along with others.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -575,7 +575,7 @@ public final class SessionImportJob extends JsonModel {
     }
 
     /**
-     * <code>WAITING</code>: the month's limit is used up. The import continues by itself when the limit goes up (a top-up, the next month, or Didit approving a limit request). <code>HELD</code>: a check held the file for review by Didit; nothing is written. <code>DECLINED</code>: Didit declined the held file (<code>review_note</code> says why); nothing was written and the source and credentials are erased. <code>UNDOING</code> and <code>UNDONE</code>: an Undo import is running or has finished.
+     * <code>WAITING</code>: no import capacity is available now: the month's limit is used up or reserved by other jobs, or imports were turned off. The import can continue by itself when capacity returns (a top-up, the next month, or Didit approving a limit request) and its source still works. <code>HELD</code>: a check held the file for review by Didit; nothing is written. <code>DECLINED</code>: Didit declined the held file (<code>review_note</code> says why); nothing was written and the source and credentials are erased. <code>UNDOING</code> and <code>UNDONE</code>: an Undo import is running or has finished.
      *
      * @param status the value
      * @return this builder
@@ -745,7 +745,7 @@ public final class SessionImportJob extends JsonModel {
     }
 
     /**
-     * The job's state as the console shows it; <code>errors</code> is a completed job with rejected rows. <code>waiting</code>: the month's import limit is used up. <code>held</code>: a check holds the import for review by Didit. <code>declined</code>: Didit declined the held import. <code>undoing</code> and <code>undone</code>: Undo import is running or finished.
+     * The job's state as the console shows it; <code>errors</code> is a completed job with rejected rows. <code>waiting</code>: no import capacity is available now, for example because the month's import limit is used up. <code>held</code>: a check holds the import for review by Didit. <code>declined</code>: Didit declined the held import. <code>undoing</code> and <code>undone</code>: Undo import is running or finished.
      *
      * @param state the value
      * @return this builder
@@ -835,7 +835,7 @@ public final class SessionImportJob extends JsonModel {
     }
 
     /**
-     * What a dry run found: <code>total</code>, <code>by_status</code>, <code>already_in_didit</code>, <code>same_person</code>, <code>not_finished</code>, <code>failed</code>, <code>unmapped_statuses</code> and <code>checks</code> (only the checks that fired, the same list as the job's <code>checks</code>). A row with an invalid or future <code>biometric_consent_at</code> is counted in <code>dry_run_summary.failed</code> and in none of the other counts, as the import itself rejects it.
+     * What a dry run found: <code>total</code>, <code>by_status</code>, <code>already_in_didit</code>, <code>same_person</code>, <code>not_finished</code>, <code>failed</code>, <code>unmapped_statuses</code> and <code>checks</code> (only the checks that fired, the same list as the job's <code>checks</code>). <code>same_person</code> counts, of the provider migration's records in <code>by_status</code>, those whose document matches an existing User. A row that fails on an invalid or future <code>biometric_consent_at</code> is counted in <code>total</code> and <code>failed</code> and in none of the other counts; a row skipped first, because of its status or because it is already in Didit, is counted as skipped. <code>total</code> counts the records the dry run tallied, including rows that would fail, records already in Didit and records that are not finished. It is absent when there were none.
      *
      * @param dryRunSummary the value
      * @return this builder
@@ -955,7 +955,7 @@ public final class SessionImportJob extends JsonModel {
     }
 
     /**
-     * Only the checks that fired over the whole file or account, each saying whether it holds the import. Empty when nothing fired.
+     * Only the checks that fired over the records that were read, each saying whether it holds the import. Empty when nothing fired or no checks ran, as for a provider migration without a dry run.
      *
      * @param checks the value
      * @return this builder
@@ -995,7 +995,7 @@ public final class SessionImportJob extends JsonModel {
     }
 
     /**
-     * <code>true</code> when the job recorded what it created, so <code>POST /v3/session/imports/{importId}/undo/</code> can delete it. Imports made before Undo import existed did not record it.
+     * <code>true</code> when <code>POST /v3/session/imports/{importId}/undo/</code> accepts the job: it is <code>COMPLETED</code>, <code>FAILED</code>, <code>CANCELLED</code> or <code>WAITING</code>, and it recorded at least one verification or transaction it created. It describes the job, not the caller's permissions. Always <code>false</code> for status rules imports and for imports made before Undo import existed.
      *
      * @param canUndo the value
      * @return this builder
@@ -1005,7 +1005,7 @@ public final class SessionImportJob extends JsonModel {
     }
 
     /**
-     * Records deleted by Undo import.
+     * Verifications and transactions the import recorded that were gone when Undo import processed them, including any you deleted yourself before it. It does not count Users, Businesses or records deleted along with others.
      *
      * @param undoneCount the value
      * @return this builder
@@ -1092,7 +1092,7 @@ public final class SessionImportJob extends JsonModel {
   }
 
   /**
-   * <code>WAITING</code>: the month's limit is used up. The import continues by itself when the limit goes up (a top-up, the next month, or Didit approving a limit request). <code>HELD</code>: a check held the file for review by Didit; nothing is written. <code>DECLINED</code>: Didit declined the held file (<code>review_note</code> says why); nothing was written and the source and credentials are erased. <code>UNDOING</code> and <code>UNDONE</code>: an Undo import is running or has finished.
+   * <code>WAITING</code>: no import capacity is available now: the month's limit is used up or reserved by other jobs, or imports were turned off. The import can continue by itself when capacity returns (a top-up, the next month, or Didit approving a limit request) and its source still works. <code>HELD</code>: a check held the file for review by Didit; nothing is written. <code>DECLINED</code>: Didit declined the held file (<code>review_note</code> says why); nothing was written and the source and credentials are erased. <code>UNDOING</code> and <code>UNDONE</code>: an Undo import is running or has finished.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
@@ -1255,7 +1255,7 @@ public final class SessionImportJob extends JsonModel {
   }
 
   /**
-   * The job's state as the console shows it; <code>errors</code> is a completed job with rejected rows. <code>waiting</code>: the month's import limit is used up. <code>held</code>: a check holds the import for review by Didit. <code>declined</code>: Didit declined the held import. <code>undoing</code> and <code>undone</code>: Undo import is running or finished.
+   * The job's state as the console shows it; <code>errors</code> is a completed job with rejected rows. <code>waiting</code>: no import capacity is available now, for example because the month's import limit is used up. <code>held</code>: a check holds the import for review by Didit. <code>declined</code>: Didit declined the held import. <code>undoing</code> and <code>undone</code>: Undo import is running or finished.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */

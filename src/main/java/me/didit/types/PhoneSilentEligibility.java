@@ -51,7 +51,7 @@ public final class PhoneSilentEligibility extends JsonModel {
   }
 
   /**
-   * <code>true</code> when a silent check can run for this number now.
+   * <code>true</code> when the number matches the listed coverage. It does not mean a silent check can run: silent verification is not available yet.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -61,7 +61,7 @@ public final class PhoneSilentEligibility extends JsonModel {
   }
 
   /**
-   * When <code>eligible</code> is <code>false</code>, why: <code>unsupported_network</code> - the number's mobile network cannot run the check; <code>not_mobile_data</code> - the device is not on mobile data (send <code>ip_address</code> to have this checked); <code>country_not_covered</code> - silent verification does not run in the number's country.
+   * When <code>eligible</code> is <code>false</code>, the first of these that applies: <code>country_not_covered</code> - the number's country is not listed; <code>not_mobile_data</code> - Didit does not know the <code>ip_address</code> you sent as mobile data, which does not prove the phone is on another connection; <code>unsupported_network</code> - the number's mobile network is unknown or not listed as <code>live</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -91,7 +91,7 @@ public final class PhoneSilentEligibility extends JsonModel {
   }
 
   /**
-   * <code>true</code> when the SIM check can run over Wi-Fi instead, so the device can complete it without mobile data.
+   * <code>true</code> when the number's country is listed for checks over Wi-Fi. No check runs today, over Wi-Fi or mobile data.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -114,7 +114,7 @@ public final class PhoneSilentEligibility extends JsonModel {
     }
 
     /**
-     * <code>true</code> when a silent check can run for this number now.
+     * <code>true</code> when the number matches the listed coverage. It does not mean a silent check can run: silent verification is not available yet.
      *
      * @param eligible the value
      * @return this builder
@@ -124,7 +124,7 @@ public final class PhoneSilentEligibility extends JsonModel {
     }
 
     /**
-     * When <code>eligible</code> is <code>false</code>, why: <code>unsupported_network</code> - the number's mobile network cannot run the check; <code>not_mobile_data</code> - the device is not on mobile data (send <code>ip_address</code> to have this checked); <code>country_not_covered</code> - silent verification does not run in the number's country.
+     * When <code>eligible</code> is <code>false</code>, the first of these that applies: <code>country_not_covered</code> - the number's country is not listed; <code>not_mobile_data</code> - Didit does not know the <code>ip_address</code> you sent as mobile data, which does not prove the phone is on another connection; <code>unsupported_network</code> - the number's mobile network is unknown or not listed as <code>live</code>.
      *
      * @param reason the value, or {@code null} to send JSON null
      * @return this builder
@@ -154,7 +154,7 @@ public final class PhoneSilentEligibility extends JsonModel {
     }
 
     /**
-     * <code>true</code> when the SIM check can run over Wi-Fi instead, so the device can complete it without mobile data.
+     * <code>true</code> when the number's country is listed for checks over Wi-Fi. No check runs today, over Wi-Fi or mobile data.
      *
      * @param wifiPossible the value
      * @return this builder
@@ -185,7 +185,7 @@ public final class PhoneSilentEligibility extends JsonModel {
   }
 
   /**
-   * When <code>eligible</code> is <code>false</code>, why: <code>unsupported_network</code> - the number's mobile network cannot run the check; <code>not_mobile_data</code> - the device is not on mobile data (send <code>ip_address</code> to have this checked); <code>country_not_covered</code> - silent verification does not run in the number's country.
+   * When <code>eligible</code> is <code>false</code>, the first of these that applies: <code>country_not_covered</code> - the number's country is not listed; <code>not_mobile_data</code> - Didit does not know the <code>ip_address</code> you sent as mobile data, which does not prove the phone is on another connection; <code>unsupported_network</code> - the number's mobile network is unknown or not listed as <code>live</code>.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */

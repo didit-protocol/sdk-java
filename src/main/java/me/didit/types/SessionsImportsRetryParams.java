@@ -70,7 +70,7 @@ public final class SessionsImportsRetryParams extends JsonModel {
   }
 
   /**
-   * Attest lawful basis for ingesting selfies and liveness videos on the retry. File and API retries create a new job and require re-attesting; in-place Sumsub provider resumes preserve the original job's recorded attestation unless you override it.
+   * Attest lawful basis for ingesting selfies and liveness videos on the retry. Send it on every retry, only if your lawful basis covers everyone in the import: the attestation of the original job is never kept, not even when a failed Sumsub migration continues under the same job ID. Without it, face templates are turned off and records read with a provider's key are imported without selfies, but rows of an export file that carry their own valid <code>biometric_consent_at</code> can still save them: send <code>skip_selfies=true</code> to save none.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -80,7 +80,7 @@ public final class SessionsImportsRetryParams extends JsonModel {
   }
 
   /**
-   * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Cannot be combined with <code>face_templates</code>.
+   * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Send it again on every retry: a skip chosen on the original job is never kept. It wins over <code>lawful_basis_confirmed</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -143,7 +143,7 @@ public final class SessionsImportsRetryParams extends JsonModel {
     }
 
     /**
-     * Attest lawful basis for ingesting selfies and liveness videos on the retry. File and API retries create a new job and require re-attesting; in-place Sumsub provider resumes preserve the original job's recorded attestation unless you override it.
+     * Attest lawful basis for ingesting selfies and liveness videos on the retry. Send it on every retry, only if your lawful basis covers everyone in the import: the attestation of the original job is never kept, not even when a failed Sumsub migration continues under the same job ID. Without it, face templates are turned off and records read with a provider's key are imported without selfies, but rows of an export file that carry their own valid <code>biometric_consent_at</code> can still save them: send <code>skip_selfies=true</code> to save none.
      *
      * @param lawfulBasisConfirmed the value
      * @return this builder
@@ -153,7 +153,7 @@ public final class SessionsImportsRetryParams extends JsonModel {
     }
 
     /**
-     * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Cannot be combined with <code>face_templates</code>.
+     * Import the KYC records only: no selfie or liveness video is ingested, not even for a record that carries its own <code>biometric_consent_at</code>, and no face template is built. Send it again on every retry: a skip chosen on the original job is never kept. It wins over <code>lawful_basis_confirmed</code>.
      *
      * @param skipSelfies the value
      * @return this builder

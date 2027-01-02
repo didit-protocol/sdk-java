@@ -91,7 +91,7 @@ public final class PhoneFraudEvaluateResponse extends JsonModel {
   }
 
   /**
-   * When <code>decision</code> is <code>challenge</code>: the channels the verification may continue on, the <code>challenge_channels</code> of your fraud settings or <code>silent</code>, <code>whatsapp</code> and <code>passkey</code> when you set none. Empty for any other decision
+   * When <code>decision</code> is <code>challenge</code>: the channels the verification may continue on, the <code>challenge_channels</code> of your fraud settings or <code>silent</code>, <code>whatsapp</code> and <code>passkey</code> when you set none. Empty for any other decision. <code>silent</code> can be listed, but silent verification is not available yet, so <code>silent</code> cannot deliver a verification
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -184,7 +184,7 @@ public final class PhoneFraudEvaluateResponse extends JsonModel {
     }
 
     /**
-     * When <code>decision</code> is <code>challenge</code>: the channels the verification may continue on, the <code>challenge_channels</code> of your fraud settings or <code>silent</code>, <code>whatsapp</code> and <code>passkey</code> when you set none. Empty for any other decision
+     * When <code>decision</code> is <code>challenge</code>: the channels the verification may continue on, the <code>challenge_channels</code> of your fraud settings or <code>silent</code>, <code>whatsapp</code> and <code>passkey</code> when you set none. Empty for any other decision. <code>silent</code> can be listed, but silent verification is not available yet, so <code>silent</code> cannot deliver a verification
      *
      * @param challengeChannels the value
      * @return this builder

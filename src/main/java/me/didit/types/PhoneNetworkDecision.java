@@ -63,7 +63,7 @@ public final class PhoneNetworkDecision extends JsonModel {
   }
 
   /**
-   * Where this network stands: <code>submitted</code> - the request reached it; <code>in_review</code> - it is reviewing; <code>approved</code>; <code>rejected</code>.
+   * The decision recorded for this network: <code>submitted</code> - the request is recorded, with no answer yet; <code>in_review</code> - under review; <code>approved</code>; <code>rejected</code>.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -83,7 +83,7 @@ public final class PhoneNetworkDecision extends JsonModel {
   }
 
   /**
-   * Why a network rejected it, <code>null</code> when it approved or has not decided.
+   * The reason recorded with the decision, usually for a rejection; <code>null</code> when none was recorded. Read <code>status</code> for the decision.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -116,7 +116,7 @@ public final class PhoneNetworkDecision extends JsonModel {
     }
 
     /**
-     * Where this network stands: <code>submitted</code> - the request reached it; <code>in_review</code> - it is reviewing; <code>approved</code>; <code>rejected</code>.
+     * The decision recorded for this network: <code>submitted</code> - the request is recorded, with no answer yet; <code>in_review</code> - under review; <code>approved</code>; <code>rejected</code>.
      *
      * @param status the value
      * @return this builder
@@ -136,7 +136,7 @@ public final class PhoneNetworkDecision extends JsonModel {
     }
 
     /**
-     * Why a network rejected it, <code>null</code> when it approved or has not decided.
+     * The reason recorded with the decision, usually for a rejection; <code>null</code> when none was recorded. Read <code>status</code> for the decision.
      *
      * @param reason the value, or {@code null} to send JSON null
      * @return this builder
@@ -166,7 +166,7 @@ public final class PhoneNetworkDecision extends JsonModel {
   }
 
   /**
-   * Where this network stands: <code>submitted</code> - the request reached it; <code>in_review</code> - it is reviewing; <code>approved</code>; <code>rejected</code>.
+   * The decision recorded for this network: <code>submitted</code> - the request is recorded, with no answer yet; <code>in_review</code> - under review; <code>approved</code>; <code>rejected</code>.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */

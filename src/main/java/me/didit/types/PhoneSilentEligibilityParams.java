@@ -50,7 +50,7 @@ public final class PhoneSilentEligibilityParams extends JsonModel {
   }
 
   /**
-   * The client SDK's publishable key for this application.
+   * Optional. The client SDK's publishable key for this application, to check it as well. With it, also send <code>X-SDK-Platform</code> with the key's platform and the app it runs in: for a <code>web</code> key, <code>Origin</code> with one of its registered origins; for an <code>ios</code> or <code>android</code> key, <code>X-App-Id</code> with one of its registered app IDs and no <code>Origin</code>.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -70,7 +70,7 @@ public final class PhoneSilentEligibilityParams extends JsonModel {
   }
 
   /**
-   * The phone's public IP, so the answer also confirms the device is on mobile data.
+   * The phone's public IP. Didit checks whether it already knows this address as mobile data. It does not confirm the device's connection, and for a listed country, an address Didit has no record of answers <code>not_mobile_data</code> even when the phone is on mobile data.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -93,7 +93,7 @@ public final class PhoneSilentEligibilityParams extends JsonModel {
     }
 
     /**
-     * The client SDK's publishable key for this application.
+     * Optional. The client SDK's publishable key for this application, to check it as well. With it, also send <code>X-SDK-Platform</code> with the key's platform and the app it runs in: for a <code>web</code> key, <code>Origin</code> with one of its registered origins; for an <code>ios</code> or <code>android</code> key, <code>X-App-Id</code> with one of its registered app IDs and no <code>Origin</code>.
      *
      * @param xPublishableKey the value
      * @return this builder
@@ -113,7 +113,7 @@ public final class PhoneSilentEligibilityParams extends JsonModel {
     }
 
     /**
-     * The phone's public IP, so the answer also confirms the device is on mobile data.
+     * The phone's public IP. Didit checks whether it already knows this address as mobile data. It does not confirm the device's connection, and for a listed country, an address Didit has no record of answers <code>not_mobile_data</code> even when the phone is on mobile data.
      *
      * @param ipAddress the value
      * @return this builder
