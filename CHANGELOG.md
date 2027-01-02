@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.94.0](https://github.com/didit-protocol/sdk-java/compare/v1.93.0...v1.94.0) (2027-01-02)
+
+
+### Features
+
+* **spec:** sync API spec 2027-01-02 ([c6fef32](https://github.com/didit-protocol/sdk-java/commit/c6fef32878ec980f18e0840070e63914035a342f))
+
+
+### API changes that can break typed code
+
+* **spec:** `POST /v3/phone/risk/` request body `tier`: enum value "social" removed ([c6fef32](https://github.com/didit-protocol/sdk-java/commit/c6fef32878ec980f18e0840070e63914035a342f))
+
 ## [1.93.0](https://github.com/didit-protocol/sdk-java/compare/v1.92.0...v1.93.0) (2027-01-01)
 
 
