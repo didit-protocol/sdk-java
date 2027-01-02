@@ -173,7 +173,7 @@ public final class WorkflowListItem extends JsonModel {
   }
 
   /**
-   * True when this version is a <code>draft</code> (drafts are editable in place; published versions are immutable in the Console).
+   * True when this version is a <code>draft</code> (the advanced editor changes a workflow through a draft; a published version can still be updated in place, from the simple editor or the API).
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -243,7 +243,7 @@ public final class WorkflowListItem extends JsonModel {
   }
 
   /**
-   * True when any version in this <code>workflow_id</code> group is currently a draft.
+   * True when this <code>workflow_id</code> group has an open draft.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -406,7 +406,7 @@ public final class WorkflowListItem extends JsonModel {
     }
 
     /**
-     * True when this version is a <code>draft</code> (drafts are editable in place; published versions are immutable in the Console).
+     * True when this version is a <code>draft</code> (the advanced editor changes a workflow through a draft; a published version can still be updated in place, from the simple editor or the API).
      *
      * @param isEditable the value
      * @return this builder
@@ -476,7 +476,7 @@ public final class WorkflowListItem extends JsonModel {
     }
 
     /**
-     * True when any version in this <code>workflow_id</code> group is currently a draft.
+     * True when this <code>workflow_id</code> group has an open draft.
      *
      * @param hasDraft the value
      * @return this builder

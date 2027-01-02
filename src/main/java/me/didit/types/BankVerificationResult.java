@@ -165,7 +165,7 @@ public final class BankVerificationResult extends JsonModel {
   }
 
   /**
-   * How the account holder compared with the verified identity. <code>null</code> until an account is evaluated.
+   * How the account compared with the session's reference name. <code>null</code> until an account is evaluated.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -428,7 +428,7 @@ public final class BankVerificationResult extends JsonModel {
     }
 
     /**
-     * How the account holder compared with the verified identity. <code>null</code> until an account is evaluated.
+     * How the account compared with the session's reference name. <code>null</code> until an account is evaluated.
      *
      * @param ownership the value, or {@code null} to send JSON null
      * @return this builder
@@ -787,7 +787,7 @@ public final class BankVerificationResult extends JsonModel {
     }
 
     /**
-     * Whether Didit's own route stood in for a marketplace provider that could not connect.
+     * True when a native route was selected in place of a named provider.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -850,7 +850,7 @@ public final class BankVerificationResult extends JsonModel {
       }
 
       /**
-       * Whether Didit's own route stood in for a marketplace provider that could not connect.
+       * True when a native route was selected in place of a named provider.
        *
        * @param isFallback the value
        * @return this builder
@@ -1666,7 +1666,7 @@ public final class BankVerificationResult extends JsonModel {
   }
 
   /**
-   * How the account holder compared with the verified identity. <code>null</code> until an account is evaluated.
+   * How the account compared with the session's reference name. <code>null</code> until an account is evaluated.
    */
   public static final class Ownership extends JsonModel {
     private static final Set<String> KNOWN_FIELDS = Set.of("result", "reference_identity_source", "name_score", "provider_name_score", "address_score", "email_score", "phone_score", "dob_score", "close_match", "holder_confirmation", "method", "matched_holder_index", "holders", "owner_identity_available", "evidence_freshness", "evaluated_at");
