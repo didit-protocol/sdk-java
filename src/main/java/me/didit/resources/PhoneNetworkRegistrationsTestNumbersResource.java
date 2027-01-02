@@ -35,9 +35,9 @@ public final class PhoneNetworkRegistrationsTestNumbersResource {
   /**
    * Add a test number while the networks review
    *
-   * <p>Add a number you hold as a test number while the networks review a registration, so you can try the feature before it is approved: send it in E.164 (<code>phone_number</code>).
+   * <p>Add a number you hold as a test number while the networks review a registration: send it in E.164 (<code>phone_number</code>).
    *
-   * <p>Didit sends it a code and answers with <code>verification_id</code> and <code>status: code_sent</code>; check the code with <code>POST /v3/phone/check/</code> and the <code>verification_id</code>. Once the code is checked the number is <code>verified</code>, and the feature answers for it under test access, marked <code>test: true</code>.
+   * <p>Didit sends it a code and answers with <code>verification_id</code> and <code>status: code_sent</code>; check the code with <code>POST /v3/phone/check/</code> and the <code>verification_id</code>. The number becomes <code>verified</code> when that check answers <code>Approved</code>. A correct code can still be declined, for example for a blocklisted number, and the number then stays <code>code_sent</code>. Rely on an approved live check to confirm that you hold the number: a sandbox application texts no phone, so its <code>verified</code> is simulated. Silent verification is not available yet, so a verified test number cannot run a silent check.
    *
    * <p><b>Limits.</b> A registration takes up to 5 test numbers (<code>409 too_many_test_numbers</code>), and test access ends when the networks decide (<code>409 review_finished</code>).
    *
@@ -94,7 +94,7 @@ public final class PhoneNetworkRegistrationsTestNumbersResource {
   /**
    * Remove a test number
    *
-   * <p>Remove a test number from a registration: it is deleted at once, the feature stops answering for it, and the number can be added again while test access is on.
+   * <p>Remove a test number from a registration: it is deleted at once, and the number can be added again while test access is on.
    *
    * <p>The number is in the path in E.164, URL-encoded: <code>+34600000012</code> becomes <code>%2B34600000012</code>.
    *

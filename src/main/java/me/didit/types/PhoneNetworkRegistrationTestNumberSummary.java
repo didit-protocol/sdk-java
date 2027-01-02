@@ -59,7 +59,7 @@ public final class PhoneNetworkRegistrationTestNumberSummary extends JsonModel {
   }
 
   /**
-   * <code>code_sent</code> until the code Didit sent is checked, then <code>verified</code>
+   * <code>code_sent</code> until the check of its code answers <code>Approved</code>, then <code>verified</code>. A correct code that is declined leaves it <code>code_sent</code>. In a sandbox application <code>verified</code> is simulated and does not show that anyone holds the number
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -92,7 +92,7 @@ public final class PhoneNetworkRegistrationTestNumberSummary extends JsonModel {
     }
 
     /**
-     * <code>code_sent</code> until the code Didit sent is checked, then <code>verified</code>
+     * <code>code_sent</code> until the check of its code answers <code>Approved</code>, then <code>verified</code>. A correct code that is declined leaves it <code>code_sent</code>. In a sandbox application <code>verified</code> is simulated and does not show that anyone holds the number
      *
      * @param status the value
      * @return this builder
@@ -120,7 +120,7 @@ public final class PhoneNetworkRegistrationTestNumberSummary extends JsonModel {
   }
 
   /**
-   * <code>code_sent</code> until the code Didit sent is checked, then <code>verified</code>
+   * <code>code_sent</code> until the check of its code answers <code>Approved</code>, then <code>verified</code>. A correct code that is declined leaves it <code>code_sent</code>. In a sandbox application <code>verified</code> is simulated and does not show that anyone holds the number
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */

@@ -64,6 +64,8 @@ public final class PhoneFraudResource {
    *
    * <p><code>sim_swap_within</code> is the window, in hours, after a SIM change in which a code is required instead of a silent check, or the number is blocked. <code>daily_cap</code> stops new codes at this spend per day, in USD.
    *
+   * <p><b>Silent verification is not available yet.</b> No silent check runs, whatever these settings say. <code>silent</code> is accepted in <code>challenge_channels</code>, but it cannot deliver a verification.
+   *
    * <p><b>Authentication.</b> Send your application's API key in <code>x-api-key</code>.
    *
    * <p>{@code PATCH /v3/phone/fraud/}
@@ -151,7 +153,7 @@ public final class PhoneFraudResource {
    *
    * <p>Score a request before a code is sent: the number, the email address or both are evaluated against your fraud rules and the weighted policy of the flow in <code>action</code> (<code>signup</code>, <code>login</code>, <code>payment</code> or a flow of your own). Send <code>phone_number</code>, <code>email</code>, or both; a request with neither answers <code>400 target_required</code>.
    *
-   * <p>The answer carries the <code>decision</code> (<code>allow</code>, <code>review</code>, <code>challenge</code> or <code>block</code>), a <code>score</code> from 0 to 100, the rules that decided, the flow policy's score and the conditions that met it, and an email block when an address was scored. <code>challenge_channels</code> lists where a challenged verification may continue: SMS and voice are withheld.
+   * <p>The answer carries the <code>decision</code> (<code>allow</code>, <code>review</code>, <code>challenge</code> or <code>block</code>), a <code>score</code> from 0 to 100, the rules that decided, the flow policy's score and the conditions that met it, and an email block when an address was scored. <code>challenge_channels</code> lists where a challenged verification may continue: SMS and voice are withheld. <code>silent</code> can be listed, but silent verification is not available yet, so <code>silent</code> cannot deliver a verification.
    *
    * <p>Send <code>ip_address</code> and <code>device_signals</code> when you have them; the <code>existing_user</code> flag tells the scoring a returning user is asking. <code>trusted_user</code> with a <code>fraud_override</code> signed for this one request takes it past your fraud rules, and a block list still stops the number.
    *

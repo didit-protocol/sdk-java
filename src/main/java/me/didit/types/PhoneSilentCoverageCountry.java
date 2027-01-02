@@ -58,7 +58,7 @@ public final class PhoneSilentCoverageCountry extends JsonModel {
   }
 
   /**
-   * <code>true</code> when the SIM check also runs over Wi-Fi, so a device without mobile data can still complete it.
+   * <code>true</code> when the country is listed for checks over Wi-Fi. No check runs today, over Wi-Fi or mobile data.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -68,7 +68,7 @@ public final class PhoneSilentCoverageCountry extends JsonModel {
   }
 
   /**
-   * The mobile networks in this country that can run a silent check.
+   * The mobile networks listed for silent verification in this country.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -101,7 +101,7 @@ public final class PhoneSilentCoverageCountry extends JsonModel {
     }
 
     /**
-     * <code>true</code> when the SIM check also runs over Wi-Fi, so a device without mobile data can still complete it.
+     * <code>true</code> when the country is listed for checks over Wi-Fi. No check runs today, over Wi-Fi or mobile data.
      *
      * @param wifi the value
      * @return this builder
@@ -111,7 +111,7 @@ public final class PhoneSilentCoverageCountry extends JsonModel {
     }
 
     /**
-     * The mobile networks in this country that can run a silent check.
+     * The mobile networks listed for silent verification in this country.
      *
      * @param networks the value
      * @return this builder

@@ -92,7 +92,7 @@ public final class PhoneNetworkRegistration extends JsonModel {
   }
 
   /**
-   * <code>submitted</code> - sent to the networks; <code>in_review</code> - they are reviewing; <code>approved</code> - every network approved; <code>partly_approved</code> - some approved and some rejected; <code>rejected</code> - none approved.
+   * <code>submitted</code> - the request is recorded, with no answer yet; <code>in_review</code> - under review, with no approval yet; <code>approved</code> - every network approved; <code>partly_approved</code> - at least one approved, and the others rejected it or have not decided; <code>rejected</code> - every network rejected. An approval is a recorded decision and does not mean the feature is active.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -112,7 +112,7 @@ public final class PhoneNetworkRegistration extends JsonModel {
   }
 
   /**
-   * When the feature went live for you in the country, <code>null</code> until it has.
+   * When the first network approval was recorded, <code>null</code> until then. It does not mean the feature is active.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -122,7 +122,7 @@ public final class PhoneNetworkRegistration extends JsonModel {
   }
 
   /**
-   * <code>on</code> while the networks review: the feature answers for your verified test numbers, marked <code>test: true</code>. <code>off</code> once the registration is approved or rejected.
+   * <code>on</code> while a network has still to decide: the registration accepts test numbers. <code>off</code> once every network has approved or rejected the request. It does not run silent checks, for verified test numbers either.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -195,7 +195,7 @@ public final class PhoneNetworkRegistration extends JsonModel {
     }
 
     /**
-     * <code>submitted</code> - sent to the networks; <code>in_review</code> - they are reviewing; <code>approved</code> - every network approved; <code>partly_approved</code> - some approved and some rejected; <code>rejected</code> - none approved.
+     * <code>submitted</code> - the request is recorded, with no answer yet; <code>in_review</code> - under review, with no approval yet; <code>approved</code> - every network approved; <code>partly_approved</code> - at least one approved, and the others rejected it or have not decided; <code>rejected</code> - every network rejected. An approval is a recorded decision and does not mean the feature is active.
      *
      * @param status the value
      * @return this builder
@@ -215,7 +215,7 @@ public final class PhoneNetworkRegistration extends JsonModel {
     }
 
     /**
-     * When the feature went live for you in the country, <code>null</code> until it has.
+     * When the first network approval was recorded, <code>null</code> until then. It does not mean the feature is active.
      *
      * @param liveAt the value, or {@code null} to send JSON null
      * @return this builder
@@ -225,7 +225,7 @@ public final class PhoneNetworkRegistration extends JsonModel {
     }
 
     /**
-     * <code>on</code> while the networks review: the feature answers for your verified test numbers, marked <code>test: true</code>. <code>off</code> once the registration is approved or rejected.
+     * <code>on</code> while a network has still to decide: the registration accepts test numbers. <code>off</code> once every network has approved or rejected the request. It does not run silent checks, for verified test numbers either.
      *
      * @param testAccess the value
      * @return this builder
@@ -316,7 +316,7 @@ public final class PhoneNetworkRegistration extends JsonModel {
   }
 
   /**
-   * <code>submitted</code> - sent to the networks; <code>in_review</code> - they are reviewing; <code>approved</code> - every network approved; <code>partly_approved</code> - some approved and some rejected; <code>rejected</code> - none approved.
+   * <code>submitted</code> - the request is recorded, with no answer yet; <code>in_review</code> - under review, with no approval yet; <code>approved</code> - every network approved; <code>partly_approved</code> - at least one approved, and the others rejected it or have not decided; <code>rejected</code> - every network rejected. An approval is a recorded decision and does not mean the feature is active.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
@@ -368,7 +368,7 @@ public final class PhoneNetworkRegistration extends JsonModel {
   }
 
   /**
-   * <code>on</code> while the networks review: the feature answers for your verified test numbers, marked <code>test: true</code>. <code>off</code> once the registration is approved or rejected.
+   * <code>on</code> while a network has still to decide: the registration accepts test numbers. <code>off</code> once every network has approved or rejected the request. It does not run silent checks, for verified test numbers either.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */

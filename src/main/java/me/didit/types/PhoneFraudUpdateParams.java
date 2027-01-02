@@ -72,7 +72,7 @@ public final class PhoneFraudUpdateParams extends JsonModel {
   }
 
   /**
-   * Where a challenged verification may continue; SMS and voice are withheld
+   * Where a challenged verification may continue; SMS and voice are withheld. <code>silent</code> is accepted, but silent verification is not available yet, so <code>silent</code> cannot deliver a verification
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -82,7 +82,7 @@ public final class PhoneFraudUpdateParams extends JsonModel {
   }
 
   /**
-   * Hours: after a SIM change in this window, ask for a code instead of silent, or block
+   * Hours: after a SIM change in this window, ask for a code instead of silent, or block. Silent verification is not available yet, so no silent check runs
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -135,7 +135,7 @@ public final class PhoneFraudUpdateParams extends JsonModel {
     }
 
     /**
-     * Where a challenged verification may continue; SMS and voice are withheld
+     * Where a challenged verification may continue; SMS and voice are withheld. <code>silent</code> is accepted, but silent verification is not available yet, so <code>silent</code> cannot deliver a verification
      *
      * @param challengeChannels the value
      * @return this builder
@@ -145,7 +145,7 @@ public final class PhoneFraudUpdateParams extends JsonModel {
     }
 
     /**
-     * Hours: after a SIM change in this window, ask for a code instead of silent, or block
+     * Hours: after a SIM change in this window, ask for a code instead of silent, or block. Silent verification is not available yet, so no silent check runs
      *
      * @param simSwapWithin the value
      * @return this builder

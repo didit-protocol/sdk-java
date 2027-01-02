@@ -48,7 +48,7 @@ public final class PhoneNetworkRegistrationTestNumberRequest extends JsonModel {
   }
 
   /**
-   * A number you hold, in E.164. Didit sends it a code to confirm it.
+   * A number you hold, in E.164. Didit sends it a code to check; in a sandbox application the send is simulated and no phone is texted.
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -71,7 +71,7 @@ public final class PhoneNetworkRegistrationTestNumberRequest extends JsonModel {
     }
 
     /**
-     * A number you hold, in E.164. Didit sends it a code to confirm it.
+     * A number you hold, in E.164. Didit sends it a code to check; in a sandbox application the send is simulated and no phone is texted.
      *
      * @param phoneNumber the value
      * @return this builder

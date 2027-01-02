@@ -82,7 +82,7 @@ public final class PhoneFraudUpdateResponse extends JsonModel {
   }
 
   /**
-   * The fraud-resistant channels now used
+   * The fraud-resistant channels now used. <code>silent</code> can be listed, but silent verification is not available yet, so <code>silent</code> cannot deliver a verification
    *
    * @return the value
    * @throws me.didit.errors.UnexpectedResponseException when the field is absent or has another type
@@ -155,7 +155,7 @@ public final class PhoneFraudUpdateResponse extends JsonModel {
     }
 
     /**
-     * The fraud-resistant channels now used
+     * The fraud-resistant channels now used. <code>silent</code> can be listed, but silent verification is not available yet, so <code>silent</code> cannot deliver a verification
      *
      * @param challengeChannels the value
      * @return this builder

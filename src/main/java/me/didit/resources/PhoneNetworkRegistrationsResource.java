@@ -139,13 +139,13 @@ public final class PhoneNetworkRegistrationsResource {
   /**
    * Ask the networks to approve a network feature
    *
-   * <p>Ask the mobile networks to approve a network feature for one country, so your application can use it for production traffic there: <code>feature</code> (<code>silent_verification</code>, <code>sim_swap</code> or <code>number_verification</code>), <code>country</code>, <code>use_case</code>, <code>company_name</code> and the <code>website</code> where the flow runs, plus optionally the <code>networks</code> to ask, a <code>purpose</code> shown to them and your expected <code>monthly_volume</code>.
+   * <p>Submit a request for the mobile networks to approve a network feature in one country: <code>feature</code> (<code>silent_verification</code>, which is not available yet, <code>sim_swap</code> or <code>number_verification</code>), <code>country</code>, <code>use_case</code>, <code>company_name</code> and the <code>website</code> where the flow runs, plus optionally the <code>networks</code> to ask, a <code>purpose</code> shown to them and your expected <code>monthly_volume</code>.
    *
-   * <p>The answer is the registration with each network's decision (<code>networks[].status</code>) and the overall <code>status</code>: <code>submitted</code>, <code>in_review</code>, <code>approved</code>, <code>partly_approved</code> or <code>rejected</code>.
+   * <p>The answer is the registration with the decision recorded for each network (<code>networks[].status</code>) and the overall <code>status</code>: <code>submitted</code>, <code>in_review</code>, <code>approved</code>, <code>partly_approved</code> or <code>rejected</code>. An approval does not mean the feature is active.
    *
-   * <p><b>Test access.</b> While the networks review, <code>test_access</code> is <code>on</code>: the feature answers for the registration's verified test numbers and marks those answers <code>test: true</code>. Add up to 5 with <code>POST /v3/phone/network/registrations/{registration_id}/test-numbers/</code>. It turns <code>off</code> once the registration is approved or rejected.
+   * <p><b>Test access.</b> While a network has still to decide, <code>test_access</code> is <code>on</code> and you can add up to 5 test numbers with <code>POST /v3/phone/network/registrations/{registration_id}/test-numbers/</code>. It turns <code>off</code> once every network has approved or rejected the request. Test access does not run silent checks: <code>silent_verification</code> answers for no number yet, verified test numbers included.
    *
-   * <p><b>One per feature, use case and country.</b> The same three again while one is open answers <code>409 registration_exists</code>.
+   * <p><b>One open registration.</b> For <code>sim_swap</code> and <code>number_verification</code>, one per feature, use case and country. For <code>silent_verification</code>, one per country whatever the use case, and one created with <code>POST /v3/phone/silent/registrations/</code> counts too. Another one while it is open answers <code>409 registration_exists</code>. A registration is open while its <code>status</code> is <code>submitted</code>, <code>in_review</code> or <code>partly_approved</code>; once it is <code>approved</code> or <code>rejected</code>, you can register again.
    *
    * <p><b>Authentication.</b> Send your application's API key in <code>x-api-key</code>.
    *
@@ -196,7 +196,9 @@ public final class PhoneNetworkRegistrationsResource {
   /**
    * Track a feature approval, network by network
    *
-   * <p>Track one feature approval, network by network: the feature, country and use case you submitted, the overall <code>status</code>, each mobile network's decision (<code>status</code>, <code>decided_at</code> and, when it rejected the request, <code>reason</code>), <code>live_at</code> once the feature is live for you in the country, and the <code>test_numbers</code> that answer it while <code>test_access</code> is <code>on</code>.
+   * <p>Track one feature approval, network by network: the feature, country and use case you submitted, the overall <code>status</code>, each mobile network's decision (<code>status</code>, <code>decided_at</code> and, when it rejected the request, <code>reason</code>), <code>live_at</code> (when the first approval was recorded), <code>test_access</code> and the registration's <code>test_numbers</code>.
+   *
+   * <p>These are recorded decisions: neither an approval nor <code>live_at</code> means the feature is active. Silent verification is not available yet, and a verified test number cannot run a silent check.
    *
    * <p><b>Authentication.</b> Send your application's API key in <code>x-api-key</code>.
    *

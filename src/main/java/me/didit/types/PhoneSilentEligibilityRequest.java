@@ -59,7 +59,7 @@ public final class PhoneSilentEligibilityRequest extends JsonModel {
   }
 
   /**
-   * The phone's public IP, so the answer also confirms the device is on mobile data.
+   * The phone's public IP. Didit checks whether it already knows this address as mobile data. It does not confirm the device's connection, and for a listed country, an address Didit has no record of answers <code>not_mobile_data</code> even when the phone is on mobile data.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -92,7 +92,7 @@ public final class PhoneSilentEligibilityRequest extends JsonModel {
     }
 
     /**
-     * The phone's public IP, so the answer also confirms the device is on mobile data.
+     * The phone's public IP. Didit checks whether it already knows this address as mobile data. It does not confirm the device's connection, and for a listed country, an address Didit has no record of answers <code>not_mobile_data</code> even when the phone is on mobile data.
      *
      * @param ipAddress the value
      * @return this builder

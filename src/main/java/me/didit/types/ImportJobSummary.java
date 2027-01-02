@@ -113,7 +113,7 @@ public final class ImportJobSummary extends JsonModel {
   }
 
   /**
-   * The job's state as the console shows it; <code>errors</code> is a completed job with rejected rows. <code>waiting</code>: the month's import limit is used up. <code>held</code>: a check holds the import for review by Didit. <code>declined</code>: Didit declined the held import. <code>undoing</code> and <code>undone</code>: Undo import is running or finished.
+   * The job's state as the console shows it; <code>errors</code> is a completed job with rejected rows. <code>waiting</code>: no import capacity is available now, for example because the month's import limit is used up. <code>held</code>: a check holds the import for review by Didit. <code>declined</code>: Didit declined the held import. <code>undoing</code> and <code>undone</code>: Undo import is running or finished.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -263,7 +263,7 @@ public final class ImportJobSummary extends JsonModel {
   }
 
   /**
-   * What the checks found in the whole file or account. Empty when nothing was flagged.
+   * What the checks found in the records that were read. Empty when nothing was flagged or no checks ran, as for a provider migration without a dry run.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -303,7 +303,7 @@ public final class ImportJobSummary extends JsonModel {
   }
 
   /**
-   * <code>true</code> when the job recorded what it created, so <code>POST /v3/session/imports/{importId}/undo/</code> can delete it. Imports made before Undo import existed did not record it.
+   * <code>true</code> when <code>POST /v3/session/imports/{importId}/undo/</code> accepts the job: it is <code>COMPLETED</code>, <code>FAILED</code>, <code>CANCELLED</code> or <code>WAITING</code>, and it recorded at least one verification or transaction it created. It describes the job, not the caller's permissions. Always <code>false</code> for status rules imports and for imports made before Undo import existed.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -313,7 +313,7 @@ public final class ImportJobSummary extends JsonModel {
   }
 
   /**
-   * Records deleted by Undo import.
+   * Verifications and transactions the import recorded that were gone when Undo import processed them, including any you deleted yourself before it. It does not count Users, Businesses or records deleted along with others.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -416,7 +416,7 @@ public final class ImportJobSummary extends JsonModel {
     }
 
     /**
-     * The job's state as the console shows it; <code>errors</code> is a completed job with rejected rows. <code>waiting</code>: the month's import limit is used up. <code>held</code>: a check holds the import for review by Didit. <code>declined</code>: Didit declined the held import. <code>undoing</code> and <code>undone</code>: Undo import is running or finished.
+     * The job's state as the console shows it; <code>errors</code> is a completed job with rejected rows. <code>waiting</code>: no import capacity is available now, for example because the month's import limit is used up. <code>held</code>: a check holds the import for review by Didit. <code>declined</code>: Didit declined the held import. <code>undoing</code> and <code>undone</code>: Undo import is running or finished.
      *
      * @param state the value
      * @return this builder
@@ -566,7 +566,7 @@ public final class ImportJobSummary extends JsonModel {
     }
 
     /**
-     * What the checks found in the whole file or account. Empty when nothing was flagged.
+     * What the checks found in the records that were read. Empty when nothing was flagged or no checks ran, as for a provider migration without a dry run.
      *
      * @param checks the value
      * @return this builder
@@ -606,7 +606,7 @@ public final class ImportJobSummary extends JsonModel {
     }
 
     /**
-     * <code>true</code> when the job recorded what it created, so <code>POST /v3/session/imports/{importId}/undo/</code> can delete it. Imports made before Undo import existed did not record it.
+     * <code>true</code> when <code>POST /v3/session/imports/{importId}/undo/</code> accepts the job: it is <code>COMPLETED</code>, <code>FAILED</code>, <code>CANCELLED</code> or <code>WAITING</code>, and it recorded at least one verification or transaction it created. It describes the job, not the caller's permissions. Always <code>false</code> for status rules imports and for imports made before Undo import existed.
      *
      * @param canUndo the value
      * @return this builder
@@ -616,7 +616,7 @@ public final class ImportJobSummary extends JsonModel {
     }
 
     /**
-     * Records deleted by Undo import.
+     * Verifications and transactions the import recorded that were gone when Undo import processed them, including any you deleted yourself before it. It does not count Users, Businesses or records deleted along with others.
      *
      * @param undoneCount the value
      * @return this builder
@@ -757,7 +757,7 @@ public final class ImportJobSummary extends JsonModel {
   }
 
   /**
-   * The job's state as the console shows it; <code>errors</code> is a completed job with rejected rows. <code>waiting</code>: the month's import limit is used up. <code>held</code>: a check holds the import for review by Didit. <code>declined</code>: Didit declined the held import. <code>undoing</code> and <code>undone</code>: Undo import is running or finished.
+   * The job's state as the console shows it; <code>errors</code> is a completed job with rejected rows. <code>waiting</code>: no import capacity is available now, for example because the month's import limit is used up. <code>held</code>: a check holds the import for review by Didit. <code>declined</code>: Didit declined the held import. <code>undoing</code> and <code>undone</code>: Undo import is running or finished.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
