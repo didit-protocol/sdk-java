@@ -3830,6 +3830,8 @@ public final class SessionDecision extends JsonModel {
     /**
      * Personal identification number. On a Vietnamese identity card (2021 and 2024 designs) after an NFC chip read, the twelve-digit number DG1's optional data starts with, for example <code>046200007664</code> for <code>046200007664&lt;&lt;1</code>.
      *
+     * <p>For Dutch driving licences, this is the BSN printed on the back before the slash, or its validated correction. Didit removes spaces and dots, preserves leading zeros and requires nine ASCII digits that pass the 11-proef checksum. All zeros are invalid. Returns <code>null</code> if the BSN is missing or invalid. Captured licences require a registered front/back pair with matching licence numbers, including shared and reused verifications. Otherwise the field is <code>null</code>. Historical imports with an empty OCR record use the validated stored BSN. Neither the MRZ card key nor the document number is a fallback.
+     *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
      */
@@ -4218,7 +4220,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * Snapshot of the data extracted from the document that the person was shown to review, kept next to the confirmed values so you can compare what was read with what the person confirmed. <code>null</code> when the person was not asked to review.
+     * Snapshot of the data extracted from the document that the person was shown to review, kept next to the confirmed values so you can compare what was read with what the person confirmed. <code>null</code> when the person was not asked to review. For Dutch driving licences, <code>extracted_data.personal_number</code> retains the original validated BSN from the printed back, or <code>null</code> if the read is missing, invalid or lacks a registered pair of sides with matching licence numbers. Later corrections to <code>personal_number</code> leave this snapshot unchanged.
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -4373,11 +4375,13 @@ public final class SessionDecision extends JsonModel {
       /**
        * Personal identification number. On a Vietnamese identity card (2021 and 2024 designs) after an NFC chip read, the twelve-digit number DG1's optional data starts with, for example <code>046200007664</code> for <code>046200007664&lt;&lt;1</code>.
        *
-       * @param personalNumber the value
+       * <p>For Dutch driving licences, this is the BSN printed on the back before the slash, or its validated correction. Didit removes spaces and dots, preserves leading zeros and requires nine ASCII digits that pass the 11-proef checksum. All zeros are invalid. Returns <code>null</code> if the BSN is missing or invalid. Captured licences require a registered front/back pair with matching licence numbers, including shared and reused verifications. Otherwise the field is <code>null</code>. Historical imports with an empty OCR record use the validated stored BSN. Neither the MRZ card key nor the document number is a fallback.
+       *
+       * @param personalNumber the value, or {@code null} to send JSON null
        * @return this builder
        */
-      public Builder personalNumber(String personalNumber) {
-        return set("personal_number", Conv.STRING, personalNumber);
+      public Builder personalNumber(@Nullable String personalNumber) {
+        return setNullable("personal_number", Conv.STRING, personalNumber);
       }
 
       /**
@@ -4761,7 +4765,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Snapshot of the data extracted from the document that the person was shown to review, kept next to the confirmed values so you can compare what was read with what the person confirmed. <code>null</code> when the person was not asked to review.
+       * Snapshot of the data extracted from the document that the person was shown to review, kept next to the confirmed values so you can compare what was read with what the person confirmed. <code>null</code> when the person was not asked to review. For Dutch driving licences, <code>extracted_data.personal_number</code> retains the original validated BSN from the printed back, or <code>null</code> if the read is missing, invalid or lacks a registered pair of sides with matching licence numbers. Later corrections to <code>personal_number</code> leave this snapshot unchanged.
        *
        * @param extractedData the value, or {@code null} to send JSON null
        * @return this builder
@@ -6587,7 +6591,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * The <code>personal_number</code> field.
+       * Personal number from the machine-readable zone. For Dutch driving licences this is an empty string (<code>""</code>). The machine-readable line contains a card key and supplies no personal number.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -6810,7 +6814,7 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * The <code>personal_number</code> field.
+         * Personal number from the machine-readable zone. For Dutch driving licences this is an empty string (<code>""</code>). The machine-readable line contains a card key and supplies no personal number.
          *
          * @param personalNumber the value
          * @return this builder
@@ -27935,7 +27939,7 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * The input data used for validation. Fields vary by country — see the Database Validation docs (<code>/core-technology/database-validation/overview</code>) for country-specific formats.
+     * Data reported for the check. Fields vary by country — see the Database Validation docs (<code>/core-technology/database-validation/overview</code>) for country-specific formats. For Dutch driving licences, <code>screened_data.national_id</code> may include the validated BSN in the response. Didit sends neither the licence BSN nor the card key to the Netherlands residential check (<code>nld_residential</code>).
      *
      * @return the value, or empty when the field is absent or null
      * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -28038,7 +28042,7 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * The input data used for validation. Fields vary by country — see the Database Validation docs (<code>/core-technology/database-validation/overview</code>) for country-specific formats.
+       * Data reported for the check. Fields vary by country — see the Database Validation docs (<code>/core-technology/database-validation/overview</code>) for country-specific formats. For Dutch driving licences, <code>screened_data.national_id</code> may include the validated BSN in the response. Didit sends neither the licence BSN nor the card key to the Netherlands residential check (<code>nld_residential</code>).
        *
        * @param screenedData the value
        * @return this builder
@@ -28159,10 +28163,10 @@ public final class SessionDecision extends JsonModel {
     }
 
     /**
-     * The input data used for validation. Fields vary by country — see the Database Validation docs (<code>/core-technology/database-validation/overview</code>) for country-specific formats.
+     * Data reported for the check. Fields vary by country — see the Database Validation docs (<code>/core-technology/database-validation/overview</code>) for country-specific formats. For Dutch driving licences, <code>screened_data.national_id</code> may include the validated BSN in the response. Didit sends neither the licence BSN nor the card key to the Netherlands residential check (<code>nld_residential</code>).
      */
     public static final class ScreenedData extends JsonModel {
-      private static final Set<String> KNOWN_FIELDS = Set.of("last_name", "first_name", "tax_number", "personal_number", "document_number", "date_of_birth", "document_type", "expiration_date");
+      private static final Set<String> KNOWN_FIELDS = Set.of("last_name", "first_name", "tax_number", "personal_number", "national_id", "document_number", "date_of_birth", "document_type", "expiration_date");
 
       private ScreenedData(ObjectNode json, Map<String, List<FileUpload>> files) {
         super(json, files);
@@ -28228,13 +28232,23 @@ public final class SessionDecision extends JsonModel {
       }
 
       /**
-       * Chile: RUT, DOM: Cédula (11 digits), ECU: Cédula (10 digits), ESP: DNI/NIE, MEX: CURP (18 chars), PER: DNI (8 digits), URY: CI
+       * Chile: RUT, DOM: Cédula (11 digits), ECU: Cédula (10 digits), ESP: DNI/NIE, MEX: CURP (18 chars), PER: DNI (8 digits), URY: CI. For Dutch driving licences, this field is subject to the same BSN checks as <code>screened_data.national_id</code> if present.
        *
        * @return the value, or empty when the field is absent or null
        * @throws me.didit.errors.UnexpectedResponseException when the field has another type
        */
       public Optional<String> personalNumber() {
         return Json.optional(json, "personal_number", Conv.STRING);
+      }
+
+      /**
+       * National identification number. For Dutch driving licences, this is the validated nine-digit BSN with leading zeros preserved. The same rules as <code>id_verifications[].personal_number</code> apply, including a registered front/back pair with matching licence numbers for captured licences. Didit omits the key if the BSN is unavailable or the value no longer matches the verified BSN for the licence used at the time of the check. Neither the card key nor the document number is a fallback.
+       *
+       * @return the value, or empty when the field is absent or null
+       * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+       */
+      public Optional<String> nationalId() {
+        return Json.optional(json, "national_id", Conv.STRING);
       }
 
       /**
@@ -28321,13 +28335,23 @@ public final class SessionDecision extends JsonModel {
         }
 
         /**
-         * Chile: RUT, DOM: Cédula (11 digits), ECU: Cédula (10 digits), ESP: DNI/NIE, MEX: CURP (18 chars), PER: DNI (8 digits), URY: CI
+         * Chile: RUT, DOM: Cédula (11 digits), ECU: Cédula (10 digits), ESP: DNI/NIE, MEX: CURP (18 chars), PER: DNI (8 digits), URY: CI. For Dutch driving licences, this field is subject to the same BSN checks as <code>screened_data.national_id</code> if present.
          *
          * @param personalNumber the value
          * @return this builder
          */
         public Builder personalNumber(String personalNumber) {
           return set("personal_number", Conv.STRING, personalNumber);
+        }
+
+        /**
+         * National identification number. For Dutch driving licences, this is the validated nine-digit BSN with leading zeros preserved. The same rules as <code>id_verifications[].personal_number</code> apply, including a registered front/back pair with matching licence numbers for captured licences. Didit omits the key if the BSN is unavailable or the value no longer matches the verified BSN for the licence used at the time of the check. Neither the card key nor the document number is a fallback.
+         *
+         * @param nationalId the value
+         * @return this builder
+         */
+        public Builder nationalId(String nationalId) {
+          return set("national_id", Conv.STRING, nationalId);
         }
 
         /**

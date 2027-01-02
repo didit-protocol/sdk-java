@@ -82,7 +82,7 @@ public final class SessionsUpdateDataResponse extends JsonModel {
   }
 
   /**
-   * Personal / national identification number where the document carries one (e.g. Spanish DNI on a passport).
+   * Personal / national identification number where the document carries one (e.g. Spanish DNI on a passport). For Dutch driving licences, the current validated nine-digit BSN with leading zeros preserved, or <code>null</code>. A correction leaves the original <code>extracted_data.personal_number</code> in the session decision unchanged.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -265,7 +265,7 @@ public final class SessionsUpdateDataResponse extends JsonModel {
     }
 
     /**
-     * Personal / national identification number where the document carries one (e.g. Spanish DNI on a passport).
+     * Personal / national identification number where the document carries one (e.g. Spanish DNI on a passport). For Dutch driving licences, the current validated nine-digit BSN with leading zeros preserved, or <code>null</code>. A correction leaves the original <code>extracted_data.personal_number</code> in the session decision unchanged.
      *
      * @param personalNumber the value, or {@code null} to send JSON null
      * @return this builder
