@@ -17,7 +17,7 @@ import me.didit.core.StringEnum;
 import org.jspecify.annotations.Nullable;
 
 public final class AMLScreening extends JsonModel {
-  private static final Set<String> KNOWN_FIELDS = Set.of("node_id", "status", "total_hits", "entity_type", "hits", "score", "screened_data", "is_ongoing_monitoring_enabled", "next_ongoing_monitoring_bill_date", "last_ongoing_screening_at", "last_ongoing_screening_datasets_updated_at", "warnings");
+  private static final Set<String> KNOWN_FIELDS = Set.of("node_id", "status", "adverse_media_status", "total_hits", "entity_type", "hits", "score", "screened_data", "is_ongoing_monitoring_enabled", "next_ongoing_monitoring_bill_date", "last_ongoing_screening_at", "last_ongoing_screening_datasets_updated_at", "warnings");
 
   private AMLScreening(ObjectNode json, Map<String, List<FileUpload>> files) {
     super(json, files);
@@ -70,6 +70,16 @@ public final class AMLScreening extends JsonModel {
    */
   public Optional<AMLScreening.Status> status() {
     return Json.optional(json, "status", Conv.enumeration(AMLScreening.Status::of));
+  }
+
+  /**
+   * For saved standalone checks, read this field in <code>aml_screenings[]</code>. Workflows and older checks without a recorded request setting omit it. <code>not_requested</code> means news was disabled (default). <code>completed</code> means the search finished, even with no news hits. <code>pending</code> means unfinished and never indicates clearance. <code>not_performed</code> means news was unavailable and the search did not run.
+   *
+   * @return the value, or empty when the field is absent or null
+   * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+   */
+  public Optional<AMLScreening.AdverseMediaStatus> adverseMediaStatus() {
+    return Json.optional(json, "adverse_media_status", Conv.enumeration(AMLScreening.AdverseMediaStatus::of));
   }
 
   /**
@@ -203,6 +213,16 @@ public final class AMLScreening extends JsonModel {
      */
     public Builder status(AMLScreening.Status status) {
       return set("status", Conv.enumeration(AMLScreening.Status::of), status);
+    }
+
+    /**
+     * For saved standalone checks, read this field in <code>aml_screenings[]</code>. Workflows and older checks without a recorded request setting omit it. <code>not_requested</code> means news was disabled (default). <code>completed</code> means the search finished, even with no news hits. <code>pending</code> means unfinished and never indicates clearance. <code>not_performed</code> means news was unavailable and the search did not run.
+     *
+     * @param adverseMediaStatus the value
+     * @return this builder
+     */
+    public Builder adverseMediaStatus(AMLScreening.AdverseMediaStatus adverseMediaStatus) {
+      return set("adverse_media_status", Conv.enumeration(AMLScreening.AdverseMediaStatus::of), adverseMediaStatus);
     }
 
     /**
@@ -363,6 +383,55 @@ public final class AMLScreening extends JsonModel {
      * @return the known values
      */
     public static List<Status> knownValues() {
+      return KNOWN_VALUES;
+    }
+
+    @Override
+    public boolean isKnown() {
+      return KNOWN_VALUES.contains(this);
+    }
+  }
+
+  /**
+   * For saved standalone checks, read this field in <code>aml_screenings[]</code>. Workflows and older checks without a recorded request setting omit it. <code>not_requested</code> means news was disabled (default). <code>completed</code> means the search finished, even with no news hits. <code>pending</code> means unfinished and never indicates clearance. <code>not_performed</code> means news was unavailable and the search did not run.
+   *
+   * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+   */
+  public static final class AdverseMediaStatus extends StringEnum {
+    /** The value {@code "not_requested"}. */
+    public static final AdverseMediaStatus NOT_REQUESTED = new AdverseMediaStatus("not_requested");
+
+    /** The value {@code "completed"}. */
+    public static final AdverseMediaStatus COMPLETED = new AdverseMediaStatus("completed");
+
+    /** The value {@code "pending"}. */
+    public static final AdverseMediaStatus PENDING = new AdverseMediaStatus("pending");
+
+    /** The value {@code "not_performed"}. */
+    public static final AdverseMediaStatus NOT_PERFORMED = new AdverseMediaStatus("not_performed");
+
+    private static final List<AdverseMediaStatus> KNOWN_VALUES = List.of(NOT_REQUESTED, COMPLETED, PENDING, NOT_PERFORMED);
+
+    private AdverseMediaStatus(String value) {
+      super(value);
+    }
+
+    /**
+     * Returns the constant for a known value, or a new instance for any other value.
+     *
+     * @param value the string value
+     * @return the enum value
+     */
+    public static AdverseMediaStatus of(String value) {
+      return StringEnum.lookup(KNOWN_VALUES, value, AdverseMediaStatus::new);
+    }
+
+    /**
+     * Returns the values known to this SDK version.
+     *
+     * @return the known values
+     */
+    public static List<AdverseMediaStatus> knownValues() {
       return KNOWN_VALUES;
     }
 

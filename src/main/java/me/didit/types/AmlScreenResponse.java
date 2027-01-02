@@ -180,7 +180,7 @@ public final class AmlScreenResponse extends JsonModel {
   }
 
   public static final class Aml extends JsonModel {
-    private static final Set<String> KNOWN_FIELDS = Set.of("status", "total_hits", "entity_type", "hits", "score", "screened_data", "warnings");
+    private static final Set<String> KNOWN_FIELDS = Set.of("status", "adverse_media_status", "total_hits", "entity_type", "hits", "score", "screened_data", "warnings");
 
     private Aml(ObjectNode json, Map<String, List<FileUpload>> files) {
       super(json, files);
@@ -223,6 +223,16 @@ public final class AmlScreenResponse extends JsonModel {
      */
     public Optional<AmlScreenResponse.Aml.Status> status() {
       return Json.optional(json, "status", Conv.enumeration(AmlScreenResponse.Aml.Status::of));
+    }
+
+    /**
+     * <code>not_requested</code> means news was disabled (default). <code>completed</code> means the search finished, even with no news hits. <code>pending</code> means unfinished and never indicates clearance. <code>not_performed</code> means news was unavailable and the search did not run. If a saved search finishes later, Didit sends <code>data.updated</code>. A search can also stay <code>pending</code>, and then no <code>data.updated</code> follows for it: do not wait without a limit, keep the check uncleared, then review it yourself or send a new request, which runs and bills a new screening. <code>status.updated</code> does not mean the news search finished. Use <code>request_id</code> in <code>GET /v3/session/{request_id}/decision/</code> to retrieve the updated person or business decision.
+     *
+     * @return the value, or empty when the field is absent or null
+     * @throws me.didit.errors.UnexpectedResponseException when the field has another type
+     */
+    public Optional<AmlScreenResponse.Aml.AdverseMediaStatus> adverseMediaStatus() {
+      return Json.optional(json, "adverse_media_status", Conv.enumeration(AmlScreenResponse.Aml.AdverseMediaStatus::of));
     }
 
     /**
@@ -306,6 +316,16 @@ public final class AmlScreenResponse extends JsonModel {
        */
       public Builder status(AmlScreenResponse.Aml.Status status) {
         return set("status", Conv.enumeration(AmlScreenResponse.Aml.Status::of), status);
+      }
+
+      /**
+       * <code>not_requested</code> means news was disabled (default). <code>completed</code> means the search finished, even with no news hits. <code>pending</code> means unfinished and never indicates clearance. <code>not_performed</code> means news was unavailable and the search did not run. If a saved search finishes later, Didit sends <code>data.updated</code>. A search can also stay <code>pending</code>, and then no <code>data.updated</code> follows for it: do not wait without a limit, keep the check uncleared, then review it yourself or send a new request, which runs and bills a new screening. <code>status.updated</code> does not mean the news search finished. Use <code>request_id</code> in <code>GET /v3/session/{request_id}/decision/</code> to retrieve the updated person or business decision.
+       *
+       * @param adverseMediaStatus the value
+       * @return this builder
+       */
+      public Builder adverseMediaStatus(AmlScreenResponse.Aml.AdverseMediaStatus adverseMediaStatus) {
+        return set("adverse_media_status", Conv.enumeration(AmlScreenResponse.Aml.AdverseMediaStatus::of), adverseMediaStatus);
       }
 
       /**
@@ -420,6 +440,55 @@ public final class AmlScreenResponse extends JsonModel {
        * @return the known values
        */
       public static List<Status> knownValues() {
+        return KNOWN_VALUES;
+      }
+
+      @Override
+      public boolean isKnown() {
+        return KNOWN_VALUES.contains(this);
+      }
+    }
+
+    /**
+     * <code>not_requested</code> means news was disabled (default). <code>completed</code> means the search finished, even with no news hits. <code>pending</code> means unfinished and never indicates clearance. <code>not_performed</code> means news was unavailable and the search did not run. If a saved search finishes later, Didit sends <code>data.updated</code>. A search can also stay <code>pending</code>, and then no <code>data.updated</code> follows for it: do not wait without a limit, keep the check uncleared, then review it yourself or send a new request, which runs and bills a new screening. <code>status.updated</code> does not mean the news search finished. Use <code>request_id</code> in <code>GET /v3/session/{request_id}/decision/</code> to retrieve the updated person or business decision.
+     *
+     * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
+     */
+    public static final class AdverseMediaStatus extends StringEnum {
+      /** The value {@code "not_requested"}. */
+      public static final AdverseMediaStatus NOT_REQUESTED = new AdverseMediaStatus("not_requested");
+
+      /** The value {@code "completed"}. */
+      public static final AdverseMediaStatus COMPLETED = new AdverseMediaStatus("completed");
+
+      /** The value {@code "pending"}. */
+      public static final AdverseMediaStatus PENDING = new AdverseMediaStatus("pending");
+
+      /** The value {@code "not_performed"}. */
+      public static final AdverseMediaStatus NOT_PERFORMED = new AdverseMediaStatus("not_performed");
+
+      private static final List<AdverseMediaStatus> KNOWN_VALUES = List.of(NOT_REQUESTED, COMPLETED, PENDING, NOT_PERFORMED);
+
+      private AdverseMediaStatus(String value) {
+        super(value);
+      }
+
+      /**
+       * Returns the constant for a known value, or a new instance for any other value.
+       *
+       * @param value the string value
+       * @return the enum value
+       */
+      public static AdverseMediaStatus of(String value) {
+        return StringEnum.lookup(KNOWN_VALUES, value, AdverseMediaStatus::new);
+      }
+
+      /**
+       * Returns the values known to this SDK version.
+       *
+       * @return the known values
+       */
+      public static List<AdverseMediaStatus> knownValues() {
         return KNOWN_VALUES;
       }
 
