@@ -135,7 +135,7 @@ public final class WorkflowDetail extends JsonModel {
   }
 
   /**
-   * Draft versions are editable; published versions are immutable and used for new sessions.
+   * New sessions using the stable <code>workflow_id</code> select the latest published version. Drafts are editable. An update without <code>status</code> changes a published version in place, and its open sessions can see the edit.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -325,7 +325,7 @@ public final class WorkflowDetail extends JsonModel {
   }
 
   /**
-   * Whether a simple KYC or KYB workflow runs Bank verification. It runs after the contact steps (and Location verification) and before database validation, AML and IP analysis. Bank verification is not generally available yet: turning it on is refused wherever it is not enabled.
+   * Whether a simple KYC or KYB workflow runs Bank verification. Every account can include it; live coverage depends on the country and the method. It runs after the contact steps and before IP analysis. In KYC it also runs after Location verification and before database validation and AML. In KYB, company AML runs earlier. These positions apply to the steps the workflow turns on.
    *
    * @return the value, or empty when the field is absent or null
    * @throws me.didit.errors.UnexpectedResponseException when the field has another type
@@ -458,7 +458,7 @@ public final class WorkflowDetail extends JsonModel {
     }
 
     /**
-     * Draft versions are editable; published versions are immutable and used for new sessions.
+     * New sessions using the stable <code>workflow_id</code> select the latest published version. Drafts are editable. An update without <code>status</code> changes a published version in place, and its open sessions can see the edit.
      *
      * @param status the value
      * @return this builder
@@ -648,7 +648,7 @@ public final class WorkflowDetail extends JsonModel {
     }
 
     /**
-     * Whether a simple KYC or KYB workflow runs Bank verification. It runs after the contact steps (and Location verification) and before database validation, AML and IP analysis. Bank verification is not generally available yet: turning it on is refused wherever it is not enabled.
+     * Whether a simple KYC or KYB workflow runs Bank verification. Every account can include it; live coverage depends on the country and the method. It runs after the contact steps and before IP analysis. In KYC it also runs after Location verification and before database validation and AML. In KYB, company AML runs earlier. These positions apply to the steps the workflow turns on.
      *
      * @param isBankVerificationEnabled the value
      * @return this builder
@@ -764,7 +764,7 @@ public final class WorkflowDetail extends JsonModel {
   }
 
   /**
-   * Draft versions are editable; published versions are immutable and used for new sessions.
+   * New sessions using the stable <code>workflow_id</code> select the latest published version. Drafts are editable. An update without <code>status</code> changes a published version in place, and its open sessions can see the edit.
    *
    * <p>An open enum: {@link #of(String)} accepts values this SDK version does not know yet.
    */
