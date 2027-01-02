@@ -73,10 +73,10 @@ final class DesignContractTest {
   private static final int MAX_CLAUDE_POINTER_BYTES = 160;
   // Shared across all 7 server SDKs and verified cross-repo by
   // didit-protocol/product-automations/scripts/server-sdks/design_check.py.
-  private static final int EXPECTED_DESIGN_DOC_BYTES = 42_804;
-  private static final String EXPECTED_DESIGN_DOC_VERSION = "Version 3, 2026-11-25.";
+  private static final int EXPECTED_DESIGN_DOC_BYTES = 43_216;
+  private static final String EXPECTED_DESIGN_DOC_VERSION = "Version 4, 2026-12-03.";
   private static final String EXPECTED_DESIGN_DOC_SHA256 =
-      "f8df6feae1e1630283c835dbd64726556091840ef3edb15be0605eb199900d9d";
+      "0b14cd8c302afec8b137748a4fb2352b51a91af4e862a1201e29b30921489ca0";
 
   private static final Pattern USER_AGENT_PATTERN =
       Pattern.compile("^didit-java/\\d+\\.\\d+\\.\\d+(-[^\\s]+)? \\(Java [^;()]+; [^;()]+\\)$");
@@ -319,7 +319,7 @@ final class DesignContractTest {
       assertEquals(entry.getValue(), entry.getKey().code());
     }
 
-    // DESIGN 9.4: all 28 documented webhook event types dispatch to distinct concrete subclasses.
+    // DESIGN 9.4: all 29 documented webhook event types dispatch to distinct concrete subclasses.
     List<String> knownTypes =
         List.of(
             "status.updated",
@@ -332,6 +332,7 @@ final class DesignContractTest {
             "transaction.created",
             "transaction.status.updated",
             "travel_rule.status.updated",
+            "wallet.alert.triggered",
             "workflow.compliance_changed",
             "kyb.registry_search.resolved",
             "bank.link.completed",

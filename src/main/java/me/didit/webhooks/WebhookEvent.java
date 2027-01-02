@@ -2,9 +2,12 @@ package me.didit.webhooks;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.math.BigDecimal;
 import java.util.Optional;
 import me.didit.core.Conv;
 import me.didit.core.Json;
+import me.didit.errors.UnexpectedResponseException;
+import me.didit.errors.WebhookVerificationException;
 
 /**
  * A verified webhook delivery (DESIGN 9.4). Check the concrete type with {@code instanceof} (or
@@ -25,6 +28,16 @@ public abstract class WebhookEvent {
   }
 
   static WebhookEvent of(ObjectNode json, VerifiedBy verifiedBy) {
+    WebhookEvent event = create(json, verifiedBy);
+    if (verifiedBy == VerifiedBy.SIGNATURE_V2 && !event.wholeNumbersSurviveSigning()) {
+      throw new WebhookVerificationException(
+          WebhookVerificationException.Reason.INVALID_SIGNATURE,
+          "X-Signature-V2 covers another value of a whole-number field");
+    }
+    return event;
+  }
+
+  private static WebhookEvent create(ObjectNode json, VerifiedBy verifiedBy) {
     String type = type(json);
     switch (type) {
       case SessionStatusUpdatedEvent.TYPE:
@@ -47,6 +60,8 @@ public abstract class WebhookEvent {
         return new TransactionStatusUpdatedEvent(json, verifiedBy);
       case TravelRuleStatusUpdatedEvent.TYPE:
         return new TravelRuleStatusUpdatedEvent(json, verifiedBy);
+      case WalletAlertTriggeredEvent.TYPE:
+        return new WalletAlertTriggeredEvent(json, verifiedBy);
       case WorkflowComplianceChangedEvent.TYPE:
         return new WorkflowComplianceChangedEvent(json, verifiedBy);
       case KybRegistrySearchResolvedEvent.TYPE:
@@ -123,7 +138,7 @@ public abstract class WebhookEvent {
    * @return the timestamp
    */
   public final Optional<Long> timestamp() {
-    return optional("timestamp", Conv.LONG);
+    return lenient("timestamp", Conv.LONG);
   }
 
   /**
@@ -132,7 +147,7 @@ public abstract class WebhookEvent {
    * @return the time
    */
   public final Optional<Long> createdAt() {
-    return optional("created_at", Conv.LONG);
+    return lenient("created_at", Conv.LONG);
   }
 
   /**
@@ -192,6 +207,39 @@ public abstract class WebhookEvent {
 
   final <T> Optional<T> optional(String field, Conv<T> conv) {
     return Json.optional(json, field, conv);
+  }
+
+  /** Like {@link #optional}, but a malformed value is empty too. */
+  final <T> Optional<T> lenient(String field, Conv<T> conv) {
+    return lenient(json, field, conv);
+  }
+
+  private static <T> Optional<T> lenient(JsonNode object, String field, Conv<T> conv) {
+    try {
+      return Json.optional(object, field, conv);
+    } catch (UnexpectedResponseException e) {
+      return Optional.empty();
+    }
+  }
+
+  /**
+   * Whether every whole-number field of this event reads the same from the payload as from the
+   * canonical JSON. {@code X-Signature-V2} signs decimals after rounding them to a double, so it
+   * cannot tell {@code 92.000000000000001} from {@code 92}. Events with more such fields override
+   * this.
+   */
+  boolean wholeNumbersSurviveSigning() {
+    return survivesSigning(json, "created_at");
+  }
+
+  static boolean survivesSigning(JsonNode object, String field) {
+    JsonNode value = object.get(field);
+    if (value == null || !value.isNumber() || value.isIntegralNumber()) {
+      return true;
+    }
+    ObjectNode signed = Json.nodes().objectNode();
+    signed.put(field, new BigDecimal(value.decimalValue().doubleValue()));
+    return lenient(object, field, Conv.LONG).equals(lenient(signed, field, Conv.LONG));
   }
 
   @Override

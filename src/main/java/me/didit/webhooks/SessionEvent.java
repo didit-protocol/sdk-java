@@ -13,6 +13,11 @@ public abstract class SessionEvent extends WebhookEvent {
     super(json, verifiedBy);
   }
 
+  @Override
+  boolean wholeNumbersSurviveSigning() {
+    return super.wholeNumbersSurviveSigning() && survivesSigning(json, "workflow_version");
+  }
+
   /**
    * The session id.
    *
@@ -64,7 +69,7 @@ public abstract class SessionEvent extends WebhookEvent {
    * @return the version
    */
   public final Optional<Long> workflowVersion() {
-    return optional("workflow_version", Conv.LONG);
+    return lenient("workflow_version", Conv.LONG);
   }
 
   /**

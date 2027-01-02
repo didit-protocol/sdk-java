@@ -1,5 +1,6 @@
 package me.didit.webhooks;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import me.didit.types.BankDataUpdatedData;
 
@@ -13,6 +14,21 @@ public final class BankDataUpdatedEvent extends BankEvent {
 
   BankDataUpdatedEvent(ObjectNode json, VerifiedBy verifiedBy) {
     super(json, verifiedBy);
+  }
+
+  @Override
+  boolean wholeNumbersSurviveSigning() {
+    if (!super.wholeNumbersSurviveSigning()) {
+      return false;
+    }
+    for (JsonNode account : json.path("accounts")) {
+      if (!survivesSigning(account, "added")
+          || !survivesSigning(account, "modified")
+          || !survivesSigning(account, "removed")) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /**

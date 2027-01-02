@@ -113,6 +113,7 @@ final class WebhooksTest {
     types.put("transaction.created", TransactionCreatedEvent.class);
     types.put("transaction.status.updated", TransactionStatusUpdatedEvent.class);
     types.put("travel_rule.status.updated", TravelRuleStatusUpdatedEvent.class);
+    types.put("wallet.alert.triggered", WalletAlertTriggeredEvent.class);
     types.put("workflow.compliance_changed", WorkflowComplianceChangedEvent.class);
     types.put("auth.user.signed_in", UnknownEvent.class);
     for (Map.Entry<String, Class<?>> t : types.entrySet()) {

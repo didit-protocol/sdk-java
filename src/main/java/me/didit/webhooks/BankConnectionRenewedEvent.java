@@ -15,6 +15,11 @@ public final class BankConnectionRenewedEvent extends BankEvent {
     super(json, verifiedBy);
   }
 
+  @Override
+  boolean wholeNumbersSurviveSigning() {
+    return super.wholeNumbersSurviveSigning() && survivesSigning(json, "consent_version");
+  }
+
   /**
    * The connection, status, consent version and the renewed consent's end.
    *

@@ -14,8 +14,8 @@ import me.didit.errors.UnexpectedResponseException;
  *
  * <p>Alerts are not verification webhooks: get them from {@link Webhooks#verifyAlert}, never from
  * {@link Webhooks#verify}. Every getter is lenient: a field that is absent, null or of another JSON
- * type is empty (a text getter reads only JSON strings, a number getter only integers, a flag only
- * {@code true} or {@code false}), and {@link #_json()} returns the whole payload, so new alert
+ * type is empty (a text getter reads only JSON strings, a number getter only whole numbers, a flag
+ * only {@code true} or {@code false}), and {@link #_json()} returns the whole payload, so new alert
  * types and {@code data} keys never break a receiver.
  */
 public abstract class AlertEvent {
@@ -212,7 +212,7 @@ public abstract class AlertEvent {
     return value != null && value.isObject() ? (ObjectNode) value : Json.nodes().objectNode();
   }
 
-  private static <T> Optional<T> lenient(JsonNode json, String field, Conv<T> conv) {
+  static <T> Optional<T> lenient(JsonNode json, String field, Conv<T> conv) {
     JsonNode value = json.get(field);
     if (value == null || !hasType(value, conv)) {
       return Optional.empty();
@@ -226,11 +226,18 @@ public abstract class AlertEvent {
 
   /** The shared converters coerce scalars; alert getters accept only the documented JSON type. */
   private static boolean hasType(JsonNode value, Conv<?> conv) {
-    if (conv.equals(Conv.STRING) || conv.equals(Conv.DATE_TIME)) {
+    if (conv.equals(Conv.STRING)) {
       return value.isTextual();
     }
+    if (conv.equals(Conv.DATE_TIME)) {
+      // The shared converter also accepts a date alone as midnight.
+      return value.isTextual() && value.asText().contains(":");
+    }
     if (conv.equals(Conv.LONG)) {
-      return value.isIntegralNumber();
+      if (value.isFloat() || value.isDouble()) {
+        return Double.isFinite(value.doubleValue());
+      }
+      return value.isNumber();
     }
     if (conv.equals(Conv.BOOLEAN)) {
       return value.isBoolean();
